@@ -82,6 +82,8 @@ body{min-height:100dvh;background:linear-gradient(180deg,#0751b4 0%,#1689e8 42%,
 <div id="registerMsg" class="notice"></div>
 </div>
 </section>
+<div id="saveCredentialModal" hidden style="position:fixed;inset:0;z-index:50;background:#08254dcc;display:none;place-items:center;padding:18px"><section style="width:min(100%,390px);background:#fff;border-radius:22px;padding:24px;box-shadow:0 18px 50px #001b4d66;text-align:center"><div style="font-size:42px">🔐</div><h2 style="margin:8px 0;color:#082a67">Simpan ID dan Password?</h2><p style="color:#53677f;line-height:1.5;margin:0 0 18px">Pendaftaran berhasil dan Anda sudah masuk. Apakah data login ini ingin disimpan di pengelola password perangkat/browser agar lebih mudah masuk berikutnya?</p><button id="saveCredentialYes" type="button" style="width:100%;min-height:50px;border:0;border-radius:13px;background:linear-gradient(100deg,#0789ec,#0752c2);color:white;font-weight:900;font-size:16px">Ya, simpan password</button><button id="saveCredentialNo" type="button" style="width:100%;min-height:48px;margin-top:9px;border:1.5px solid #0759b8;border-radius:13px;background:white;color:#0759b8;font-weight:850">Tidak sekarang</button><p id="saveCredentialMsg" style="font-size:12px;color:#63768c;line-height:1.45"></p></section></div>
+</section>
 <footer class="landscape" aria-hidden="true">🐄 🌾 🐄<small>Versi 1.0.0 · Portal Petugas KIBAR LITE</small></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -101,7 +103,28 @@ $('registerBtn').onclick=async()=>{
  if(full_name.length<2||!/^62[0-9]{8,13}$/.test(phone)||!work_district||password.length<8){notice('registerMsg','Lengkapi nama, nomor WhatsApp, kecamatan, dan password minimal 8 karakter.','error');return}
  if(password!==confirm){notice('registerMsg','Konfirmasi password belum sama.','error');return}
  const btn=$('registerBtn');btn.disabled=true;btn.textContent='MEMPROSES…';
- try{const {data,error}=await sb.functions.invoke('register-staff',{body:{full_name,phone,password,work_district}});if(error)throw error;if(data?.error)throw new Error(data.error);if(!data?.ok)throw new Error('Server belum mengonfirmasi pembuatan akun.');notice('registerMsg','Pendaftaran berhasil. Akun Anda langsung aktif. Silakan masuk menggunakan nomor WhatsApp dan password yang dibuat.','ok');$('loginPhone').value=$('phone').value;$('loginPassword').value='';$('fullName').value='';$('phone').value='';$('district').value='';$('newPassword').value='';$('confirmPassword').value='';setTimeout(()=>{$('registerPane').hidden=true;$('loginPane').hidden=false;$('loginMsg').className='notice';},1800)}
+ try{
+  const {data,error}=await sb.functions.invoke('register-staff',{body:{full_name,phone,password,work_district}});
+  if(error)throw error;if(data?.error)throw new Error(data.error);if(!data?.ok)throw new Error('Server belum mengonfirmasi pembuatan akun.');
+  notice('registerMsg','Pendaftaran berhasil. Sedang menyiapkan sesi masuk…','ok');
+  const {data:loginData,error:loginError}=await sb.auth.signInWithPassword({email:alias(phone),password});
+  if(loginError||!loginData?.user)throw new Error('Akun berhasil dibuat, tetapi login otomatis gagal. Silakan masuk menggunakan nomor dan password yang baru dibuat.');
+  const {data:profile,error:profileError}=await sb.from('profiles').select('role,approval_status').eq('id',loginData.user.id).maybeSingle();
+  if(profileError)throw profileError;
+  if(!profile||profile.role!=='PETUGAS'||profile.approval_status!=='APPROVED'){await sb.auth.signOut();throw new Error('Akun dibuat, tetapi profil PETUGAS belum aktif. Silakan hubungi administrator.');}
+  $('saveCredentialModal').hidden=false;$('saveCredentialModal').style.display='grid';
+  const continueToStaff=()=>{location.href='/'};
+  $('saveCredentialNo').onclick=continueToStaff;
+  $('saveCredentialYes').onclick=async()=>{
+   const yes=$('saveCredentialYes');yes.disabled=true;yes.textContent='MENYIMPAN…';
+   try{
+    if(window.PasswordCredential&&navigator.credentials?.store){const credential=new PasswordCredential({id:phone,password,name:full_name});await navigator.credentials.store(credential);$('saveCredentialMsg').textContent='Data login diserahkan ke pengelola password browser/perangkat.';}
+    else{$('saveCredentialMsg').textContent='Browser ini belum mendukung penyimpanan otomatis. Anda dapat menyimpan password melalui pengelola password perangkat.';}
+   }catch(saveError){$('saveCredentialMsg').textContent='Browser tidak dapat menyimpan otomatis. Anda tetap bisa masuk; simpan password melalui pengelola password perangkat.';}
+   setTimeout(continueToStaff,650);
+  };
+  $('fullName').value='';$('phone').value='';$('district').value='';$('newPassword').value='';$('confirmPassword').value='';
+ }
  catch(e){notice('registerMsg',e.message||'Pendaftaran gagal. Silakan coba kembali.','error')}
  finally{btn.disabled=false;btn.textContent='DAFTAR'}
 };
