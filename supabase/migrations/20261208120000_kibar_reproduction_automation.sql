@@ -287,6 +287,53 @@ begin
   )
   select count(*) into v_pkb_count from ins;
 
+  -- A negative current PKB (manual or a petugas correction) cancels an unedited automatic birth schedule.
+  with latest as (
+    select distinct on (
+      lower(trim(coalesce(i.animal_name,''))),
+      lower(trim(coalesce(i.farmer_name,''))),
+      lower(trim(coalesce(i.district,''))),
+      lower(trim(coalesce(i.village,'')))
+    ) i.id,
+      lower(trim(coalesce(i.animal_name,''))) as animal_key,
+      lower(trim(coalesce(i.farmer_name,''))) as farmer_key,
+      lower(trim(coalesce(i.district,''))) as district_key,
+      lower(trim(coalesce(i.village,''))) as village_key
+    from public.inseminations i
+    where nullif(trim(i.animal_name),'') is not null
+      and nullif(trim(i.farmer_name),'') is not null
+      and nullif(trim(i.district),'') is not null
+      and nullif(trim(i.village),'') is not null
+    order by
+      lower(trim(coalesce(i.animal_name,''))),
+      lower(trim(coalesce(i.farmer_name,''))),
+      lower(trim(coalesce(i.district,''))),
+      lower(trim(coalesce(i.village,''))),
+      i.ib_date desc, i.created_at desc, i.id desc
+  ),
+  pkb_state as (
+    select distinct on (p.insemination_id) p.insemination_id, p.status
+    from public.pkb_records p
+    where p.is_superseded = false
+    order by p.insemination_id,
+      case when p.is_automatic = false then 0 else 1 end,
+      p.exam_date desc, p.created_at desc
+  )
+  update public.birth_records b
+     set confirmation_status = 'DIBATALKAN',
+         is_superseded = true,
+         correction_reason = coalesce(b.correction_reason, 'Jadwal kelahiran otomatis dibatalkan karena hasil PKB terakhir Tidak Bunting.'),
+         updated_at = now()
+   where b.insemination_id in (
+     select l.id from latest l
+     join pkb_state ps on ps.insemination_id = l.id
+     where ps.status = 'NEGATIF'::public.kibar_pkb_status
+   )
+     and b.is_automatic = true
+     and b.is_manual_override = false
+     and b.confirmation_status <> 'DIBATALKAN';
+  get diagnostics v_cancelled_birth = row_count + v_cancelled_birth;
+
   -- A manual PKB result takes precedence over an automatic result for the same IB.
   -- If multiple manual examinations exist, the latest examination date wins.
   with latest as (
