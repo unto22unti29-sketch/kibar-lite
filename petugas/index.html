@@ -87,9 +87,15 @@ body{min-height:100dvh;background:linear-gradient(180deg,#0751b4 0%,#1689e8 42%,
 <footer class="landscape" aria-hidden="true">🐄 🌾 🐄<small>Versi 1.0.0 · Portal Petugas KIBAR LITE</small></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL='https://ulrkpktdtchsrcdoevum.supabase.co';
 const SUPABASE_KEY='sb_publishable_TrzcAqzeGWnmJBteiw5cNg_bXMc-A_G';
+if(!window.supabase||typeof window.supabase.createClient!=='function'){
+ const box=document.getElementById('loginMsg');
+ if(box){box.textContent='Koneksi pustaka login gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.';box.className='notice show error';}
+ ['loginBtn','registerBtn'].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=true;});
+}else{
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const norm=s=>{const d=String(s||'').replace(/\D/g,'');return d.startsWith('0')?'62'+d.slice(1):d.startsWith('8')?'62'+d:d};
@@ -146,5 +152,6 @@ $('loginBtn').onclick=async()=>{
  finally{btn.disabled=false;btn.textContent='➜  Masuk'}
 };
 $('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
+}
 </script>
 </body></html>
