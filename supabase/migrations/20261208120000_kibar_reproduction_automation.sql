@@ -21,6 +21,14 @@ alter table public.birth_records
     check (recommended_calf_sex is null or recommended_calf_sex in ('JANTAN','BETINA')),
   add column if not exists sex_overridden boolean not null default false;
 
+-- The existing UI previously saved manually entered PKB rows with is_automatic=true.
+-- There was no prior database automation trigger/job for PKB, so normalize these legacy
+-- UI-created rows as manual before enabling the new automation.
+update public.pkb_records
+   set is_automatic = false
+ where is_automatic = true
+   and created_by is not null;
+
 create unique index if not exists pkb_one_automatic_row_per_ib
   on public.pkb_records(insemination_id)
   where is_automatic = true;
@@ -271,8 +279,11 @@ begin
   ins as (
     insert into public.pkb_records
       (insemination_id, created_by, exam_date, status, pregnancy_age_months, is_automatic, is_manual_override, is_superseded)
-    select l.id, l.created_by, (l.ib_date + interval '4 months')::date,
-           'POSITIF'::public.kibar_pkb_status, 4, true, false, false
+    select l.id, l.created_by, p_today,
+           'POSITIF'::public.kibar_pkb_status,
+           (extract(year from age(p_today::timestamp, l.ib_date::timestamp)) * 12
+             + extract(month from age(p_today::timestamp, l.ib_date::timestamp)))::numeric,
+           true, false, false
     from latest l
     where (l.ib_date + interval '4 months')::date <= p_today
       and not exists (
