@@ -1,0 +1,63 @@
+name: KIBAR Reproduction Rules Static Checks
+
+on:
+  push:
+    branches:
+      - feature/reproduction-automation-rules
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  static-check:
+    name: Check inline JavaScript and migration markers
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Extract and syntax-check inline JavaScript
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>(.*?)</script>", html, flags=re.I | re.S)
+          inline = [script for script in scripts if script.strip()]
+          if not inline:
+              raise SystemExit("No inline JavaScript found")
+          Path("/tmp/kibar-inline.js").write_text("\\n".join(inline), encoding="utf-8")
+          print(f"Extracted {len(inline)} inline script block(s)")
+          PY
+          node --check /tmp/kibar-inline.js
+
+      - name: Check reproduction migration contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          sql = Path("supabase/migrations/20261208120000_kibar_reproduction_automation.sql").read_text(encoding="utf-8")
+          required = [
+              "kibar_process_reproduction_automation",
+              "kibar-reproduction-automation",
+              "is_manual_override",
+              "approved_petugas_update_automatic_pkb",
+              "approved_petugas_update_automatic_births",
+              "9 months 12 days",
+              "POSITIF",
+              "NEGATIF",
+              "DIBATALKAN",
+          ]
+          missing = [item for item in required if item not in sql]
+          if missing:
+              raise SystemExit("Missing migration requirements: " + ", ".join(missing))
+          print("Migration contract markers found")
+          PY
