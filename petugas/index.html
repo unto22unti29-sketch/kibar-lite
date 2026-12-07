@@ -125,7 +125,16 @@ $('registerBtn').onclick=async()=>{
   };
   $('fullName').value='';$('phone').value='';$('district').value='';$('newPassword').value='';$('confirmPassword').value='';
  }
- catch(e){notice('registerMsg',e.message||'Pendaftaran gagal. Silakan coba kembali.','error')}
+ catch(e){
+  let message=e?.message||'Pendaftaran gagal. Silakan coba kembali.';
+  if(e?.context&&typeof e.context.json==='function'){
+   try{const body=await e.context.clone().json();if(body?.error)message=body.error;}catch(_){}
+  }
+  if(/sudah terdaftar/i.test(message)){
+   message='Nomor WhatsApp ini sudah digunakan pada akun KIBAR. Gunakan nomor lain, atau hubungi administrator jika nomor tersebut seharusnya milik Anda.';
+  }
+  notice('registerMsg',message,'error');
+ }
  finally{btn.disabled=false;btn.textContent='DAFTAR'}
 };
 $('loginBtn').onclick=async()=>{
