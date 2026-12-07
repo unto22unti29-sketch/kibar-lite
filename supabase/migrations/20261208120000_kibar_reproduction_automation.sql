@@ -170,7 +170,11 @@ begin
       lower(trim(coalesce(i.farmer_name,''))),
       lower(trim(coalesce(i.district,''))),
       lower(trim(coalesce(i.village,'')))
-    ) i.id, i.ib_date
+    ) i.id,
+      lower(trim(coalesce(i.animal_name,''))) as animal_key,
+      lower(trim(coalesce(i.farmer_name,''))) as farmer_key,
+      lower(trim(coalesce(i.district,''))) as district_key,
+      lower(trim(coalesce(i.village,''))) as village_key
     from public.inseminations i
     where nullif(trim(i.animal_name),'') is not null
       and nullif(trim(i.farmer_name),'') is not null
@@ -187,10 +191,10 @@ begin
     select i.id
     from public.inseminations i
     join latest l
-      on lower(trim(coalesce(i.animal_name,''))) = lower(trim(coalesce((select x.animal_name from public.inseminations x where x.id=l.id),'')))
-     and lower(trim(coalesce(i.farmer_name,''))) = lower(trim(coalesce((select x.farmer_name from public.inseminations x where x.id=l.id),'')))
-     and lower(trim(coalesce(i.district,''))) = lower(trim(coalesce((select x.district from public.inseminations x where x.id=l.id),'')))
-     and lower(trim(coalesce(i.village,''))) = lower(trim(coalesce((select x.village from public.inseminations x where x.id=l.id),'')))
+      on lower(trim(coalesce(i.animal_name,''))) = l.animal_key
+     and lower(trim(coalesce(i.farmer_name,''))) = l.farmer_key
+     and lower(trim(coalesce(i.district,''))) = l.district_key
+     and lower(trim(coalesce(i.village,''))) = l.village_key
     where i.id <> l.id
   )
   update public.pkb_records p
@@ -355,7 +359,7 @@ set search_path = ''
 as $$
 begin
   if current_setting('kibar.automation_running', true) = 'on' then
-    return coalesce(new, old);
+    return null;
   end if;
   perform private.kibar_process_reproduction_automation((now() at time zone 'Asia/Jakarta')::date);
   return coalesce(new, old);
