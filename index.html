@@ -144,10 +144,13 @@ async function loadStaff(){
  box.innerHTML=data.map((p,i)=>'<article class="tile" style="margin:10px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><b>'+(i+1)+'. '+esc(p.full_name)+'</b><small>'+esc(p.phone)+' · '+esc(p.work_district||'Wilayah belum diisi')+'</small><small>Terdaftar: '+new Date(p.created_at).toLocaleDateString('id-ID')+'</small></div><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="approve" data-staff-edit="'+p.id+'">Edit</button><button class="approve" data-staff-delete="'+p.id+'" style="background:#a43b3b">Hapus</button></div></div></article>').join('');
  box.querySelectorAll('[data-staff-edit]').forEach(btn=>btn.onclick=async()=>{
   const p=data.find(x=>x.id===btn.dataset.staffEdit);if(!p)return;
-  const name=prompt('Nama petugas:',p.full_name);if(name===null)return;
+  const name=prompt('Nama lengkap petugas:',p.full_name);if(name===null)return;
   const phone=prompt('Nomor WhatsApp:',p.phone);if(phone===null)return;
-  if(name.trim().length<2||!phone.trim()){alert('Nama dan nomor WhatsApp wajib diisi.');return}
-  btn.disabled=true;try{const {data:result,error:invokeError}=await sb.functions.invoke('admin-update-account',{body:{user_id:p.id,full_name:name.trim(),phone}});if(invokeError)throw invokeError;if(result?.error)throw new Error(result.error);alert('Data petugas berhasil diperbarui.');loadStaff()}catch(e){alert('Gagal memperbarui: '+e.message)}finally{btn.disabled=false}
+  const district=prompt('Kecamatan / wilayah kerja:',p.work_district||'');if(district===null)return;
+  const password=prompt('Password baru (kosongkan jika tidak ingin reset password):','');if(password===null)return;
+  if(name.trim().length<2||!phone.trim()||!district.trim()){alert('Nama, nomor WhatsApp, dan wilayah kerja wajib diisi.');return}
+  if(password&&password.length<8){alert('Password baru minimal 8 karakter.');return}
+  btn.disabled=true;try{const {data:result,error:invokeError}=await sb.functions.invoke('admin-update-account',{body:{user_id:p.id,full_name:name.trim(),phone,work_district:district.trim(),password:password||undefined}});if(invokeError)throw invokeError;if(result?.error)throw new Error(result.error);alert('Data petugas berhasil diperbarui.'+(result?.password_changed?' Password juga berhasil direset.':''));loadStaff()}catch(e){alert('Gagal memperbarui: '+e.message)}finally{btn.disabled=false}
  });
  box.querySelectorAll('[data-staff-delete]').forEach(btn=>btn.onclick=async()=>{
   const p=data.find(x=>x.id===btn.dataset.staffDelete);if(!p)return;
