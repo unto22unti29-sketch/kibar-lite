@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0759b8"><title>KIBAR LITE — Portal Petugas</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#102d63}
+body{min-height:100dvh;background:linear-gradient(180deg,#0751b4 0%,#1689e8 42%,#d9efff 72%,#e8f4db 100%);overflow-x:hidden}
+.sky{position:fixed;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 78% 18%,#fff8 0 7%,transparent 22%),radial-gradient(ellipse at 14% 43%,#fff9 0 8%,transparent 23%),linear-gradient(180deg,transparent 0 72%,#7cbf5d 72%,#397e36 100%)}
+.cloud{position:absolute;background:#ffffffb8;filter:blur(1px);border-radius:100px;width:180px;height:48px;top:18%;left:-35px}.cloud:after,.cloud:before{content:"";position:absolute;background:inherit;border-radius:50%;width:82px;height:82px;top:-36px;left:32px}.cloud:after{width:65px;height:65px;left:90px;top:-22px}
+.cloud.two{top:35%;left:auto;right:-70px;transform:scale(1.25)}
+.leaves{position:absolute;top:-35px;left:-25px;width:210px;height:250px;color:#9dd75c;font-size:44px;line-height:1.5;transform:rotate(-18deg);opacity:.9}
+.wrap{position:relative;z-index:1;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:28px 16px 0}
+.brand{width:min(100%,560px);text-align:center;color:white;text-shadow:0 2px 8px #003d8b66;padding:4px 10px 20px}
+.emblem{width:82px;height:82px;border:5px solid white;border-radius:50%;display:grid;place-items:center;margin:0 auto 12px;box-shadow:0 4px 15px #002d7755}
+.emblem svg{width:62px;height:62px}
+.brandline{display:flex;align-items:center;justify-content:center;gap:16px}
+.brandline .divider{height:82px;width:2px;background:#ffffffc9}
+.brandline strong{font-size:clamp(18px,4.8vw,29px);line-height:1.05;text-align:left}
+.brand h1{font-size:clamp(44px,11vw,76px);font-weight:1000;font-style:italic;letter-spacing:-3px;line-height:1;margin:8px 0 4px}
+.brand h1 span{color:#ffdf19}
+.brand p{font-size:clamp(15px,3.8vw,21px);line-height:1.25;font-weight:650;margin:15px auto 0;max-width:440px}
+.card{width:min(100%,500px);background:#ffffffed;border:2px solid #ffffff;border-radius:28px;padding:24px 22px 22px;box-shadow:0 18px 45px #053d8650;backdrop-filter:blur(8px);margin:0 auto 25px}
+.cardhead{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.usericon{width:72px;height:72px;border-radius:50%;background:#0875d3;color:white;display:grid;place-items:center;flex:none}
+.usericon svg{width:50px;height:50px;fill:white}
+.cardhead h2{font-size:clamp(23px,5vw,34px);margin:0 0 2px;color:#081b5b}
+.cardhead p{margin:0;font-size:15px;color:#20365d}
+.field{display:block;margin:12px 0}
+.field input{width:100%;height:58px;border:1.5px solid #b9cbdc;border-radius:16px;padding:0 17px;font-size:18px;background:#fff;color:#18345b;outline:none}
+.field input:focus{border-color:#0875d3;box-shadow:0 0 0 3px #0875d322}
+.field input::placeholder{color:#7b8797}
+.password-wrap{position:relative}.password-wrap input{padding-right:60px}
+.eye{position:absolute;right:8px;top:8px;width:42px;height:42px;border:0;border-radius:12px;background:#e7f3ff;color:#0759b8;font-size:21px}
+.primary,.secondary{width:100%;min-height:58px;border-radius:16px;font-size:20px;font-weight:900;cursor:pointer}
+.primary{border:0;color:white;background:linear-gradient(100deg,#0789ec,#0752c2);box-shadow:0 5px 12px #0759b833;margin-top:9px}
+.primary:disabled{opacity:.6;cursor:wait}
+.separator{display:flex;align-items:center;gap:12px;margin:19px 0 15px;color:#13285c;font-weight:750;justify-content:center}
+.separator:before,.separator:after{content:"";height:1px;background:#9aa8b9;flex:1}
+.secondary{border:1.8px solid #0759b8;color:#064bb0;background:#fff}
+.notice{display:none;margin-top:13px;padding:12px 14px;border-radius:13px;font-size:13px;line-height:1.5;background:#e8f3ff;color:#174879;overflow-wrap:anywhere}
+.notice.show{display:block}.notice.error{background:#fff0f0;color:#a12a2a}.notice.ok{background:#eaf8ef;color:#17643a}
+.form-title{font-size:25px;margin:0 0 5px;color:#082a67}.muted{color:#62758c;font-size:14px;line-height:1.5;margin:0 0 16px}
+.group{background:#f7fbff;border:1px solid #d7e8f7;border-radius:15px;padding:12px 13px;margin:12px 0}
+.group h3{margin:-12px -13px 10px;padding:12px 14px;background:linear-gradient(90deg,#c9e8ff,#e7f5ff);border-radius:14px 14px 0 0;color:#064887;font-size:16px}
+.group label{display:block;font-size:13px;font-weight:800;margin:10px 0 5px}
+.group input,.group select{width:100%;height:48px;border:1px solid #c8d8e8;border-radius:12px;padding:0 12px;background:white;font-size:15px;color:#16345c}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
+.actions button{min-height:50px;border-radius:13px;font-weight:900;font-size:15px}
+.back{border:1.5px solid #0759b8;color:#0759b8;background:white}
+.register{border:0;color:white;background:linear-gradient(100deg,#0789ec,#0752c2)}
+.landscape{width:min(100%,600px);margin:auto auto 0;text-align:center;color:#fff;font-size:58px;line-height:1.1;text-shadow:0 3px 8px #174c24}
+.landscape small{display:block;font-size:13px;font-weight:700;letter-spacing:.2px;padding:10px 0 18px}
+@media(max-width:420px){.wrap{padding:20px 12px 0}.brand{padding-bottom:15px}.emblem{width:68px;height:68px}.brandline .divider{height:65px}.card{padding:19px 16px;border-radius:23px}.usericon{width:60px;height:60px}.usericon svg{width:42px;height:42px}.field input{height:54px}.primary,.secondary{min-height:54px;font-size:18px}.landscape{font-size:46px}}
+</style>
+</head>
+<body>
+<div class="sky"><div class="cloud"></div><div class="cloud two"></div><div class="leaves">✦ ❧<br>❧ ✦<br>✦ ❧</div></div>
+<main class="wrap">
+<header class="brand">
+<div class="brandline"><div class="emblem"><svg viewBox="0 0 64 64" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"><circle cx="32" cy="32" r="27"/><path d="M40 13c-12 3-19 12-19 24 0 7 4 12 10 12 7 0 11-6 11-12 0-5-3-8-7-8-4 0-7 3-7 7M20 44l-5 8m13-5-2 8"/></svg></div><div class="divider"></div><strong>PAGUYUBAN<br>INTAN BERSERI<br>TUBAN</strong></div>
+<h1>KIBAR <span>LITE</span></h1>
+<p>Kinerja Inseminasi Buatan dan Administrasi Reproduksi Kabupaten Tuban</p>
+</header>
+<section class="card">
+<div id="loginPane">
+<div class="cardhead"><div class="usericon"><svg viewBox="0 0 64 64"><circle cx="32" cy="21" r="13"/><path d="M8 58c1-14 10-22 24-22s23 8 24 22z"/></svg></div><div><h2>Masuk ke Aplikasi</h2><p>KIBAR LITE Paguyuban IB Tuban</p></div></div>
+<label class="field"><input id="loginPhone" inputmode="tel" autocomplete="username" placeholder="Nomor WhatsApp" aria-label="Nomor WhatsApp"></label>
+<label class="field password-wrap"><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><button class="eye" type="button" data-eye="loginPassword" aria-label="Lihat password">◉</button></label>
+<button class="primary" id="loginBtn">➜ &nbsp; Masuk</button>
+<div class="separator">Belum punya akun?</div>
+<button class="secondary" id="openRegister">♟ + &nbsp; Daftar Petugas</button>
+<div id="loginMsg" class="notice"></div>
+</div>
+<div id="registerPane" hidden>
+<h2 class="form-title">Pendaftaran Petugas</h2><p class="muted">Isi data berikut. Akun langsung aktif dan dapat digunakan untuk masuk.</p>
+<div class="group"><h3>♙ Data Petugas</h3><label for="fullName">Nama Lengkap *</label><input id="fullName" autocomplete="name" placeholder="Nama lengkap"><label for="phone">Nomor HP / WhatsApp *</label><input id="phone" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx"></div>
+<div class="group"><h3>⌖ Wilayah Kerja</h3><label for="district">Kecamatan *</label><select id="district"><option value="">Pilih Kecamatan</option><option>Bancar</option><option>Bangilan</option><option>Grabagan</option><option>Jatirogo</option><option>Jenu</option><option>Kenduruan</option><option>Kerek</option><option>Merakurak</option><option>Montong</option><option>Palang</option><option>Parengan</option><option>Plumpang</option><option>Rengel</option><option>Semanding</option><option>Senori</option><option>Singgahan</option><option>Soko</option><option>Tambakboyo</option><option>Tuban</option><option>Widang</option></select></div>
+<div class="group"><h3>▣ Akun Aplikasi</h3><label for="newPassword">Password (minimal 8 karakter) *</label><div class="password-wrap"><input id="newPassword" type="password" autocomplete="new-password" placeholder="Buat password"><button class="eye" type="button" data-eye="newPassword">◉</button></div><label for="confirmPassword">Konfirmasi Password *</label><div class="password-wrap"><input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Ulangi password"><button class="eye" type="button" data-eye="confirmPassword">◉</button></div></div>
+<p class="muted">Setelah menekan DAFTAR, akun PETUGAS langsung aktif tanpa menunggu persetujuan.</p>
+<div class="actions"><button class="back" id="backLogin" type="button">KEMBALI</button><button class="register" id="registerBtn" type="button">DAFTAR</button></div>
+<div id="registerMsg" class="notice"></div>
+</div>
+</section>
+<footer class="landscape" aria-hidden="true">🐄 🌾 🐄<small>Versi 1.0.0 · Portal Petugas KIBAR LITE</small></footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://ulrkpktdtchsrcdoevum.supabase.co';
+const SUPABASE_KEY='sb_publishable_TrzcAqzeGWnmJBteiw5cNg_bXMc-A_G';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const norm=s=>{const d=String(s||'').replace(/\D/g,'');return d.startsWith('0')?'62'+d.slice(1):d.startsWith('8')?'62'+d:d};
+const alias=s=>norm(s)+'@kibar.id';
+function notice(id,message,type=''){const el=$(id);el.textContent=message;el.className='notice show '+type;}
+$('openRegister').onclick=()=>{$('loginPane').hidden=true;$('registerPane').hidden=false;$('registerMsg').className='notice';};
+$('backLogin').onclick=()=>{$('registerPane').hidden=true;$('loginPane').hidden=false;$('registerMsg').className='notice';};
+document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const input=$(b.dataset.eye);input.type=input.type==='password'?'text':'password';b.textContent=input.type==='password'?'◉':'⊘';});
+$('registerBtn').onclick=async()=>{
+ const full_name=$('fullName').value.trim(),phone=norm($('phone').value),work_district=$('district').value,password=$('newPassword').value,confirm=$('confirmPassword').value;
+ if(full_name.length<2||!/^62[0-9]{8,13}$/.test(phone)||!work_district||password.length<8){notice('registerMsg','Lengkapi nama, nomor WhatsApp, kecamatan, dan password minimal 8 karakter.','error');return}
+ if(password!==confirm){notice('registerMsg','Konfirmasi password belum sama.','error');return}
+ const btn=$('registerBtn');btn.disabled=true;btn.textContent='MEMPROSES…';
+ try{const {data,error}=await sb.functions.invoke('register-staff',{body:{full_name,phone,password,work_district}});if(error)throw error;if(data?.error)throw new Error(data.error);if(!data?.ok)throw new Error('Server belum mengonfirmasi pembuatan akun.');notice('registerMsg','Pendaftaran berhasil. Akun Anda langsung aktif. Silakan masuk menggunakan nomor WhatsApp dan password yang dibuat.','ok');$('loginPhone').value=$('phone').value;$('loginPassword').value='';$('fullName').value='';$('phone').value='';$('district').value='';$('newPassword').value='';$('confirmPassword').value='';setTimeout(()=>{$('registerPane').hidden=true;$('loginPane').hidden=false;$('loginMsg').className='notice';},1800)}
+ catch(e){notice('registerMsg',e.message||'Pendaftaran gagal. Silakan coba kembali.','error')}
+ finally{btn.disabled=false;btn.textContent='DAFTAR'}
+};
+$('loginBtn').onclick=async()=>{
+ const phone=norm($('loginPhone').value),password=$('loginPassword').value;
+ if(!/^62[0-9]{8,13}$/.test(phone)||!password){notice('loginMsg','Masukkan nomor WhatsApp dan password.','error');return}
+ const btn=$('loginBtn');btn.disabled=true;btn.textContent='MEMERIKSA…';
+ try{const {data,error}=await sb.auth.signInWithPassword({email:alias(phone),password});if(error)throw new Error('Nomor WhatsApp atau password tidak sesuai.');const {data:profile,error:profileError}=await sb.from('profiles').select('role,approval_status').eq('id',data.user.id).maybeSingle();if(profileError)throw profileError;if(!profile||profile.role!=='PETUGAS'||profile.approval_status!=='APPROVED'){await sb.auth.signOut();throw new Error('Akun ini bukan akun PETUGAS aktif. Hubungi administrator jika memerlukan bantuan.')}location.href='/'}
+ catch(e){notice('loginMsg',e.message||'Gagal masuk.','error')}
+ finally{btn.disabled=false;btn.textContent='➜  Masuk'}
+};
+$('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
+</script>
+</body></html>
