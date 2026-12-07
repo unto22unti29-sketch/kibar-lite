@@ -45,7 +45,7 @@ async function loadOperationalOptions(){
  const isStaff=['SUPERADMIN','ADMIN','PETUGAS'].includes(me.role);
  const [farmers,ibRows]=await Promise.all([
   sb.from('profiles').select('id,full_name,phone').eq('role','PETERNAK').eq('approval_status','APPROVED').order('full_name'),
-  sb.from('inseminations').select('id,animal_name,farmer_name,ib_date').order('ib_date',{ascending:false}).limit(500)
+  sb.from('inseminations').select('id,animal_name,farmer_name,farmer_profile_id,ib_date').order('ib_date',{ascending:false}).limit(500)
  ]);
  if(farmers.error)console.warn('Daftar peternak:',farmers.error.message);
  const farmerSelect=$('ibFarmer');farmerSelect.innerHTML='<option value="">Pilih peternak</option>';
