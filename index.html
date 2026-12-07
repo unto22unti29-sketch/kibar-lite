@@ -205,8 +205,8 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:
   <label class="ib-field"><span class="ib-icon">🐄</span><b>Nama Ternak</b><input id="ibAnimal" type="text" placeholder="Tulis Nama Ternak" required></label>
   <label class="ib-field"><span class="ib-icon ib-male">♂</span><b>Jenis Indukan</b><select id="ibDamType" required><option value="">Pilih Jenis Indukan</option><option>LIMOUSIN</option><option>SIMENTAL</option><option>PO</option><option>BRAHMAN</option><option>ANGUS</option><option>KAMBING</option></select></label>
   <label class="ib-field"><span class="ib-icon">▦◷</span><b>Umur Ternak</b><select id="ibAge" required><option value="">Pilih Umur (Tahun)</option><option value="1">1 Tahun</option><option value="2">2 Tahun</option><option value="3">3 Tahun</option><option value="4">4 Tahun</option><option value="5">5 Tahun</option><option value="6">6 Tahun</option><option value="7">7 Tahun</option><option value="8">8 Tahun</option><option value="9">9 Tahun</option><option value="10">10 Tahun</option><option value="11">11 Tahun</option><option value="12">12 Tahun</option><option value="13">13 Tahun</option><option value="14">14 Tahun</option><option value="15">15 Tahun</option><option value="16">16 Tahun</option><option value="17">17 Tahun</option><option value="18">18 Tahun</option><option value="19">19 Tahun</option><option value="20">20 Tahun</option></select></label>
-  <label class="ib-field"><span class="ib-icon">♉</span><b>Bull</b><input id="ibBull" placeholder="Pilih / Tulis Bull"></label>
-  <label class="ib-field"><span class="ib-icon">▤</span><b>Batch</b><input id="ibBatch" placeholder="Pilih / Tulis Batch"></label>
+  <label class="ib-field"><span class="ib-icon">♉</span><b>Bull</b><input id="ibBull" list="ibBullOptions" placeholder="Tulis atau pilih Bull" autocomplete="off"><datalist id="ibBullOptions"></datalist></label>
+  <label class="ib-field"><span class="ib-icon">▤</span><b>Batch</b><input id="ibBatch" list="ibBatchOptions" placeholder="Tulis atau pilih Batch" autocomplete="off"><datalist id="ibBatchOptions"></datalist></label>
   <button class="ib-submit" type="submit"><span>✓</span> Konfirmasi IB</button>
  </form>
  <div id="ibMsg" class="notice hide"></div>
@@ -291,8 +291,12 @@ async function loadOperationalOptions(){
  const districtEl=$('ibDistrict'); if(districtEl.tagName==='SELECT'&&districtEl.options.length<=1){districtNames.forEach(n=>districtEl.add(new Option(n,n)))}
  const villageEl=$('ibVillage'); if(villageEl.tagName==='SELECT'){villageEl.innerHTML='<option value="">Pilih kecamatan terlebih dahulu</option>';districtEl.onchange=async()=>{villageEl.innerHTML='<option value="">Memuat desa/kelurahan…</option>';const {data,error}=await sb.from('kibar_villages').select('name,administrative_type').eq('district_name',districtEl.value).order('name');if(error||!data?.length){villageEl.innerHTML='<option value="">Data desa/kelurahan belum tersedia</option>';return}villageEl.innerHTML='<option value="">Pilih desa/kelurahan</option>';data.forEach(v=>villageEl.add(new Option(v.name,v.name)))}}
  const [ibRows]=await Promise.all([
-  sb.from('inseminations').select('id,animal_name,farmer_name,farmer_profile_id,ib_date').order('ib_date',{ascending:false}).limit(500)
+  sb.from('inseminations').select('id,animal_name,farmer_name,farmer_profile_id,ib_date,bull,batch').order('ib_date',{ascending:false}).limit(1000)
  ]);
+ const ibRowsForSuggestions=ibRows.data||[];
+ const fillSuggestions=(id,values)=>{const el=$(id);el.replaceChildren();[...new Set(values.map(v=>(v||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'})).forEach(v=>el.appendChild(new Option(v,v)))};
+ fillSuggestions('ibBullOptions',ibRowsForSuggestions.map(x=>x.bull));
+ fillSuggestions('ibBatchOptions',ibRowsForSuggestions.map(x=>x.batch));
  const ibOptions=(ibRows.data||[]).filter(x=>me.role!=='PETERNAK'||x.farmer_profile_id===me.id);
  ['pkbIb','birthIb'].forEach(id=>{const el=$(id);el.innerHTML='<option value="">Pilih data IB</option>';ibOptions.forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.animal_name+' · '+x.farmer_name+' · '+x.ib_date;el.appendChild(o)})});
 }
