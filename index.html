@@ -313,7 +313,8 @@ async function loadOperationalOptions(){
  fillSuggestions('ibBullOptions',ibRowsForSuggestions.map(x=>x.bull));
  fillSuggestions('ibBatchOptions',ibRowsForSuggestions.map(x=>x.batch));
  const ibOptions=(ibRows.data||[]).filter(x=>me.role!=='PETERNAK'||x.farmer_profile_id===me.id);
- ['pkbIb','birthIb'].forEach(id=>{const el=$(id);el.innerHTML='<option value="">Pilih data IB</option>';ibOptions.forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.animal_name+' · '+x.farmer_name+' · '+x.ib_date;el.appendChild(o)})});
+ pkbIbCache=ibOptions;
+ ['birthIb'].forEach(id=>{const el=$(id);el.innerHTML='<option value="">Pilih data IB</option>';ibOptions.forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.animal_name+' · '+x.farmer_name+' · '+x.ib_date;el.appendChild(o)})});
 }
 $('ibForm').onsubmit=async e=>{e.preventDefault();if(!['SUPERADMIN','ADMIN','PETUGAS'].includes(me.role))return;const row={created_by:me.id,farmer_profile_id:null,ib_date:$('ibDate').value,district:$('ibDistrict').value.trim(),village:$('ibVillage').value.trim(),farmer_name:$('ibFarmer').value.trim(),animal_name:$('ibAnimal').value.trim(),dam_type:$('ibDamType').value.trim(),dam_age_years:$('ibAge').value?Number($('ibAge').value):null,bull:$('ibBull').value.trim()||null,batch:$('ibBatch').value.trim()||null};if(!row.ib_date||!row.district||!row.village||!row.farmer_name||!row.animal_name||!row.dam_type||!row.dam_age_years)return opMsg('ibMsg','Lengkapi semua isian wajib.',true);const {error}=await sb.from('inseminations').insert(row);if(error)return opMsg('ibMsg',error.message,true);$('ibForm').reset();opMsg('ibMsg','Data IB berhasil disimpan. Data tersedia untuk alur PKB dan tindak lanjut kelahiran.',false);loadOperationalOptions()};
 let selectedPkbIb=null,pkbIbCache=[];
