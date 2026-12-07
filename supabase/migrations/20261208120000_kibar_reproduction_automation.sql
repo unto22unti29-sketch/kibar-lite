@@ -149,6 +149,7 @@ declare
   v_birth_count integer := 0;
   v_cancelled_pkb integer := 0;
   v_cancelled_birth integer := 0;
+  v_rows integer := 0;
 begin
   -- Trigger callers must be approved operational staff; scheduled calls run as postgres.
   if auth.uid() is not null and not exists (
@@ -332,7 +333,8 @@ begin
      and b.is_automatic = true
      and b.is_manual_override = false
      and b.confirmation_status <> 'DIBATALKAN';
-  get diagnostics v_cancelled_birth = row_count + v_cancelled_birth;
+  get diagnostics v_rows = row_count;
+  v_cancelled_birth := v_cancelled_birth + v_rows;
 
   -- A manual PKB result takes precedence over an automatic result for the same IB.
   -- If multiple manual examinations exist, the latest examination date wins.
