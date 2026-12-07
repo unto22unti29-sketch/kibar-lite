@@ -291,7 +291,7 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:
    <div class="ib-cow" aria-hidden="true">🐄</div>
   </div>
  </div>
- <form id="ibForm" class="ib-form">
+ <form id="ibForm" class="ib-form" autocomplete="off">
   <label class="ib-field"><span class="ib-icon">▦</span><b>Tanggal</b><input id="ibDate" type="date" required></label>
   <label class="ib-field"><span class="ib-icon">⌖</span><b>Kecamatan</b><select id="ibDistrict" required><option value="">Pilih Kecamatan</option><option>Bancar</option><option>Bangilan</option><option>Grabagan</option><option>Jatirogo</option><option>Jenu</option><option>Kenduruan</option><option>Kerek</option><option>Merakurak</option><option>Montong</option><option>Palang</option><option>Parengan</option><option>Plumpang</option><option>Rengel</option><option>Semanding</option><option>Senori</option><option>Singgahan</option><option>Soko</option><option>Tambakboyo</option><option>Tuban</option><option>Widang</option></select></label>
   <label class="ib-field"><span class="ib-icon">⌂</span><b>Desa</b><select id="ibVillage" required><option value="">Pilih Desa</option></select></label>
@@ -299,8 +299,8 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:
   <label class="ib-field"><span class="ib-icon">🐄</span><b>Nama Ternak</b><input id="ibAnimal" type="text" placeholder="Tulis Nama Ternak" required></label>
   <label class="ib-field"><span class="ib-icon ib-male">♂</span><b>Jenis Indukan</b><select id="ibDamType" required><option value="">Pilih Jenis Indukan</option><option>LIMOUSIN</option><option>SIMENTAL</option><option>PO</option><option>BRAHMAN</option><option>ANGUS</option><option>KAMBING</option></select></label>
   <label class="ib-field"><span class="ib-icon">▦◷</span><b>Umur Ternak</b><select id="ibAge" required><option value="">Pilih Umur (Tahun)</option><option value="1">1 Tahun</option><option value="2">2 Tahun</option><option value="3">3 Tahun</option><option value="4">4 Tahun</option><option value="5">5 Tahun</option><option value="6">6 Tahun</option><option value="7">7 Tahun</option><option value="8">8 Tahun</option><option value="9">9 Tahun</option><option value="10">10 Tahun</option><option value="11">11 Tahun</option><option value="12">12 Tahun</option><option value="13">13 Tahun</option><option value="14">14 Tahun</option><option value="15">15 Tahun</option><option value="16">16 Tahun</option><option value="17">17 Tahun</option><option value="18">18 Tahun</option><option value="19">19 Tahun</option><option value="20">20 Tahun</option></select></label>
-  <label class="ib-field"><span class="ib-icon">♉</span><b>Bull</b><input id="ibBull" list="ibBullOptions" placeholder="Tulis atau pilih Bull" autocomplete="off"><datalist id="ibBullOptions"></datalist></label>
-  <label class="ib-field"><span class="ib-icon">▤</span><b>Batch</b><input id="ibBatch" list="ibBatchOptions" placeholder="Tulis atau pilih Batch" autocomplete="off"><datalist id="ibBatchOptions"></datalist></label>
+  <label class="ib-field"><span class="ib-icon">♉</span><b>Bull</b><input id="ibBull" name="ib_bull_identifier" type="text" inputmode="text" list="ibBullOptions" placeholder="Tulis atau pilih Bull" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"><datalist id="ibBullOptions"></datalist></label>
+  <label class="ib-field"><span class="ib-icon">▤</span><b>Batch</b><input id="ibBatch" name="ib_batch_identifier" type="text" inputmode="text" list="ibBatchOptions" placeholder="Tulis atau pilih Batch" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"><datalist id="ibBatchOptions"></datalist></label>
   <button class="ib-submit" type="submit"><span>✓</span> Konfirmasi IB</button>
  </form>
  <div id="ibMsg" class="notice hide"></div>
