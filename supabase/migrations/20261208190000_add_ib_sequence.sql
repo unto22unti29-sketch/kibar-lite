@@ -6,7 +6,8 @@ alter table public.inseminations
 
 -- Admin/Superadmin may create a new IB on behalf of the selected petugas while
 -- preserving the original petugas as the data owner. The actor is separately audited.
-create or replace function public.kibar_quick_create_ib(
+-- Keep the privilege-escalating implementation in the non-exposed private schema.
+create or replace function private.kibar_quick_create_ib_internal(
   p_owner_id uuid,
   p_ib_date date,
   p_district text,
@@ -72,6 +73,19 @@ begin
     raise exception 'Tanggal, identitas ternak, dan nomor IB wajib diisi.';
   end if;
 
+  if p_farmer_profile_id is not null and not exists (
+    select 1 from public.profiles farmer
+     where farmer.id = p_farmer_profile_id
+       and farmer.role = 'PETERNAK'::public.kibar_role
+       and farmer.approval_status = 'APPROVED'::public.kibar_approval_status
+  ) then
+    raise exception 'Profil peternak tidak valid atau belum disetujui.';
+  end if;
+
+  if p_dam_age_years is not null and p_dam_age_years < 0 then
+    raise exception 'Umur indukan tidak boleh negatif.';
+  end if;
+
   insert into public.inseminations (
     created_by, farmer_profile_id, ib_date, district, village,
     farmer_name, animal_name, dam_type, dam_age_years, bull, batch, ib_sequence
@@ -95,6 +109,40 @@ begin
 end;
 $quick_ib$;
 
+revoke all on function private.kibar_quick_create_ib_internal(
+  uuid,date,text,text,text,text,text,numeric,text,text,integer,uuid
+) from public, anon;
+grant usage on schema private to authenticated;
+grant execute on function private.kibar_quick_create_ib_internal(
+  uuid,date,text,text,text,text,text,numeric,text,text,integer,uuid
+) to authenticated;
+
+-- The public RPC is only an invoker wrapper; the privileged implementation is not exposed.
+create or replace function public.kibar_quick_create_ib(
+  p_owner_id uuid,
+  p_ib_date date,
+  p_district text,
+  p_village text,
+  p_farmer_name text,
+  p_animal_name text,
+  p_dam_type text,
+  p_dam_age_years numeric,
+  p_bull text,
+  p_batch text,
+  p_ib_sequence integer,
+  p_farmer_profile_id uuid default null
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $quick_ib_wrapper$
+  select private.kibar_quick_create_ib_internal(
+    p_owner_id, p_ib_date, p_district, p_village, p_farmer_name,
+    p_animal_name, p_dam_type, p_dam_age_years, p_bull, p_batch,
+    p_ib_sequence, p_farmer_profile_id
+  );
+$quick_ib_wrapper$;
 revoke all on function public.kibar_quick_create_ib(
   uuid,date,text,text,text,text,text,numeric,text,text,integer,uuid
 ) from public, anon;
