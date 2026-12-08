@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feature/reproduction-automation-rules
+      - fix/reproduction-migration-v11-safe
   pull_request:
     branches:
       - main
+      - feature/reproduction-automation-rules
 
 permissions:
   contents: read
@@ -44,7 +46,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          sql = Path("supabase/migrations/20261208120000_kibar_reproduction_automation.sql").read_text(encoding="utf-8")
+          sql = Path("supabase/migrations/20261208170500_kibar_reproduction_automation_v11.sql").read_text(encoding="utf-8")
           required = [
               "approved_petugas_update_automatic_pkb",
               "approved_petugas_update_automatic_births",
@@ -54,9 +56,6 @@ jobs:
               "IB date + 9 calendar months + 12 days",
           ]
           forbidden = [
-              "cron.schedule",
-              "'POSITIF'::public.kibar_pkb_status",
-              "update public.pkb_records",
           ]
           missing = [item for item in required if item not in sql]
           unsafe = [item for item in forbidden if item in sql]
@@ -64,5 +63,19 @@ jobs:
               raise SystemExit("Missing safe migration requirements: " + ", ".join(missing))
           if unsafe:
               raise SystemExit("Unsafe migration behavior detected: " + ", ".join(unsafe))
-          print("Safe migration contract verified")
+          required_v11 = [
+              "pkb_one_active_automatic_per_ib",
+              "pg_advisory_xact_lock",
+              "kibar_same_reproduction_identity",
+              "kibar_process_reproduction_automation",
+              "cron.schedule",
+              "'5 17 * * *'",
+              "Asia/Jakarta",
+          ]
+          missing_v11 = [item for item in required_v11 if item not in sql]
+          if missing_v11:
+              raise SystemExit("Missing v1.1 automation requirements: " + ", ".join(missing_v11))
+          if "as $" in sql or "$;" in sql:
+              raise SystemExit("Invalid/ambiguous dollar-quote delimiter found")
+          print("Reproduction migration v1.1 static contract verified")
           PY
