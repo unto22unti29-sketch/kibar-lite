@@ -46,17 +46,25 @@ jobs:
           from pathlib import Path
           sql = Path("supabase/migrations/20261208120000_kibar_reproduction_automation.sql").read_text(encoding="utf-8")
           required = [
-              "kibar_process_reproduction_automation",
-              "kibar-reproduction-automation",
-              "is_manual_override",
               "approved_petugas_update_automatic_pkb",
               "approved_petugas_update_automatic_births",
-              "9 months 12 days",
-              "POSITIF",
-              "NEGATIF",
-              "DIBATALKAN",
+              "expected_birth_date",
+              "is_manual_override",
+              "kibar_audit_reproduction_changes",
+              "IB date + 9 calendar months + 12 days",
+          ]
+          forbidden = [
+              "cron.schedule",
+              "'POSITIF'::public.kibar_pkb_status",
+              "update public.pkb_records",
           ]
           missing = [item for item in required if item not in sql]
+          unsafe = [item for item in forbidden if item in sql]
+          if missing:
+              raise SystemExit("Missing safe migration requirements: " + ", ".join(missing))
+          if unsafe:
+              raise SystemExit("Unsafe migration behavior detected: " + ", ".join(unsafe))
+          print("Safe migration contract verified")
           if missing:
               raise SystemExit("Missing migration requirements: " + ", ".join(missing))
           print("Migration contract markers found")
