@@ -69,7 +69,8 @@ jobs:
           missing_v11 = [item for item in required_v11 if item not in sql]
           if missing_v11:
               raise SystemExit("Missing v1.1 automation requirements: " + ", ".join(missing_v11))
-          if "as $" in sql or "$;" in sql:
-              raise SystemExit("Invalid/ambiguous dollar-quote delimiter found")
+          import re
+          if re.search(r"(?m)^\\s*\\$;\\s*$", sql) or re.search(r"(?i)\\bas\\s+\\$(?:\\s|;)", sql):
+              raise SystemExit("Invalid untagged dollar-quote delimiter found")
           print("Reproduction migration v1.1 static contract verified")
           PY
