@@ -66,7 +66,10 @@ begin
   new.updated_at := now();
   if v_source = 'USER' then
     new.updated_by := auth.uid();
-    if old.is_automatic then
+    -- Only PKB rows have is_automatic. Birth records are always manually confirmed.
+    if tg_table_name = 'pkb_records' and old.is_automatic then
+      new.is_manual_override := true;
+    elsif tg_table_name = 'birth_records' then
       new.is_manual_override := true;
     end if;
   end if;
@@ -106,9 +109,9 @@ immutable
 set search_path = ''
 as $kibar_identity$
   select
-    p_old.animal_name is not distinct from p_new.animal_name
-    and p_old.district is not distinct from p_new.district
-    and p_old.village is not distinct from p_new.village
+    lower(btrim(coalesce(p_old.animal_name,''))) = lower(btrim(coalesce(p_new.animal_name,'')))
+    and lower(btrim(coalesce(p_old.district,''))) = lower(btrim(coalesce(p_new.district,'')))
+    and lower(btrim(coalesce(p_old.village,''))) = lower(btrim(coalesce(p_new.village,'')))
     and (
       (p_old.farmer_profile_id is not null
         and p_new.farmer_profile_id is not null
