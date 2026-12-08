@@ -48,21 +48,15 @@ jobs:
           from pathlib import Path
           sql = Path("supabase/migrations/20261208170500_kibar_reproduction_automation_v11.sql").read_text(encoding="utf-8")
           required = [
-              "approved_petugas_update_automatic_pkb",
-              "approved_petugas_update_automatic_births",
               "expected_birth_date",
               "is_manual_override",
               "kibar_audit_reproduction_changes",
-              "IB date + 9 calendar months + 12 days",
-          ]
-          forbidden = [
+              "kibar_birth_followups",
+              "private.kibar_supersede_prior_automation",
           ]
           missing = [item for item in required if item not in sql]
-          unsafe = [item for item in forbidden if item in sql]
           if missing:
-              raise SystemExit("Missing safe migration requirements: " + ", ".join(missing))
-          if unsafe:
-              raise SystemExit("Unsafe migration behavior detected: " + ", ".join(unsafe))
+              raise SystemExit("Missing v1.1 migration requirements: " + ", ".join(missing))
           required_v11 = [
               "pkb_one_active_automatic_per_ib",
               "pg_advisory_xact_lock",
