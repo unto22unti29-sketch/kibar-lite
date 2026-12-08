@@ -723,9 +723,8 @@ function openQuickIbModal(animal){
    const row={created_by:x.created_by||me.id,farmer_profile_id:x.farmer_profile_id||null,ib_date:$('quickIbDate').value,district:x.district,village:x.village,farmer_name:x.farmer_name,animal_name:x.animal_name,dam_type:x.dam_type,dam_age_years:x.dam_age_years??null,bull:$('quickIbBull').value.trim()||null,batch:$('quickIbBatch').value.trim()||null,ib_sequence:Number($('quickIbSequence').value)};
    if(!row.ib_date||!Number.isInteger(row.ib_sequence)||row.ib_sequence<1)throw new Error('Tanggal IB dan nomor IB wajib diisi dengan angka minimal 1.');
    if(me.role==='PETUGAS'&&x.created_by!==me.id)throw new Error('Akses ditolak. Ternak ini bukan data petugas yang sedang masuk.');
-   const {data:saved,error}=await sb.from('inseminations').insert(row).select('id').single();if(error)throw error;
-   let auditWarning='';if(['ADMIN','SUPERADMIN'].includes(me.role)){const {error:auditError}=await sb.from('kibar_audit_logs').insert({actor_id:me.id,entity_type:'inseminations',entity_id:saved.id,action:'QUICK_UPDATE_IB_CREATED',new_values:row,source:'QUICK_UPDATE'});if(auditError)auditWarning=' Catatan audit admin belum berhasil dicatat: '+auditError.message;}
-   addIbSuggestion('bull',row.bull);addIbSuggestion('batch',row.batch);close();await loadRecords();showSuccessToast('Catatan IB baru berhasil disimpan. Riwayat IB sebelumnya tetap tersimpan.'+auditWarning);
+   const {data:savedId,error}=await sb.rpc('kibar_quick_create_ib',{p_owner_id:row.created_by,p_ib_date:row.ib_date,p_district:row.district,p_village:row.village,p_farmer_name:row.farmer_name,p_animal_name:row.animal_name,p_dam_type:row.dam_type,p_dam_age_years:row.dam_age_years,p_bull:row.bull,p_batch:row.batch,p_ib_sequence:row.ib_sequence,p_farmer_profile_id:row.farmer_profile_id});if(error)throw error;if(!savedId)throw new Error('Server belum mengonfirmasi penyimpanan catatan IB.');
+   addIbSuggestion('bull',row.bull);addIbSuggestion('batch',row.batch);close();await loadRecords();showSuccessToast('Catatan IB baru berhasil disimpan. Riwayat IB sebelumnya tetap tersimpan.');
   }catch(err){modal.querySelector('#quickIbMsg').textContent=err.message||'Gagal menyimpan IB.';btn.disabled=false;btn.textContent='SIMPAN PEMBARUAN'}
  };
 }
