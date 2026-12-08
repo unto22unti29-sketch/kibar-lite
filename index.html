@@ -164,6 +164,14 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:
 .ib-field>b{font-size:clamp(14px,3.6vw,19px);color:#081b5b;line-height:1.15}
 .ib-field input,.ib-field select{width:100%;min-width:0;height:56px;border:1.5px solid #b7cde3;border-radius:16px;padding:0 14px;background:#fff;color:#273c62;font-size:clamp(14px,3.5vw,18px);outline:none}
 .ib-field input:focus,.ib-field select:focus{border-color:#0875d3;box-shadow:0 0 0 3px #0875d322}
+.ib-field .smart-wrap{position:relative;width:100%;min-width:0}
+.smart-options{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:1000;max-height:220px;overflow-y:auto;background:#fff;border:1px solid #b7cde3;border-radius:14px;box-shadow:0 10px 24px #12345a30;padding:5px}
+.smart-options.hide{display:none}
+.smart-option{display:block;width:100%;min-height:42px;padding:9px 12px;border:0;border-radius:9px;background:#fff;color:#273c62;text-align:left;font-size:16px}
+.smart-option:active,.smart-option:focus{background:#e5f2ff;outline:2px solid #0875d3}
+.smart-empty{padding:10px 12px;color:#66758d;font-size:13px}
+.smart-help{grid-column:2/4;margin:-3px 4px 2px;color:#526783;font-size:12px}
+@media(max-width:560px){.smart-option{min-height:44px;font-size:15px}.smart-help{grid-column:2/4}}
 .ib-icon{width:66px;height:66px;border-radius:50%;background:#d9edff;color:#0759b8;display:grid;place-items:center;font-size:38px;font-weight:900}
 .ib-icon.ib-male{color:#a000b4;font-size:48px}
 .ib-submit{width:calc(100% - 14px);justify-self:center;min-height:76px;border:0;border-radius:22px;background:linear-gradient(100deg,#0878e7,#0754c4);color:#fff;font-size:clamp(19px,4.5vw,27px);font-weight:950;box-shadow:0 7px 15px #0759b833;margin-top:10px}
@@ -304,8 +312,8 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:
   <label class="ib-field"><span class="ib-icon">🐄</span><b>Nama Ternak</b><input id="ibAnimal" type="text" placeholder="Tulis Nama Ternak" required></label>
   <label class="ib-field"><span class="ib-icon ib-male">♂</span><b>Jenis Indukan</b><select id="ibDamType" required><option value="">Pilih Jenis Indukan</option><option>LIMOUSIN</option><option>SIMENTAL</option><option>PO</option><option>BRAHMAN</option><option>ANGUS</option><option>KAMBING</option></select></label>
   <label class="ib-field"><span class="ib-icon">▦◷</span><b>Umur Ternak</b><select id="ibAge" required><option value="">Pilih Umur (Tahun)</option><option value="1">1 Tahun</option><option value="2">2 Tahun</option><option value="3">3 Tahun</option><option value="4">4 Tahun</option><option value="5">5 Tahun</option><option value="6">6 Tahun</option><option value="7">7 Tahun</option><option value="8">8 Tahun</option><option value="9">9 Tahun</option><option value="10">10 Tahun</option><option value="11">11 Tahun</option><option value="12">12 Tahun</option><option value="13">13 Tahun</option><option value="14">14 Tahun</option><option value="15">15 Tahun</option><option value="16">16 Tahun</option><option value="17">17 Tahun</option><option value="18">18 Tahun</option><option value="19">19 Tahun</option><option value="20">20 Tahun</option></select></label>
-  <label class="ib-field"><span class="ib-icon">♉</span><b>Bull</b><input id="ibBull" name="ib_bull_identifier" type="text" inputmode="text" list="ibBullOptions" placeholder="Tulis atau pilih Bull" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"><datalist id="ibBullOptions"></datalist></label>
-  <label class="ib-field"><span class="ib-icon">▤</span><b>Batch</b><input id="ibBatch" name="ib_batch_identifier" type="text" inputmode="text" list="ibBatchOptions" placeholder="Tulis atau pilih Batch" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"><datalist id="ibBatchOptions"></datalist></label>
+  <label class="ib-field"><span class="ib-icon">♉</span><b>Bull</b><div class="smart-wrap"><input id="ibBull" name="ib_bull_identifier" type="text" inputmode="text" placeholder="Tulis atau pilih Bull" autocomplete="off" autocapitalize="off" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="ibBullSuggestions" data-lpignore="true" data-1p-ignore="true"><div id="ibBullSuggestions" class="smart-options hide" role="listbox"></div></div></label>
+  <label class="ib-field"><span class="ib-icon">▤</span><b>Batch</b><div class="smart-wrap"><input id="ibBatch" name="ib_batch_identifier" type="text" inputmode="text" placeholder="Tulis atau pilih Batch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="ibBatchSuggestions" data-lpignore="true" data-1p-ignore="true"><div id="ibBatchSuggestions" class="smart-options hide" role="listbox"></div></div></label>
   <button class="ib-submit" type="submit"><span>✓</span> Konfirmasi IB</button>
  </form>
  <div id="ibMsg" class="notice hide"></div>
@@ -405,23 +413,47 @@ async function loadRepairQueue(){
 $('repairQueueForm').onsubmit=async e=>{e.preventDefault();const page=$('repairPage').value;const row={page_key:page,page_label:repairPageNames[page],title:$('repairTitle').value.trim(),description:$('repairDescription').value.trim()||null,priority:$('repairPriority').value,status:'QUEUED',is_enabled:true,sort_order:Number($('repairOrder').value)||100,created_by:me.id};const {error}=await sb.from('kibar_repair_queue').insert(row);if(error){repairMsg('Gagal menambahkan: '+error.message,true);return}$('repairQueueForm').reset();$('repairOrder').value='10';repairMsg('Permintaan revisi masuk ke antrian aktif. Kamu bisa OFF-kan atau ubah urutannya kapan saja.');loadRepairQueue()};
 $('refreshRepairQueue').onclick=loadRepairQueue;
 async function loadDashboard(){const isFarmer=me?.role==='PETERNAK',isOfficer=me?.role==='PETUGAS';$('whoRole').textContent=me?.role||'';$('whoDistrict').textContent=me?.work_district||'Kabupaten Tuban';$('pageTitle').textContent=isFarmer?'Dashboard Peternak':isOfficer?'Dashboard Petugas':me?.role==='ADMIN'?'Dashboard Admin':'Dashboard Superadmin';const welcome=$('page-home').querySelector('.welcome p');if(welcome)welcome.textContent=(isFarmer?'Data ternak Anda':isOfficer?'Kec. '+(me?.work_district||'Tuban'):'Kabupaten Tuban');let ibCountQ=sb.from('inseminations').select('id',{count:'exact',head:true}),recentQ=sb.from('inseminations').select('id,animal_name,farmer_name,ib_date,district,village,created_at').order('created_at',{ascending:false}).limit(5);if(isFarmer){ibCountQ=ibCountQ.eq('farmer_profile_id',me.id);recentQ=recentQ.eq('farmer_profile_id',me.id)}else if(isOfficer){ibCountQ=ibCountQ.eq('created_by',me.id);recentQ=recentQ.eq('created_by',me.id)}const [ic,rr]=await Promise.all([ibCountQ,recentQ]);if(ic.error||rr.error){$('recentActivity').textContent='Gagal memuat dashboard: '+(ic.error||rr.error).message;return}let pkbQ=sb.from('pkb_records').select('id',{count:'exact',head:true}),birthQ=sb.from('birth_records').select('id',{count:'exact',head:true});if(isOfficer){pkbQ=pkbQ.eq('created_by',me.id);birthQ=birthQ.eq('created_by',me.id)}else if(isFarmer){const {data:owned,error:ownedError}=await sb.from('inseminations').select('id').eq('farmer_profile_id',me.id).limit(5000);if(ownedError){$('recentActivity').textContent='Gagal memuat data ternak: '+ownedError.message;return}const ids=(owned||[]).map(x=>x.id);if(!ids.length){$('statIb').textContent=0;$('statPkb').textContent=0;$('statBirth').textContent=0;$('statFollow').textContent=0;$('recentActivity').textContent='Belum ada aktivitas.';return}pkbQ=pkbQ.in('insemination_id',ids);birthQ=birthQ.in('insemination_id',ids)}const [pc,bc]=await Promise.all([pkbQ,birthQ]);if(pc.error||bc.error){$('recentActivity').textContent='Gagal memuat ringkasan PKB/Kelahiran: '+(pc.error||bc.error).message;return}const i=ic.count||0,p=pc.count||0,b=bc.count||0;$('statIb').textContent=i;$('statPkb').textContent=p;$('statBirth').textContent=b;$('statFollow').textContent=Math.max(0,i-p);$('recentActivity').innerHTML=(rr.data||[]).map(x=>'<div class="row"><div><b>IB · '+esc(x.animal_name)+'</b><small>'+esc(x.farmer_name)+' · '+esc(x.village)+', '+esc(x.district)+' · '+esc(x.ib_date)+'</small></div><span class="status">Tersimpan</span></div>').join('')||'Belum ada aktivitas.'}
+let ibBullSuggestions=[],ibBatchSuggestions=[];
+function renderIbSmartOptions(kind,filter=''){
+ const input=$(kind==='bull'?'ibBull':'ibBatch'),box=$(kind==='bull'?'ibBullSuggestions':'ibBatchSuggestions');
+ if(!input||!box)return;
+ const values=kind==='bull'?ibBullSuggestions:ibBatchSuggestions;
+ const q=filter.trim().toLocaleLowerCase('id');
+ const shown=values.filter(v=>v.toLocaleLowerCase('id').includes(q)).slice(0,30);
+ box.replaceChildren();
+ if(!shown.length){const empty=document.createElement('div');empty.className='smart-empty';empty.textContent=values.length?'Tidak ada rekomendasi yang cocok. Nilai baru tetap boleh diketik.':'Belum ada rekomendasi tersimpan. Ketik nilai baru.';box.appendChild(empty)}
+ else shown.forEach(value=>{const button=document.createElement('button');button.type='button';button.className='smart-option';button.setAttribute('role','option');button.textContent=value;button.addEventListener('click',()=>{input.value=value;box.classList.add('hide');input.setAttribute('aria-expanded','false')});box.appendChild(button)});
+ box.classList.remove('hide');input.setAttribute('aria-expanded','true');
+}
+function setupIbSmartInput(kind){
+ const input=$(kind==='bull'?'ibBull':'ibBatch'),box=$(kind==='bull'?'ibBullSuggestions':'ibBatchSuggestions');
+ if(!input||input.dataset.smartReady==='1')return;
+ input.dataset.smartReady='1';
+ input.addEventListener('focus',()=>renderIbSmartOptions(kind,input.value));
+ input.addEventListener('click',()=>renderIbSmartOptions(kind,input.value));
+ input.addEventListener('input',()=>renderIbSmartOptions(kind,input.value));
+ input.addEventListener('keydown',e=>{if(e.key==='Escape'){box.classList.add('hide');input.setAttribute('aria-expanded','false')}});
+ document.addEventListener('click',e=>{if(!input.parentElement.contains(e.target)){box.classList.add('hide');input.setAttribute('aria-expanded','false')}});
+}
+function addIbSuggestion(kind,value){
+ const clean=(value||'').trim();if(!clean)return;
+ const list=kind==='bull'?ibBullSuggestions:ibBatchSuggestions;
+ if(!list.some(v=>v.toLocaleLowerCase('id')===clean.toLocaleLowerCase('id'))){list.push(clean);list.sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}))}
+}
 async function loadOperationalOptions(){
- const isStaff=['SUPERADMIN','ADMIN','PETUGAS'].includes(me.role);
  const districtNames=['Bancar','Bangilan','Grabagan','Jatirogo','Jenu','Kenduruan','Kerek','Merakurak','Montong','Palang','Parengan','Plumpang','Rengel','Semanding','Senori','Singgahan','Soko','Tambakboyo','Tuban','Widang'];
  const districtEl=$('ibDistrict'); if(districtEl.tagName==='SELECT'&&districtEl.options.length<=1){districtNames.forEach(n=>districtEl.add(new Option(n,n)))}
- const villageEl=$('ibVillage'); if(villageEl.tagName==='SELECT'){villageEl.innerHTML='<option value="">Pilih kecamatan terlebih dahulu</option>';districtEl.onchange=async()=>{villageEl.innerHTML='<option value="">Memuat desa/kelurahan…</option>';const {data,error}=await sb.from('kibar_villages').select('name,administrative_type').eq('district_name',districtEl.value).order('name');if(error||!data?.length){villageEl.innerHTML='<option value="">Data desa/kelurahan belum tersedia</option>';return}villageEl.innerHTML='<option value="">Pilih desa/kelurahan</option>';data.forEach(v=>villageEl.add(new Option(v.name,v.name)))}}
- const [ibRows]=await Promise.all([
-  sb.from('inseminations').select('id,animal_name,farmer_name,farmer_profile_id,ib_date,bull,batch,district,village,dam_type').order('ib_date',{ascending:false}).limit(5000)
- ]);
- const ibRowsForSuggestions=ibRows.data||[];
- const fillSuggestions=(id,values)=>{const el=$(id);el.replaceChildren();[...new Set(values.map(v=>(v||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'})).forEach(v=>el.appendChild(new Option(v,v)))};
- fillSuggestions('ibBullOptions',ibRowsForSuggestions.map(x=>x.bull));
- fillSuggestions('ibBatchOptions',ibRowsForSuggestions.map(x=>x.batch));
- const ibOptions=(ibRows.data||[]).filter(x=>me.role!=='PETERNAK'||x.farmer_profile_id===me.id);
- pkbIbCache=ibOptions;
-
+ const villageEl=$('ibVillage'); if(villageEl.tagName==='SELECT'&&!districtEl.dataset.villageReady){districtEl.dataset.villageReady='1';villageEl.innerHTML='<option value="">Pilih kecamatan terlebih dahulu</option>';districtEl.addEventListener('change',async()=>{villageEl.innerHTML='<option value="">Memuat desa/kelurahan…</option>';const {data,error}=await sb.from('kibar_villages').select('name,administrative_type').eq('district_name',districtEl.value).order('name');if(error||!data?.length){villageEl.innerHTML='<option value="">Data desa/kelurahan belum tersedia</option>';return}villageEl.innerHTML='<option value="">Pilih desa/kelurahan</option>';data.forEach(v=>villageEl.add(new Option(v.name,v.name)))})}
+ setupIbSmartInput('bull');setupIbSmartInput('batch');
+ const {data,error}=await sb.from('inseminations').select('bull,batch').order('ib_date',{ascending:false}).limit(5000);
+ if(error){opMsg('ibMsg','Rekomendasi Bull/Batch gagal dimuat: '+error.message,true);return}
+ const rows=data||[];
+ ibBullSuggestions=[...new Set(rows.map(x=>(x.bull||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}));
+ ibBatchSuggestions=[...new Set(rows.map(x=>(x.batch||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}));
+ const allRows=await sb.from('inseminations').select('id,animal_name,farmer_name,farmer_profile_id,ib_date,bull,batch,district,village,dam_type').order('ib_date',{ascending:false}).limit(5000);
+ if(!allRows.error){pkbIbCache=(allRows.data||[]).filter(x=>me.role!=='PETERNAK'||x.farmer_profile_id===me.id)}
 }
-$('ibForm').onsubmit=async e=>{e.preventDefault();if(!['SUPERADMIN','ADMIN','PETUGAS'].includes(me.role))return;const row={created_by:me.id,farmer_profile_id:null,ib_date:$('ibDate').value,district:$('ibDistrict').value.trim(),village:$('ibVillage').value.trim(),farmer_name:$('ibFarmer').value.trim(),animal_name:$('ibAnimal').value.trim(),dam_type:$('ibDamType').value.trim(),dam_age_years:$('ibAge').value?Number($('ibAge').value):null,bull:$('ibBull').value.trim()||null,batch:$('ibBatch').value.trim()||null};if(!row.ib_date||!row.district||!row.village||!row.farmer_name||!row.animal_name||!row.dam_type||!row.dam_age_years)return opMsg('ibMsg','Lengkapi semua isian wajib.',true);const {error}=await sb.from('inseminations').insert(row);if(error)return opMsg('ibMsg',error.message,true);$('ibForm').reset();opMsg('ibMsg','Data IB berhasil disimpan. Data tersedia untuk alur PKB dan tindak lanjut kelahiran.',false);showSuccessToast('Laporan IB berhasil disimpan');loadOperationalOptions()};
+$('ibForm').onsubmit=async e=>{e.preventDefault();if(!['SUPERADMIN','ADMIN','PETUGAS'].includes(me.role))return;const row={created_by:me.id,farmer_profile_id:null,ib_date:$('ibDate').value,district:$('ibDistrict').value.trim(),village:$('ibVillage').value.trim(),farmer_name:$('ibFarmer').value.trim(),animal_name:$('ibAnimal').value.trim(),dam_type:$('ibDamType').value.trim(),dam_age_years:$('ibAge').value?Number($('ibAge').value):null,bull:$('ibBull').value.trim()||null,batch:$('ibBatch').value.trim()||null};if(!row.ib_date||!row.district||!row.village||!row.farmer_name||!row.animal_name||!row.dam_type||!row.dam_age_years)return opMsg('ibMsg','Lengkapi semua isian wajib.',true);const {error}=await sb.from('inseminations').insert(row);if(error)return opMsg('ibMsg','Gagal menyimpan IB: '+error.message,true);addIbSuggestion('bull',row.bull);addIbSuggestion('batch',row.batch);$('ibForm').reset();$('ibBullSuggestions').classList.add('hide');$('ibBatchSuggestions').classList.add('hide');$('ibBull').setAttribute('aria-expanded','false');$('ibBatch').setAttribute('aria-expanded','false');opMsg('ibMsg','Data IB berhasil disimpan. Bull dan Batch tersimpan sebagai rekomendasi untuk input berikutnya.',false);showSuccessToast('Laporan IB berhasil disimpan');loadOperationalOptions()};
 let selectedPkbIb=null,pkbIbCache=[];
 const pkbDistrictNames=['Bancar','Bangilan','Grabagan','Jatirogo','Jenu','Kenduruan','Kerek','Merakurak','Montong','Palang','Parengan','Plumpang','Rengel','Semanding','Senori','Singgahan','Soko','Tambakboyo','Tuban','Widang'];
 function pkbMonthsBetween(from,to){const a=new Date(from+'T00:00:00'),b=new Date(to+'T00:00:00');if(Number.isNaN(a.getTime())||Number.isNaN(b.getTime())||b<a)return null;return Math.max(0,Math.round((b-a)/86400000/30.4375))}
