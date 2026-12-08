@@ -669,7 +669,7 @@ async function setupRecordsFilters(){
 }
 function quickIdentityKey(x){
  const clean=v=>String(v||'').trim().toLocaleLowerCase('id').replace(/\\s+/g,' ');
- return x.farmer_profile_id?'profile:'+x.farmer_profile_id+'|animal:'+clean(x.animal_name):[clean(x.farmer_name),clean(x.animal_name),clean(x.village),clean(x.district)].join('|');
+ return x.farmer_profile_id?'profile:'+x.farmer_profile_id+'|animal:'+clean(x.animal_name)+'|village:'+clean(x.village)+'|district:'+clean(x.district):[clean(x.farmer_name),clean(x.animal_name),clean(x.village),clean(x.district)].join('|');
 }
 function quickDateLabel(kind,date){
  const d=date?new Date(date+'T00:00:00'):null;
@@ -718,7 +718,7 @@ async function loadRecords(){
 }
 function selectQuickAnimal(index){
  quickUpdateSelected=quickUpdateAnimals[index]||null;
- document.querySelectorAll('[data-quick-card]').forEach((card,i)=>{card.classList.toggle('selected',i===index);const b=card.querySelector('[data-quick-select]');if(b)b.textContent=i===index?'TERPILIH':'PILIH TERNAK'});
+ document.querySelectorAll('[data-quick-card]').forEach((card,i)=>{card.classList.toggle('selected',i===index);const b=card.querySelector('[data-quick-select]');if(b)b.textContent=i===index?'TERPILIH':'PILIH TERNAK';card.querySelectorAll('[data-quick-action]').forEach(action=>{const kind=action.dataset.quickAction;action.disabled=i!==index||(kind==='pkb'&&!quickUpdateAnimals[i].latestPkb)||(kind==='birth'&&!quickUpdateAnimals[i].latestBirth)});});
 }
 function runQuickAction(index,kind){
  const animal=quickUpdateAnimals[index];if(!animal)return;
