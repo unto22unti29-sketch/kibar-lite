@@ -718,7 +718,7 @@ async function loadRecords(){
 }
 function selectQuickAnimal(index){
  quickUpdateSelected=quickUpdateAnimals[index]||null;
- document.querySelectorAll('[data-quick-card]').forEach((card,i)=>{card.classList.toggle('selected',i===index);const b=card.querySelector('[data-quick-select]');if(b)b.textContent=i===index?'TERPILIH':'PILIH TERNAK';card.querySelectorAll('[data-quick-action]').forEach(action=>{const kind=action.dataset.quickAction;action.disabled=i!==index||(kind==='pkb'&&!quickUpdateAnimals[i].latestPkb)||(kind==='birth'&&!quickUpdateAnimals[i].latestBirth)});});
+ document.querySelectorAll('[data-quick-card]').forEach((card,i)=>{card.classList.toggle('selected',i===index);const b=card.querySelector('[data-quick-select]');if(b)b.textContent=i===index?'TERPILIH':'PILIH TERNAK';card.querySelectorAll('[data-quick-action]').forEach(action=>{const kind=action.dataset.quickAction;action.disabled=me.role==='PETERNAK'||i!==index||(kind==='pkb'&&!quickUpdateAnimals[i].latestPkb)||(kind==='birth'&&!quickUpdateAnimals[i].latestBirth)});});
 }
 function runQuickAction(index,kind){
  const animal=quickUpdateAnimals[index];if(!animal)return;
