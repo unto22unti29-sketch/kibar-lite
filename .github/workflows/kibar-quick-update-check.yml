@@ -48,6 +48,7 @@ jobs:
               "data-quick-action",
               "created_by',me.id",
               "ib_sequence",
+              "kibar_quick_create_ib",
               "SIMPAN PEMBARUAN",
               "PILIH TERNAK",
           ]
