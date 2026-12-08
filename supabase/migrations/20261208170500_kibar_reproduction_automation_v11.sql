@@ -181,6 +181,43 @@ end;
 $$;
 revoke all on function private.kibar_process_reproduction_automation() from public, anon, authenticated;
 
+
+-- If a historical IB is entered late, run catch-up immediately after that insert.
+create or replace function private.kibar_run_reproduction_catchup_after_ib()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+begin
+  perform private.kibar_process_reproduction_automation();
+  return new;
+end;
+$;
+revoke all on function private.kibar_run_reproduction_catchup_after_ib() from public, anon, authenticated;
+drop trigger if exists catchup_reproduction_after_ib_insert on public.inseminations;
+create trigger catchup_reproduction_after_ib_insert
+after insert on public.inseminations
+for each row execute function private.kibar_run_reproduction_catchup_after_ib();
+
+-- A manual PKB entered later is authoritative over an automatic PKB for the same IB.
+create or replace function private.kibar_supersede_automatic_pkb_on_manual()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+begin
+  if new.is_automatic = false then
+    update public.pkb_records
+       set is_superseded = true
+     where insemination_id = new.insemination_id
+       and is_automatic = true
+       and coalesce(is_superseded,false) = false;
+  end if;
+  return new;
+end;
+$;
+revoke all on function private.kibar_supersede_automatic_pkb_on_manual() from public, anon, authenticated;
+drop trigger if exists manual_pkb_supersedes_automatic on public.pkb_records;
+create trigger manual_pkb_supersedes_automatic
+after insert on public.pkb_records
+for each row execute function private.kibar_supersede_automatic_pkb_on_manual();
+
 -- Supabase Cron executes daily at 00:05 WIB (17:05 UTC previous day).
 create extension if not exists pg_cron with schema pg_catalog;
 select cron.schedule(
