@@ -57,7 +57,7 @@ begin
       from public.profiles
      where id = p_owner_id
        and approval_status = 'APPROVED'::public.kibar_approval_status
-       and role in ('PETUGAS'::public.kibar_role, v_actor.role);
+       and role in ('PETUGAS'::public.kibar_role, 'ADMIN'::public.kibar_role, 'SUPERADMIN'::public.kibar_role);
 
     if not found then
       raise exception 'Pemilik data tidak valid atau belum disetujui.';
