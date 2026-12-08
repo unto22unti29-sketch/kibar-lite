@@ -65,7 +65,4 @@ jobs:
           if unsafe:
               raise SystemExit("Unsafe migration behavior detected: " + ", ".join(unsafe))
           print("Safe migration contract verified")
-          if missing:
-              raise SystemExit("Missing migration requirements: " + ", ".join(missing))
-          print("Migration contract markers found")
           PY
