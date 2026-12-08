@@ -57,5 +57,11 @@ jobs:
               raise SystemExit("Missing quick update requirements: " + ", ".join(missing))
           if "alter table public.inseminations" not in sql:
               raise SystemExit("IB sequence migration missing")
+          if "private.kibar_quick_create_ib_internal" not in sql:
+              raise SystemExit("Privileged implementation must remain in private schema")
+          if "security invoker" not in sql.lower():
+              raise SystemExit("Public RPC wrapper must use SECURITY INVOKER")
+          if "security definer" not in sql.lower():
+              raise SystemExit("Private insert implementation must be SECURITY DEFINER")
           print("Quick update safety contract verified")
           PY
