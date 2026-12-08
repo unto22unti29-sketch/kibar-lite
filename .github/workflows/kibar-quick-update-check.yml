@@ -1,0 +1,60 @@
+name: KIBAR Quick Update Static Checks
+
+on:
+  push:
+    branches:
+      - feature/quick-livestock-update
+  pull_request:
+    branches:
+      - feature/daily-ib-activity-search-sort
+
+permissions:
+  contents: read
+
+jobs:
+  static-check:
+    name: Validate quick update JavaScript and migration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extract and syntax-check inline JavaScript
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>(.*?)</script>", html, flags=re.I | re.S)
+          inline = [script for script in scripts if script.strip()]
+          if not inline:
+              raise SystemExit("No inline JavaScript found")
+          Path("/tmp/kibar-inline.js").write_text("\\n".join(inline), encoding="utf-8")
+          print(f"Extracted {len(inline)} inline script block(s)")
+          PY
+          node --check /tmp/kibar-inline.js
+      - name: Verify quick update safety requirements
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          sql = Path("supabase/migrations/20261208190000_add_ib_sequence.sql").read_text(encoding="utf-8")
+          required = [
+              "UPDATE CEPAT DATA TERNAK",
+              "data-quick-action",
+              "created_by',me.id",
+              "ib_sequence",
+              "SIMPAN PEMBARUAN",
+              "PILIH TERNAK",
+          ]
+          missing = [item for item in required if item not in html and item not in sql]
+          if missing:
+              raise SystemExit("Missing quick update requirements: " + ", ".join(missing))
+          if "alter table public.inseminations" not in sql:
+              raise SystemExit("IB sequence migration missing")
+          print("Quick update safety contract verified")
+          PY
