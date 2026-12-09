@@ -185,12 +185,12 @@ revoke all on function private.kibar_process_reproduction_automation() from publ
 -- If a historical IB is entered late, run catch-up immediately after that insert.
 create or replace function private.kibar_run_reproduction_catchup_after_ib()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   perform private.kibar_process_reproduction_automation();
   return new;
 end;
-$;
+$$;
 revoke all on function private.kibar_run_reproduction_catchup_after_ib() from public, anon, authenticated;
 drop trigger if exists catchup_reproduction_after_ib_insert on public.inseminations;
 create trigger catchup_reproduction_after_ib_insert
@@ -200,7 +200,7 @@ for each row execute function private.kibar_run_reproduction_catchup_after_ib();
 -- A manual PKB entered later is authoritative over an automatic PKB for the same IB.
 create or replace function private.kibar_supersede_automatic_pkb_on_manual()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   if new.is_automatic = false then
     update public.pkb_records
@@ -211,7 +211,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function private.kibar_supersede_automatic_pkb_on_manual() from public, anon, authenticated;
 drop trigger if exists manual_pkb_supersedes_automatic on public.pkb_records;
 create trigger manual_pkb_supersedes_automatic
