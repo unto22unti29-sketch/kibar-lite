@@ -66,3 +66,24 @@ jobs:
               raise SystemExit("Unsafe migration behavior detected: " + ", ".join(unsafe))
           print("Safe migration contract verified")
           PY
+
+      - name: Validate every SQL migration with PostgreSQL parser
+        run: |
+          python3 -m pip install --quiet pglast
+          python3 - <<'PY'
+          from pathlib import Path
+          from pglast import parse_sql
+          files = sorted(Path("supabase/migrations").glob("*.sql"))
+          if not files:
+              raise SystemExit("No SQL migration files found")
+          errors = []
+          for path in files:
+              try:
+                  parse_sql(path.read_text(encoding="utf-8"))
+                  print(f"PASS {path}")
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+          if errors:
+              raise SystemExit("\\n".join(errors))
+          print(f"Validated {len(files)} SQL migration(s)")
+          PY
