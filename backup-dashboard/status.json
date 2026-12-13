@@ -6,6 +6,10 @@
   "verifiedCount": 3,
   "totalCount": 9,
   "overall": "BELUM LENGKAP",
+  "activeWork": {
+    "title": "Penyempurnaan indikator aktivitas dashboard",
+    "description": "Sedang dikerjakan sekarang: menambahkan penanda alert dan efek pulse pada aktivitas aktif di dashboard. Ini pekerjaan tampilan dashboard; belum berarti ekspor ZIP, database, Auth, atau Storage sedang berjalan."
+  },
   "components": [
     {
       "id": "source",
