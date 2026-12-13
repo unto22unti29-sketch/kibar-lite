@@ -1,0 +1,51 @@
+name: KIBAR Lite PostgreSQL Dump
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Verify Supabase CLI
+        run: npx --yes supabase@latest --version
+
+      - name: Create PostgreSQL logical dumps
+        env:
+          KIBAR_DATABASE_URL: ${{ secrets.KIBAR_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$KIBAR_DATABASE_URL"
+          mkdir -p backup-output
+          npx --yes supabase@latest db dump --db-url "$KIBAR_DATABASE_URL" -f backup-output/roles.sql --role-only
+          npx --yes supabase@latest db dump --db-url "$KIBAR_DATABASE_URL" -f backup-output/schema.sql
+          npx --yes supabase@latest db dump --db-url "$KIBAR_DATABASE_URL" -f backup-output/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          test -s backup-output/roles.sql
+          test -s backup-output/schema.sql
+          test -s backup-output/data.sql
+
+      - name: Encrypt backup before artifact upload
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_PASSPHRASE"
+          tar -czf kibar-postgres-dump.tar.gz -C backup-output roles.sql schema.sql data.sql
+          gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$BACKUP_PASSPHRASE" --output kibar-postgres-dump.tar.gz.gpg kibar-postgres-dump.tar.gz
+          sha256sum kibar-postgres-dump.tar.gz.gpg > kibar-postgres-dump.tar.gz.gpg.sha256
+          rm -f kibar-postgres-dump.tar.gz
+          rm -rf backup-output
+
+      - name: Upload encrypted PostgreSQL dump
+        uses: actions/upload-artifact@v4
+        with:
+          name: kibar-lite-postgres-dump
+          path: |
+            kibar-postgres-dump.tar.gz.gpg
+            kibar-postgres-dump.tar.gz.gpg.sha256
+          if-no-files-found: error
+          retention-days: 7
