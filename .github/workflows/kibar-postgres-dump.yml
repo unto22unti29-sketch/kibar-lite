@@ -11,22 +11,65 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Verify Supabase CLI
-        run: npx --yes supabase@latest --version
+      - name: Install PostgreSQL client
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          pg_dump --version
 
-      - name: Create PostgreSQL logical dumps
+      - name: Parse and validate backup connection
         env:
           KIBAR_DATABASE_URL: ${{ secrets.KIBAR_DATABASE_URL }}
         run: |
           set -euo pipefail
-          test -n "$KIBAR_DATABASE_URL"
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit, unquote
+
+          raw = os.environ.get("KIBAR_DATABASE_URL", "")
+          if not raw:
+              raise SystemExit("KIBAR_DATABASE_URL is empty.")
+
+          parsed = urlsplit(raw)
+          username = unquote(parsed.username or "")
+          password = unquote(parsed.password or "")
+          if parsed.scheme not in ("postgres", "postgresql"):
+              raise SystemExit("KIBAR_DATABASE_URL must use postgres:// or postgresql://.")
+          if not username.startswith("kibar_backup_ro"):
+              raise SystemExit("Connection username is not kibar_backup_ro.")
+          if not parsed.hostname or not parsed.port or not parsed.path.strip("/"):
+              raise SystemExit("Connection URI must include host, port, and database.")
+          if not password:
+              raise SystemExit("Connection URI has no password.")
+
+          values = {
+              "PGHOST": parsed.hostname,
+              "PGPORT": str(parsed.port),
+              "PGUSER": username,
+              "PGPASSWORD": password,
+              "PGDATABASE": unquote(parsed.path.lstrip("/").split("/", 1)[0]),
+              "PGSSLMODE": "require",
+              "PGCONNECT_TIMEOUT": "20",
+          }
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              for key, value in values.items():
+                  if "\n" in value or "\r" in value:
+                      raise SystemExit("Invalid newline in connection parameter.")
+                  env_file.write(f"{key}={value}\n")
+          print("Connection URI validated; credentials were not printed.")
+          print("Backup role identity validated: kibar_backup_ro")
+          PY
+
+      - name: Create PostgreSQL schema and data dumps
+        run: |
+          set -euo pipefail
           mkdir -p backup-output
-          npx --yes supabase@latest db dump --db-url "$KIBAR_DATABASE_URL" -f backup-output/roles.sql --role-only
-          npx --yes supabase@latest db dump --db-url "$KIBAR_DATABASE_URL" -f backup-output/schema.sql
-          npx --yes supabase@latest db dump --db-url "$KIBAR_DATABASE_URL" -f backup-output/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
-          test -s backup-output/roles.sql
+          pg_dump --schema-only --schema=public --no-owner --no-privileges --format=plain --file=backup-output/schema.sql
+          pg_dump --data-only --schema=public --no-owner --no-privileges --format=plain --file=backup-output/data.sql
           test -s backup-output/schema.sql
           test -s backup-output/data.sql
+          printf 'Backup scope: PostgreSQL public schema and data only.\n' > backup-output/SCOPE.txt
 
       - name: Encrypt backup before artifact upload
         env:
@@ -34,7 +77,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$BACKUP_PASSPHRASE"
-          tar -czf kibar-postgres-dump.tar.gz -C backup-output roles.sql schema.sql data.sql
+          tar -czf kibar-postgres-dump.tar.gz -C backup-output schema.sql data.sql SCOPE.txt
           gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$BACKUP_PASSPHRASE" --output kibar-postgres-dump.tar.gz.gpg kibar-postgres-dump.tar.gz
           sha256sum kibar-postgres-dump.tar.gz.gpg > kibar-postgres-dump.tar.gz.gpg.sha256
           rm -f kibar-postgres-dump.tar.gz
