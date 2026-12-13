@@ -617,13 +617,15 @@ async function loadRecords(){
  if(!q){$('recordsCount').textContent='Nama wajib diisi untuk memulai pencarian.';box.innerHTML='<div class="records-empty"><span>⌕</span><b>Masukkan nama terlebih dahulu</b><small>Gunakan nama peternak atau nama ternak. Filter kecamatan dan desa bersifat opsional.</small></div>';return}
  box.innerHTML='<div class="records-empty"><span>◌</span><b>Mencari data ternak…</b><small>Menelusuri catatan IB dan menghubungkan riwayat PKB serta kelahiran.</small></div>';
  $('recordsCount').textContent='Pencarian sedang diproses…';
- let query=sb.from('inseminations').select('*').or('animal_name.ilike.%'+q+'%,farmer_name.ilike.%'+q+'%').order('ib_date',{ascending:false}).limit(1000);
- if(district)query=query.eq('district',district);
- if(village)query=query.eq('village',village);
- if(me.role==='PETERNAK')query=query.eq('farmer_profile_id',me.id);
- const {data:ibRows,error:ibError}=await query;
+ const applyScope=query=>{if(district)query=query.eq('district',district);if(village)query=query.eq('village',village);if(me.role==='PETERNAK')query=query.eq('farmer_profile_id',me.id);return query.order('ib_date',{ascending:false}).limit(1000)};
+ const [byAnimal,byFarmer]=await Promise.all([
+  applyScope(sb.from('inseminations').select('*').ilike('animal_name','%'+q+'%')),
+  applyScope(sb.from('inseminations').select('*').ilike('farmer_name','%'+q+'%'))
+ ]);
+ const ibError=byAnimal.error||byFarmer.error;
  if(ibError){$('recordsCount').textContent='Pencarian gagal';box.textContent='Gagal memuat data: '+ibError.message;return}
- const rows=ibRows||[];
+ const uniqueRows=new Map();[...(byAnimal.data||[]),...(byFarmer.data||[])].forEach(row=>uniqueRows.set(row.id,row));
+ const rows=[...uniqueRows.values()].sort((a,b)=>String(b.ib_date||'').localeCompare(String(a.ib_date||'')));
  if(!rows.length){$('recordsCount').textContent='0 data ditemukan';box.innerHTML='<div class="records-empty"><span>⌕</span><b>Data tidak ditemukan</b><small>Coba periksa ejaan nama atau kosongkan salah satu filter lokasi.</small></div>';return}
  const ids=rows.map(x=>x.id);
  const [pkb,birth]=await Promise.all([
