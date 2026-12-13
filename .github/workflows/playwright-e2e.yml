@@ -1,0 +1,53 @@
+name: KIBAR Lite Playwright E2E
+
+on:
+  push:
+    branches:
+      - qa/playwright-kibar-beta
+  pull_request:
+    branches:
+      - feature/reproduction-automation-rules
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kibar-playwright-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  petugas-smoke:
+    name: Petugas portal smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install test dependencies
+        run: npm install
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kibar-playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
