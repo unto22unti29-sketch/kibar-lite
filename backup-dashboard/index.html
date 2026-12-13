@@ -15,6 +15,19 @@ main{max-width:1100px;margin:auto;padding:28px 18px 60px}.top{display:flex;justi
 @keyframes cardGlow{0%,100%{box-shadow:0 0 0 1px #f0b44c33,0 0 10px #f0b44c12}50%{box-shadow:0 0 0 2px #f0b44c88,0 0 24px #f0b44c35}}
 @media(prefers-reduced-motion:reduce){.pulse-dot,.card.working{animation:none}}
 @media(max-width:700px){.summary{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.top{align-items:flex-start}.active-tag{margin-left:0}}
+
+.chat-shell{background:linear-gradient(145deg,#15233a,#101a2b);border:1px solid var(--line);border-radius:16px;padding:17px;margin-top:24px}
+.chat-log{display:flex;flex-direction:column;gap:10px;max-height:360px;overflow:auto;padding:4px 2px;margin:12px 0}
+.chat-msg{max-width:92%;padding:11px 13px;border:1px solid var(--line);border-radius:13px;background:#0d1728;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-msg.user{align-self:flex-end;background:#18365a;border-color:#315d8d}
+.chat-msg.assistant{align-self:flex-start}
+.chat-msg small{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}
+.chat-compose{display:grid;gap:9px}
+.chat-compose textarea{width:100%;min-height:90px;resize:vertical;background:#0b1525;border:1px solid #395274;border-radius:10px;padding:12px;color:var(--text);font:inherit}
+.chat-note{font-size:12px;color:var(--muted);margin:8px 0}
+.chat-actions{display:flex;gap:8px;flex-wrap:wrap}
+.chat-actions button.primary{background:#24558d;border-color:#3979bd}
+@media(max-width:700px){.chat-msg{max-width:100%}}
 </style></head>
 <body><main>
 <div class="top"><div><div class="eyebrow">OPERATIONS · BACKUP & RECOVERY</div><h1>KIBAR Lite<br>Backup Control Room</h1><div class="sub">Pemantauan salinan, keamanan aset, dan kesiapan pemulihan.</div></div><div class="pill" id="connection">MODE SNAPSHOT · BELUM LIVE</div></div>
@@ -32,10 +45,49 @@ main{max-width:1100px;margin:auto;padding:28px 18px 60px}.top{display:flex;justi
 <div class="card"><div class="item"><div><b>Restore di hosting baru</b><p>Belum ada simulasi pemulihan dan smoke test.</p></div><span class="state no">BELUM DIUJI</span></div><div class="bar"><div class="fill" style="width:0%"></div></div><b>0%</b></div>
 </div></section>
 <section class="section card"><h2>Referensi backup yang sudah ada</h2><div class="sub">Branch terpisah; tidak mengubah main dan tidak menjalankan migrasi database.</div><div class="actions"><a class="btn primary" target="_blank" rel="noopener" href="https://github.com/unto22unti29-sketch/kibar-lite/tree/backup/kibar-beta-pr6-20261213">Buka backup branch</a><a class="btn" target="_blank" rel="noopener" href="https://github.com/unto22unti29-sketch/kibar-lite/blob/backup/kibar-beta-pr6-20261213/BACKUP/README_BACKUP_AWAL.md">Baca README backup</a></div></section>
-<div class="foot"><b>Catatan kejujuran data:</b> halaman ini menampilkan snapshot status, bukan koneksi langsung ke GitHub, Supabase, atau Netlify. Auto-refresh membaca <code>status.json</code> setiap 60 detik. Nilai hanya berubah saat file status diperbarui dari hasil pemeriksaan nyata. Refresh browser saja tidak membuktikan ada progres. Jangan masukkan password, API key, service-role key, atau secret ke dashboard.</div>
+
+<section class="chat-shell" id="backupChat">
+  <div class="eyebrow">BACKUP WORKSPACE · CHAT HANDOFF</div>
+  <h2 style="font-size:21px;margin:6px 0">Chat Backup KIBAR Lite</h2>
+  <div class="sub">Ruang catatan terpisah untuk perintah dan dokumentasi backup. Riwayat tersimpan di browser perangkat ini.</div>
+  <div class="chat-note"><b>Mode jembatan manual:</b> dashboard ini belum dapat mengirim pesan langsung ke sesi ChatGPT Go kedua. Salin perintah ke ChatGPT, lalu tempel jawaban ChatGPT kembali ke sini. Jangan masukkan password, token, API key, atau secret.</div>
+  <div class="chat-log" id="chatLog" aria-live="polite"></div>
+  <div class="chat-compose">
+    <label for="backupCommand"><b>Perintah backup</b></label>
+    <textarea id="backupCommand" placeholder="Contoh: Lanjutkan pemeriksaan arsip ZIP dan verifikasi isinya..."></textarea>
+    <div class="chat-actions">
+      <button class="primary" id="sendCommand">Simpan perintah</button>
+      <button id="copyHandoff">Salin untuk ChatGPT</button>
+      <a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener">Buka ChatGPT Go</a>
+    </div>
+    <label for="assistantReply"><b>Tempel jawaban dari ChatGPT kedua</b></label>
+    <textarea id="assistantReply" placeholder="Tempel hasil, laporan, atau pertanyaan dari ChatGPT backup di sini..."></textarea>
+    <div class="chat-actions">
+      <button id="saveReply">Simpan jawaban</button>
+      <button id="exportChat">Salin dokumentasi chat</button>
+      <button id="clearChat">Hapus riwayat lokal</button>
+    </div>
+  </div>
+  <div class="chat-note" id="chatState">Riwayat lokal belum dimuat.</div>
+</section>
+\n<div class="foot"><b>Catatan kejujuran data:</b> halaman ini menampilkan snapshot status, bukan koneksi langsung ke GitHub, Supabase, atau Netlify. Auto-refresh membaca <code>status.json</code> setiap 60 detik. Nilai hanya berubah saat file status diperbarui dari hasil pemeriksaan nyata. Refresh browser saja tidak membuktikan ada progres. Jangan masukkan password, API key, service-role key, atau secret ke dashboard.</div>
 </main>
 <script>
 const statusUrl='./status.json';
 async function refreshStatus(){const label=document.getElementById('refresh');try{const r=await fetch(statusUrl+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('status endpoint unavailable');const d=await r.json();if(d.lastVerified)document.getElementById('checked').textContent=d.lastVerified;if(d.verifiedCount!==undefined)document.getElementById('verified').textContent=d.verifiedCount+' / '+(d.totalCount||9);if(d.overall)document.getElementById('overall').textContent=d.overall;if(d.activeWork){document.getElementById('activeTitle').textContent=d.activeWork.title;document.getElementById('activeDescription').textContent=d.activeWork.description;}document.getElementById('connection').textContent='STATUS FILE TERBACA';label.textContent='Diperiksa: '+new Date().toLocaleTimeString('id-ID');}catch(e){document.getElementById('connection').textContent='MODE SNAPSHOT · STATUS BELUM LIVE';label.textContent='Status belum terhubung · cek '+new Date().toLocaleTimeString('id-ID');}}
-refreshStatus();setInterval(refreshStatus,60000);
+refreshStatus();setInterval(refreshStatus,60000);\n
+const CHAT_KEY='kibar_backup_chat_v1';
+const chatLog=document.getElementById('chatLog');
+let chatMessages=[];
+function loadChat(){try{chatMessages=JSON.parse(localStorage.getItem(CHAT_KEY)||'[]');if(!Array.isArray(chatMessages))chatMessages=[];}catch(e){chatMessages=[];}renderChat();}
+function saveChat(){localStorage.setItem(CHAT_KEY,JSON.stringify(chatMessages));renderChat();}
+function renderChat(){chatLog.innerHTML='';for(const m of chatMessages){const el=document.createElement('div');el.className='chat-msg '+(m.role==='user'?'user':'assistant');const meta=document.createElement('small');meta.textContent=(m.role==='user'?'PERINTAH KAMU':'JAWABAN CHATGPT BACKUP')+' · '+new Date(m.at).toLocaleString('id-ID');const body=document.createElement('div');body.textContent=m.text;el.append(meta,body);chatLog.appendChild(el);}chatLog.scrollTop=chatLog.scrollHeight;document.getElementById('chatState').textContent=chatMessages.length+' catatan tersimpan di browser ini. Tidak tersinkron otomatis ke sesi ChatGPT.';}
+function addMessage(role,text){const clean=text.trim();if(!clean)return;chatMessages.push({role,text:clean,at:new Date().toISOString()});saveChat();}
+document.getElementById('sendCommand').addEventListener('click',()=>{const box=document.getElementById('backupCommand');if(!box.value.trim())return;addMessage('user',box.value);box.value='';});
+document.getElementById('saveReply').addEventListener('click',()=>{const box=document.getElementById('assistantReply');if(!box.value.trim())return;addMessage('assistant',box.value);box.value='';});
+document.getElementById('copyHandoff').addEventListener('click',async()=>{const last=[...chatMessages].reverse().find(m=>m.role==='user');if(!last){alert('Simpan perintah terlebih dahulu.');return;}const prompt='Kamu adalah asisten teknis khusus BACKUP KIBAR LITE. Kerjakan hanya ruang lingkup backup dan pemulihan. Jangan campur dengan pekerjaan update/bug. Jangan merge ke main, jangan mengubah data produksi, jangan menjalankan migrasi atau restore tanpa persetujuan. Gunakan Netlify sebagai hosting utama; Vercel hanya jika diperlukan dan disetujui. Laporkan tindakan, bukti verifikasi, kegagalan, dan langkah berikutnya. Jangan pernah meminta atau menampilkan secret di chat.\n\nKONTEKS: Repo unto22unti29-sketch/kibar-lite. Snapshot sumber yang dibekukan: commit c0aac700096b56222dc6aaeacdfd38d7fa4678df, branch backup/kibar-beta-pr6-20261213. Dashboard/PR #11 adalah ruang UI terpisah.\n\nPERINTAH TERBARU:\n'+last.text+'\n\nBalas dengan status nyata dan bukti. Jangan mengklaim sinkronisasi otomatis dengan dashboard.';try{await navigator.clipboard.writeText(prompt);document.getElementById('chatState').textContent='Paket instruksi tersalin. Buka chat kedua di ChatGPT Go dan tempelkan.';}catch(e){document.getElementById('chatState').textContent='Clipboard tidak tersedia di browser ini. Pilih dan salin perintah secara manual.';}});
+document.getElementById('exportChat').addEventListener('click',async()=>{const out=chatMessages.map(m=>'['+m.role.toUpperCase()+' · '+m.at+']\n'+m.text).join('\n\n---\n\n');try{await navigator.clipboard.writeText(out||'Belum ada catatan.');document.getElementById('chatState').textContent='Dokumentasi chat tersalin.';}catch(e){document.getElementById('chatState').textContent='Clipboard tidak tersedia.';}});
+document.getElementById('clearChat').addEventListener('click',()=>{if(confirm('Hapus semua riwayat chat backup yang tersimpan di browser ini?')){chatMessages=[];saveChat();}});
+loadChat();
+
 </script></body></html>
