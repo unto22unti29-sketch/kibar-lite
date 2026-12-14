@@ -722,7 +722,7 @@ async function loadRecords(){
   if(action==='ib'){showAnimalIbDetail(item,pkbBy.filter(y=>y.insemination_id===item.id),birthBy.find(y=>y.insemination_id===item.id));return;}
   if(action==='pkb'){
    showPage('pkb');$('pkbSearchName').value=item.animal_name;$('pkbDistrict').value=item.district||'';
-   if(item.district){$('pkbDistrict').dispatchEvent(new Event('change'));const village=$('pkbVillage');const wait=()=>new Promise(resolve=>{const check=()=>{if(!village.disabled&&[...village.options].some(o=>o.value===item.village)){resolve();return}setTimeout(check,80)};check()});await wait();village.value=item.village||'';}
+   if(item.district){$('pkbDistrict').dispatchEvent(new Event('change'));const village=$('pkbVillage');const wait=()=>new Promise(resolve=>{let attempts=0;const check=()=>{if(!village.disabled&&[...village.options].some(o=>o.value===item.village)){resolve();return}if(++attempts>=30){resolve();return}setTimeout(check,80)};check()});await wait();village.value=item.village||'';}
    await searchPkbIb();selectedPkbIb=pkbIbCache.find(y=>y.id===item.id)||null;await renderPkbResults(pkbIbCache);updatePkbAge();
    if(!selectedPkbIb)opMsg('pkbMsg','Data IB yang dipilih tidak tersedia pada akun ini. Periksa hak akses atau filter lokasi.',true);
    else $('pkbSearchResults').scrollIntoView({behavior:'smooth',block:'center'});
