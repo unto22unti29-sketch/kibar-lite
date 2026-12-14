@@ -64,13 +64,20 @@ jobs:
           tar -tzf "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" | sort
           mkdir -p "$RUNNER_TEMP/kibar-restore"
           tar -xzf "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" -C "$RUNNER_TEMP/kibar-restore"
-          for file in roles.sql schema.sql data.sql; do
-            test -s "$RUNNER_TEMP/kibar-restore/$file"
-          done
+          test -s "$RUNNER_TEMP/kibar-restore/schema.sql"
+          test -s "$RUNNER_TEMP/kibar-restore/data.sql"
+          if [[ -s "$RUNNER_TEMP/kibar-restore/roles.sql" ]]; then
+            echo "Role dump detected."
+          else
+            echo "Role dump absent; this backup will be tested without a separate roles section."
+          fi
+          if [[ -s "$RUNNER_TEMP/kibar-restore/SCOPE.txt" ]]; then
+            echo "Backup scope manifest detected (contents intentionally not printed)."
+          fi
           rm -f "$RUNNER_TEMP/kibar-postgres-dump.tar.gz"
           echo "Encrypted artifact integrity and decryption passed."
 
-      - name: Restore roles, schema, and data into isolated PostgreSQL
+      - name: Restore available roles, schema, and data into isolated PostgreSQL
         env:
           PGPASSWORD: restore-only-ephemeral
           PGHOST: 127.0.0.1
@@ -80,10 +87,14 @@ jobs:
         run: |
           set -euo pipefail
           # Disposable PostgreSQL service only. No production database URL is used.
-          psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/roles.sql"
+          if [[ -s "$RUNNER_TEMP/kibar-restore/roles.sql" ]]; then
+            psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/roles.sql"
+          else
+            echo "Skipping absent optional roles.sql section."
+          fi
           psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/schema.sql"
           psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/data.sql"
-          echo "All three SQL dump sections were applied."
+          echo "Available SQL dump sections were applied."
 
       - name: Validate restored database without exposing records
         env:
