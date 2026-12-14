@@ -105,7 +105,7 @@ jobs:
           node -e "const fs=require('node:fs');const x=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));if(x.format!=='kibar-auth-inventory-v1'||!Array.isArray(x.records)||x.records.length!==x.user_count)process.exit(1);console.log('Encrypted Auth inventory integrity and JSON validation passed. Records: '+x.user_count+'.')" "$RUNNER_TEMP/auth-verify/users-inventory.json"
 
       - name: Upload encrypted Auth inventory
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: kibar-lite-auth-inventory
           path: |
