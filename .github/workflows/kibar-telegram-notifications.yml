@@ -14,7 +14,6 @@ permissions:
 
 jobs:
   notify:
-    # A workflow_run event carries its source workflow under workflow_run.
     # Ignore this workflow's own completion to prevent notification loops.
     if: github.event_name != 'workflow_run' || github.event.workflow_run.name != 'KIBAR Lite Telegram Notifications'
     runs-on: ubuntu-latest
@@ -44,21 +43,21 @@ jobs:
           if [ -n "$PR_URL" ]; then details="$PR_URL"; fi
           if [ -z "$details" ]; then details="$SERVER_URL/$REPOSITORY/commit/$COMMIT_SHA"; fi
 
-          message=$(printf '%s\\n' \\
-            "KIBAR Lite — Project Notification" \\
-            "Event: $EVENT_NAME ($EVENT_ACTION)" \\
-            "Workflow: $WORKFLOW_NAME" \\
-            "Result: $WORKFLOW_STATUS" \\
-            "Branch: $BRANCH_NAME" \\
-            "Commit: $COMMIT_SHA" \\
-            "PR: ${PR_NUMBER:-n/a}" \\
+          message=$(printf '%s\n' \
+            "KIBAR Lite — Project Notification" \
+            "Event: $EVENT_NAME ($EVENT_ACTION)" \
+            "Workflow: $WORKFLOW_NAME" \
+            "Result: $WORKFLOW_STATUS" \
+            "Branch: $BRANCH_NAME" \
+            "Commit: $COMMIT_SHA" \
+            "PR: ${PR_NUMBER:-n/a}" \
             "Details: $details")
 
           # Keep Telegram's response out of the logs; it may contain chat metadata.
-          response=$(curl --silent --show-error --fail \\
-            --request POST \\
-            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \\
-            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \\
+          response=$(curl --silent --show-error --fail \
+            --request POST \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
             --data-urlencode "text=$message")
 
           if ! printf '%s' "$response" | jq -e '.ok == true' >/dev/null; then
