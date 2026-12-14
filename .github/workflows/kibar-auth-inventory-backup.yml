@@ -28,7 +28,7 @@ jobs:
           node <<'NODE'
           (async () => {
           const fs = require('node:fs');
-          const base = process.env.SUPABASE_URL.replace(/\\/$/, '');
+          const base = process.env.SUPABASE_URL.endsWith('/') ? process.env.SUPABASE_URL.slice(0, -1) : process.env.SUPABASE_URL;
           const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
           const users = [];
           const perPage = 100;
