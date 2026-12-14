@@ -56,11 +56,15 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$BACKUP_PASSPHRASE" || { echo "Required repository secret KIBAR_BACKUP_PASSPHRASE is missing."; exit 1; }
+          printf '%s' "$BACKUP_PASSPHRASE" > "$RUNNER_TEMP/gpg-passphrase"
+          chmod 600 "$RUNNER_TEMP/gpg-passphrase"
+          unset BACKUP_PASSPHRASE
           cd encrypted-backup
           test -s kibar-postgres-dump.tar.gz.gpg
           test -s kibar-postgres-dump.tar.gz.gpg.sha256
           sha256sum --check kibar-postgres-dump.tar.gz.gpg.sha256
-          gpg --batch --quiet --yes --decrypt --passphrase "$BACKUP_PASSPHRASE" --output "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" kibar-postgres-dump.tar.gz.gpg
+          gpg --batch --quiet --yes --decrypt --passphrase-file "$RUNNER_TEMP/gpg-passphrase" --output "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" kibar-postgres-dump.tar.gz.gpg
+          rm -f "$RUNNER_TEMP/gpg-passphrase"
           tar -tzf "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" | sort
           mkdir -p "$RUNNER_TEMP/kibar-restore"
           tar -xzf "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" -C "$RUNNER_TEMP/kibar-restore"
