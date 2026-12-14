@@ -1,0 +1,95 @@
+name: KIBAR Lite Full DR Configuration Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/restore-auth-fk-and-clean-dump
+    paths:
+      - .github/workflows/kibar-full-dr-validation.yml
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  validate-platform-recovery-artifacts:
+    name: Decrypt and validate platform recovery artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+      PLATFORM_BACKUP_RUN_ID: "49330752309"
+    steps:
+      - name: Download encrypted Supabase Auth and Netlify artifacts
+        uses: actions/download-artifact@v7
+        with:
+          repository: unto22unti29-sketch/kibar-lite
+          run-id: ${{ env.PLATFORM_BACKUP_RUN_ID }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: kibar-lite-*-config
+          path: encrypted-platform-config
+          merge-multiple: false
+
+      - name: Verify checksums, decrypt, and validate without exposing values
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          test -n "$BACKUP_PASSPHRASE"
+          printf '%s' "$BACKUP_PASSPHRASE" > "$RUNNER_TEMP/kibar-gpg-passphrase"
+          chmod 600 "$RUNNER_TEMP/kibar-gpg-passphrase"
+          unset BACKUP_PASSPHRASE
+
+          AUTH_DIR="encrypted-platform-config/kibar-lite-supabase-auth-config"
+          NETLIFY_DIR="encrypted-platform-config/kibar-lite-netlify-site-config"
+          test -s "$AUTH_DIR/kibar-supabase-config.tar.gz.gpg"
+          test -s "$AUTH_DIR/kibar-supabase-config.tar.gz.gpg.sha256"
+          test -s "$NETLIFY_DIR/kibar-netlify-config.tar.gz.gpg"
+          test -s "$NETLIFY_DIR/kibar-netlify-config.tar.gz.gpg.sha256"
+
+          (cd "$AUTH_DIR" && sha256sum --check kibar-supabase-config.tar.gz.gpg.sha256)
+          (cd "$NETLIFY_DIR" && sha256sum --check kibar-netlify-config.tar.gz.gpg.sha256)
+
+          gpg --batch --quiet --yes --decrypt --passphrase-file "$RUNNER_TEMP/kibar-gpg-passphrase" \
+            --output "$RUNNER_TEMP/kibar-supabase-config.tar.gz" "$AUTH_DIR/kibar-supabase-config.tar.gz.gpg"
+          gpg --batch --quiet --yes --decrypt --passphrase-file "$RUNNER_TEMP/kibar-gpg-passphrase" \
+            --output "$RUNNER_TEMP/kibar-netlify-config.tar.gz" "$NETLIFY_DIR/kibar-netlify-config.tar.gz.gpg"
+          rm -f "$RUNNER_TEMP/kibar-gpg-passphrase"
+
+          mkdir -p "$RUNNER_TEMP/platform-config"
+          tar -xzf "$RUNNER_TEMP/kibar-supabase-config.tar.gz" -C "$RUNNER_TEMP/platform-config"
+          tar -xzf "$RUNNER_TEMP/kibar-netlify-config.tar.gz" -C "$RUNNER_TEMP/platform-config"
+
+          AUTH_JSON="$RUNNER_TEMP/platform-config/kibar-supabase-config/auth-service-config.json"
+          SITE_JSON="$RUNNER_TEMP/platform-config/kibar-netlify-config/site.json"
+          ENV_JSON="$RUNNER_TEMP/platform-config/kibar-netlify-config/environment-variables.json"
+          DEPLOYS_JSON="$RUNNER_TEMP/platform-config/kibar-netlify-config/recent-deploys.json"
+          test -s "$AUTH_JSON" && test -s "$SITE_JSON" && test -s "$ENV_JSON" && test -s "$DEPLOYS_JSON"
+
+          jq -e 'type == "object" and length > 0' "$AUTH_JSON" >/dev/null
+          jq -e 'type == "object" and has("id") and has("name")' "$SITE_JSON" >/dev/null
+          jq -e 'type == "array"' "$ENV_JSON" >/dev/null
+          jq -e 'type == "array"' "$DEPLOYS_JSON" >/dev/null
+
+          node - "$AUTH_JSON" "$SITE_JSON" "$ENV_JSON" "$DEPLOYS_JSON" <<'NODE'
+          const fs = require('node:fs');
+          const [authPath, sitePath, envPath, deployPath] = process.argv.slice(2);
+          const auth = JSON.parse(fs.readFileSync(authPath, 'utf8'));
+          const site = JSON.parse(fs.readFileSync(sitePath, 'utf8'));
+          const env = JSON.parse(fs.readFileSync(envPath, 'utf8'));
+          const deploys = JSON.parse(fs.readFileSync(deployPath, 'utf8'));
+          if (!auth || typeof auth !== 'object' || Array.isArray(auth) || Object.keys(auth).length === 0) throw new Error('Supabase Auth config invalid.');
+          if (!site.id || !site.name) throw new Error('Netlify site identity missing.');
+          if (!Array.isArray(env) || !Array.isArray(deploys)) throw new Error('Netlify environment/deployment metadata invalid.');
+          console.log('Supabase Auth config: valid JSON object; fields=' + Object.keys(auth).length + '.');
+          console.log('Netlify site config: valid; identity present.');
+          console.log('Netlify environment records: ' + env.length + '. Values withheld.');
+          console.log('Netlify recent deployment records: ' + deploys.length + '.');
+          console.log('Encrypted platform artifacts passed checksum, decryption, and structural validation.');
+          NODE
+
+      - name: Cleanup decrypted recovery material
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/kibar-gpg-passphrase" "$RUNNER_TEMP/kibar-supabase-config.tar.gz" "$RUNNER_TEMP/kibar-netlify-config.tar.gz" "$RUNNER_TEMP/platform-config" encrypted-platform-config
