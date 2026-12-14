@@ -13,6 +13,7 @@ permissions:
   actions: write
 
 # Revalidation checkpoint: include the platform inventory and credential audit from 2026-12-14.
+# Final checkpoint: bundle the complete recovery branch, including platform export workflow and inventory.
 
 jobs:
   backup:
