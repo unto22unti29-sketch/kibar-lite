@@ -16,6 +16,8 @@ Scope: read-only inventory from the connected GitHub, Netlify, and Supabase inte
   - TELEGRAM_BOT_TOKEN: CONFIGURED
   - TELEGRAM_CHAT_ID: CONFIGURED
 - GitHub's secret values are not exportable through the connected read interface. Preserve/recreate them securely in the destination repository; never put values in this repository.
+- SUPABASE_ACCESS_TOKEN: NOT_CONFIGURED (required for the Supabase Management API Auth-config export workflow).
+- NETLIFY_AUTH_TOKEN: NOT_CONFIGURED (required for the Netlify site/build/environment configuration export workflow).
 
 ## Supabase
 
@@ -51,6 +53,7 @@ Scope: read-only inventory from the connected GitHub, Netlify, and Supabase inte
 - Netlify build command, base directory, publish directory, domain/DNS, deploy contexts, and complete environment-variable scopes were not exposed by the connected Netlify project API.
 - Netlify Agent Runner inspection could not start because the connected account reported that the team plan/AI credits do not permit Agent Runner use.
 - No netlify.toml or netlify.json file was present in the inspected recovery branch tree.
+- An encrypted API-export workflow was added at .github/workflows/kibar-platform-config-backup.yml. It is actionlint-clean, but both API-token secrets above are currently absent, so the two export jobs will skip until the owner configures those tokens.
 - Netlify configuration backup is therefore PARTIAL, not complete.
 
 ## Restore rehearsal evidence
