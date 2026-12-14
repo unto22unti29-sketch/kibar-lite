@@ -19,39 +19,69 @@ jobs:
     steps:
       - name: Export Storage bucket and object metadata (read-only)
         env:
-          KIBAR_DATABASE_URL: ${{ secrets.KIBAR_DATABASE_URL }}
+          SUPABASE_URL: https://ulrkpktdtchsrcdoevum.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.KIBAR_SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           set -euo pipefail
-          test -n "$KIBAR_DATABASE_URL" || { echo "Missing repository secret KIBAR_DATABASE_URL."; exit 1; }
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "Missing repository secret KIBAR_SUPABASE_SERVICE_ROLE_KEY."; exit 1; }
           mkdir -p storage-backup
-          cat > storage-backup/export.sql <<'SQL'
-          SELECT jsonb_pretty(jsonb_build_object(
-            'format', 'kibar-storage-inventory-v1',
-            'exported_at', now(),
-            'bucket_count', (SELECT count(*) FROM storage.buckets),
-            'object_count', (SELECT count(*) FROM storage.objects),
-            'buckets', COALESCE((
-              SELECT jsonb_agg(jsonb_build_object(
-                'id', b.id, 'name', b.name, 'public', b.public,
-                'file_size_limit', b.file_size_limit,
-                'allowed_mime_types', b.allowed_mime_types,
-                'created_at', b.created_at, 'updated_at', b.updated_at,
-                'type', b.type, 'versioning_status', b.versioning_status
-              ) ORDER BY b.name) FROM storage.buckets b
-            ), '[]'::jsonb),
-            'objects', COALESCE((
-              SELECT jsonb_agg(jsonb_build_object(
-                'bucket_id', o.bucket_id, 'name', o.name, 'id', o.id,
-                'created_at', o.created_at, 'updated_at', o.updated_at,
-                'metadata', o.metadata, 'version', o.version,
-                'owner_id', o.owner_id
-              ) ORDER BY o.bucket_id, o.name) FROM storage.objects o
-            ), '[]'::jsonb)
-          ));
-          SQL
-          docker run --rm -e KIBAR_DATABASE_URL -v "$PWD/storage-backup:/backup:ro" postgres:17 sh -ceu 'psql "$KIBAR_DATABASE_URL" -X -v ON_ERROR_STOP=1 -At -f /backup/export.sql > /tmp/storage-inventory.json && cat /tmp/storage-inventory.json' > storage-backup/storage-inventory.json
+          node <<'NODE'
+          (async () => {
+            const fs = require('node:fs');
+            const base = process.env.SUPABASE_URL;
+            const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+            const headers = { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' };
+            async function request(url, options = {}) {
+              const response = await fetch(url, { ...options, headers: { ...headers, ...(options.headers || {}) } });
+              if (!response.ok) throw new Error('Storage API returned HTTP ' + response.status + ' for ' + new URL(url).pathname);
+              return response.json();
+            }
+            const buckets = await request(base + '/storage/v1/bucket');
+            if (!Array.isArray(buckets)) throw new Error('Unexpected Storage bucket response shape.');
+            const inventory = [];
+            for (const bucket of buckets) {
+              const objects = [];
+              for (let offset = 0; ; offset += 100) {
+                const page = await request(base + '/storage/v1/object/list/' + encodeURIComponent(bucket.id), {
+                  method: 'POST',
+                  body: JSON.stringify({ prefix: '', limit: 100, offset, sortBy: { column: 'name', order: 'asc' } })
+                });
+                if (!Array.isArray(page)) throw new Error('Unexpected object-list response for bucket ' + bucket.id);
+                objects.push(...page.map(object => ({
+                  name: object.name ?? null,
+                  id: object.id ?? null,
+                  updated_at: object.updated_at ?? null,
+                  created_at: object.created_at ?? null,
+                  last_accessed_at: object.last_accessed_at ?? null,
+                  metadata: object.metadata ?? null,
+                  user_metadata: object.user_metadata ?? null
+                })));
+                if (page.length < 100) break;
+              }
+              inventory.push({
+                id: bucket.id,
+                name: bucket.name,
+                public: bucket.public,
+                file_size_limit: bucket.file_size_limit ?? null,
+                allowed_mime_types: bucket.allowed_mime_types ?? null,
+                created_at: bucket.created_at ?? null,
+                updated_at: bucket.updated_at ?? null,
+                objects
+              });
+            }
+            const objectCount = inventory.reduce((sum, bucket) => sum + bucket.objects.length, 0);
+            fs.writeFileSync('storage-backup/storage-inventory.json', JSON.stringify({
+              format: 'kibar-storage-inventory-v1',
+              exported_at: new Date().toISOString(),
+              bucket_count: inventory.length,
+              object_count: objectCount,
+              buckets: inventory
+            }, null, 2));
+            console.log('Storage metadata inventory created. Buckets: ' + inventory.length + '; objects: ' + objectCount + '.');
+          })().catch(error => { console.error(error.message); process.exit(1); });
+          NODE
           test -s storage-backup/storage-inventory.json
-          node -e "const x=require('./storage-backup/storage-inventory.json');if(x.format!=='kibar-storage-inventory-v1')process.exit(1);console.log('Storage metadata inventory created. Buckets: '+x.bucket_count+'; objects: '+x.object_count+'.');"
+          unset SUPABASE_SERVICE_ROLE_KEY
 
       - name: Encrypt, checksum, and verify
         env:
@@ -67,10 +97,12 @@ jobs:
           rm -f "$RUNNER_TEMP/gpg-passphrase" kibar-storage-inventory.tar.gz
           sha256sum kibar-storage-inventory.tar.gz.gpg > kibar-storage-inventory.tar.gz.gpg.sha256
           sha256sum --check kibar-storage-inventory.tar.gz.gpg.sha256
+          printf '%s' "${{ secrets.KIBAR_BACKUP_PASSPHRASE }}" > "$RUNNER_TEMP/gpg-passphrase"
+          chmod 600 "$RUNNER_TEMP/gpg-passphrase"
           gpg --batch --quiet --yes --decrypt --passphrase-file "$RUNNER_TEMP/gpg-passphrase" --output "$RUNNER_TEMP/verify.tar.gz" kibar-storage-inventory.tar.gz.gpg
           mkdir -p "$RUNNER_TEMP/verify-storage"
           tar -xzf "$RUNNER_TEMP/verify.tar.gz" -C "$RUNNER_TEMP/verify-storage"
-          node -e "const x=require(process.argv[1]);if(x.format!=='kibar-storage-inventory-v1')process.exit(1);console.log('Encrypted Storage inventory integrity verified. Buckets: '+x.bucket_count+'; objects: '+x.object_count+'.')" "$RUNNER_TEMP/verify-storage/storage-inventory.json"
+          node -e "const x=require(process.argv[1]);if(x.format!=='kibar-storage-inventory-v1'||!Array.isArray(x.buckets))process.exit(1);console.log('Encrypted Storage inventory integrity verified. Buckets: '+x.bucket_count+'; objects: '+x.object_count+'.')" "$RUNNER_TEMP/verify-storage/storage-inventory.json"
           rm -rf "$RUNNER_TEMP/gpg-passphrase" "$RUNNER_TEMP/verify.tar.gz" "$RUNNER_TEMP/verify-storage"
 
       - name: Upload encrypted Storage inventory
