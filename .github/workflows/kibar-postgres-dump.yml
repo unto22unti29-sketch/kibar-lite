@@ -21,12 +21,10 @@ jobs:
           set -euo pipefail
           test -n "$KIBAR_DATABASE_URL"
           mkdir -p backup-output
-          npx --yes supabase@latest db dump --db-url "$KIBAR_DATABASE_URL" -f backup-output/roles.sql --role-only
           # Include the application-owned private schema as well as public.
           # KIBAR audit trigger functions live in private and are required by public triggers.
           npx --yes supabase@latest db dump --db-url "$KIBAR_DATABASE_URL" --schema public,private -f backup-output/schema.sql
           npx --yes supabase@latest db dump --db-url "$KIBAR_DATABASE_URL" --schema public,private -f backup-output/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
-          test -s backup-output/roles.sql
           test -s backup-output/schema.sql
           test -s backup-output/data.sql
           grep -q 'kibar_audit_reproduction_changes' backup-output/schema.sql || {
@@ -40,7 +38,9 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$BACKUP_PASSPHRASE"
-          tar -czf kibar-postgres-dump.tar.gz -C backup-output roles.sql schema.sql data.sql
+          # Role dumps require elevated postgres privileges on Supabase pooler connections.
+          # Keep the portable schema/data backup; restore rehearsal treats roles.sql as optional.
+          tar -czf kibar-postgres-dump.tar.gz -C backup-output schema.sql data.sql
           gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$BACKUP_PASSPHRASE" --output kibar-postgres-dump.tar.gz.gpg kibar-postgres-dump.tar.gz
           sha256sum kibar-postgres-dump.tar.gz.gpg > kibar-postgres-dump.tar.gz.gpg.sha256
           rm -f kibar-postgres-dump.tar.gz
