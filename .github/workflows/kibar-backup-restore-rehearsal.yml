@@ -62,7 +62,7 @@ jobs:
           rm -rf backup-output
 
       - name: Upload encrypted backup artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: kibar-lite-postgres-dump-rehearsal
           path: |
@@ -128,7 +128,7 @@ jobs:
           gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-file "$RUNNER_TEMP/gpg-passphrase" --output auth-inventory.tar.gz.gpg auth-inventory.tar.gz
           rm -f "$RUNNER_TEMP/gpg-passphrase" auth-inventory.tar.gz
           sha256sum auth-inventory.tar.gz.gpg > auth-inventory.tar.gz.gpg.sha256
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: kibar-lite-auth-inventory
           path: |
@@ -208,7 +208,7 @@ jobs:
           gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-file "$RUNNER_TEMP/gpg-passphrase" --output storage-inventory.tar.gz.gpg storage-inventory.tar.gz
           rm -f "$RUNNER_TEMP/gpg-passphrase" storage-inventory.tar.gz
           sha256sum storage-inventory.tar.gz.gpg > storage-inventory.tar.gz.gpg.sha256
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: kibar-lite-storage-inventory
           path: |
@@ -240,13 +240,13 @@ jobs:
           --health-retries 10
     steps:
       - name: Download backup from this workflow run
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v6
         with:
           name: kibar-lite-postgres-dump-rehearsal
           path: encrypted-backup
 
       - name: Download Auth and Storage inventories from this workflow run
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v6
         with:
           pattern: kibar-lite-*-inventory
           path: encrypted-inventories
