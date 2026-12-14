@@ -31,7 +31,9 @@ jobs:
           git fetch --all --tags --prune
           git bundle create backup-output/kibar-lite-all-refs.bundle --all
           git bundle verify backup-output/kibar-lite-all-refs.bundle
+          git bundle list-heads backup-output/kibar-lite-all-refs.bundle > backup-output/bundle-heads.txt
           git show-ref > backup-output/refs.txt
+          git count-objects -v > backup-output/git-object-stats.txt
           git log -1 --format='%H%n%cI%n%s' > backup-output/head-commit.txt
           cat > backup-output/README.txt <<'EOF'
           KIBAR Lite Git repository backup.
