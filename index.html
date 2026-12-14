@@ -684,59 +684,64 @@ function showAnimalIbDetail(item,pkbRows,birthRow){
  modal.querySelector('#detailToPkb').onclick=()=>{close();const button=document.querySelector('[data-record-action="pkb"][data-record-id="'+item.id+'"]');if(button)button.click()};
  modal.querySelector('#detailToBirth').onclick=()=>{close();const button=document.querySelector('[data-record-action="birth"][data-record-id="'+item.id+'"]');if(button)button.click()};
 }
-async function loadRecords(){
+(function(){const style=document.createElement('style');style.textContent='.records-choice-wrap{margin:12px 0}.records-choice-card{width:100%;box-sizing:border-box;min-height:112px}.records-choice-card .pkb-check{display:grid!important;place-items:center}.records-choice-card:not(.selected) .pkb-check{opacity:.22}.records-selected-panel{margin:14px 0 6px;padding:16px;background:#fff;border:1px solid #d7e5f2;border-radius:20px;box-shadow:0 5px 18px #124a7a12}.records-history-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.records-history-tabs button{border:0;border-radius:28px;padding:11px 8px;background:#dceefa;color:#12336b;font-weight:900;font-size:16px}.records-history-tabs button:nth-child(2){background:#e1f5e4}.records-history-tabs button:nth-child(3){background:#fff0cc}.records-history-tabs button.active{outline:3px solid #0875d3;outline-offset:1px;filter:saturate(1.12)}.records-history-content{padding:14px 4px;min-height:92px;color:#17366b}.records-history-line{display:grid;gap:6px;padding:12px;border:1px solid #dce8f3;border-radius:13px;background:#f9fcff}.records-history-line b{font-size:16px}.records-history-line span,.records-history-line small{font-size:13px;color:#52677f}.records-history-empty{padding:18px 10px;text-align:center;color:#718096;background:#f7fbff;border-radius:12px}.records-detail-button{width:100%;padding:12px;border:1px solid #cbddea;border-radius:14px;background:#fff;color:#153a75;font-weight:900;font-size:16px}.records-selected-panel h3{text-align:center;color:#132f68;margin:16px 0 10px}.records-menu-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.records-menu-actions button{border:0;border-radius:13px;padding:13px 5px;background:#0875d3;color:#fff;font-weight:900;font-size:16px;box-shadow:0 3px 7px #0756a333}.records-menu-actions button:active{transform:translateY(1px)}@media(max-width:380px){.records-choice-card{gap:9px;padding:10px}.records-menu-actions button{font-size:14px;padding:11px 3px}}';document.head.appendChild(style)})();\nasync function loadRecords(){
  const box=$('recordsList'),q=$('searchRecords').value.trim(),district=$('filterDistrict').value,village=$('filterVillage').value;
- if(!q){$('recordsCount').textContent='Nama wajib diisi untuk memulai pencarian.';box.innerHTML='<div class="records-empty"><span>⌕</span><b>Masukkan nama terlebih dahulu</b><small>Gunakan nama peternak atau nama ternak. Filter kecamatan dan desa bersifat opsional.</small></div>';return}
- box.innerHTML='<div class="records-empty"><span>◌</span><b>Mencari data ternak…</b><small>Menelusuri catatan IB dan menghubungkan riwayat PKB serta kelahiran.</small></div>';
- $('recordsCount').textContent='Pencarian sedang diproses…';
- const applyScope=query=>{if(district)query=query.eq('district',district);if(village)query=query.eq('village',village);if(me.role==='PETERNAK')query=query.eq('farmer_profile_id',me.id);return query.order('ib_date',{ascending:false}).limit(1000)};
- const [byAnimal,byFarmer]=await Promise.all([
-  applyScope(sb.from('inseminations').select('*').ilike('animal_name','%'+q+'%')),
-  applyScope(sb.from('inseminations').select('*').ilike('farmer_name','%'+q+'%'))
- ]);
- const ibError=byAnimal.error||byFarmer.error;
- if(ibError){$('recordsCount').textContent='Pencarian gagal';box.textContent='Gagal memuat data: '+ibError.message;return}
- const uniqueRows=new Map();[...(byAnimal.data||[]),...(byFarmer.data||[])].forEach(row=>uniqueRows.set(row.id,row));
- const rows=[...uniqueRows.values()].sort((a,b)=>String(b.ib_date||'').localeCompare(String(a.ib_date||'')));
- if(!rows.length){$('recordsCount').textContent='0 data ditemukan';box.innerHTML='<div class="records-empty"><span>⌕</span><b>Data tidak ditemukan</b><small>Coba periksa ejaan nama atau kosongkan salah satu filter lokasi.</small></div>';return}
+ if(!q){$('recordsCount').textContent='Nama wajib diisi untuk memulai pencarian.';box.innerHTML='<div class="records-empty"><span>⌕</span><b>Masukkan nama terlebih dahulu</b><small>Gunakan nama peternak atau nama ternak. Kecamatan dan desa dapat dikosongkan.</small></div>';return}
+ box.innerHTML='<div class="records-empty"><span>◌</span><b>Mencari data ternak…</b><small>Menelusuri catatan IB, PKB, dan Kelahiran.</small></div>';$('recordsCount').textContent='Pencarian sedang diproses…';
+ const scope=query=>{if(district)query=query.eq('district',district);if(village)query=query.eq('village',village);if(me.role==='PETERNAK')query=query.eq('farmer_profile_id',me.id);return query.order('ib_date',{ascending:false}).limit(1000)};
+ const [animalResult,farmerResult]=await Promise.all([scope(sb.from('inseminations').select('*').ilike('animal_name','%'+q+'%')),scope(sb.from('inseminations').select('*').ilike('farmer_name','%'+q+'%'))]);
+ const searchError=animalResult.error||farmerResult.error;if(searchError){$('recordsCount').textContent='Pencarian gagal';box.textContent='Gagal memuat data: '+searchError.message;return}
+ const unique=new Map();[...(animalResult.data||[]),...(farmerResult.data||[])].forEach(row=>unique.set(row.id,row));
+ const rows=[...unique.values()].sort((a,b)=>String(b.ib_date||'').localeCompare(String(a.ib_date||'')));
+ if(!rows.length){$('recordsCount').textContent='0 data ditemukan';box.innerHTML='<div class="records-empty"><span>⌕</span><b>Data tidak ditemukan</b><small>Periksa ejaan nama atau gunakan filter kecamatan dan desa untuk mempersempit pencarian.</small></div>';return}
  const ids=rows.map(x=>x.id);
- const [pkb,birth]=await Promise.all([
-  sb.from('pkb_records').select('*').in('insemination_id',ids).order('exam_date',{ascending:false}).limit(3000),
-  sb.from('birth_records').select('*').in('insemination_id',ids).order('birth_date',{ascending:false}).limit(1000)
- ]);
- const err=pkb.error||birth.error;if(err){$('recordsCount').textContent='Data ternak ditemukan, riwayat belum dapat dimuat';box.textContent='Gagal memuat riwayat reproduksi: '+err.message;return}
- const pkbBy=pkb.data||[],birthBy=birth.data||[];
+ const [pkbResult,birthResult]=await Promise.all([sb.from('pkb_records').select('*').in('insemination_id',ids).order('exam_date',{ascending:false}).limit(3000),sb.from('birth_records').select('*').in('insemination_id',ids).order('birth_date',{ascending:false}).limit(1000)]);
+ const historyError=pkbResult.error||birthResult.error;if(historyError){$('recordsCount').textContent='Data ditemukan, riwayat belum dapat dimuat';box.textContent='Gagal memuat riwayat reproduksi: '+historyError.message;return}
+ const pkbRows=pkbResult.data||[],birthRows=birthResult.data||[];
  $('recordsCount').textContent=rows.length+' data ternak ditemukan'+(district?' · '+district:'')+(village?' · '+village:'');
- box.innerHTML=rows.map(x=>{
-  const p=pkbBy.filter(y=>y.insemination_id===x.id),b=birthBy.find(y=>y.insemination_id===x.id),latestP=p.find(y=>!y.is_superseded),due=new Date(x.ib_date);due.setMonth(due.getMonth()+4);const birthDue=new Date(x.ib_date);birthDue.setMonth(birthDue.getMonth()+9);birthDue.setDate(birthDue.getDate()+12);
-  const status=latestP?(latestP.status==='POSITIF'?(latestP.is_automatic?'PKB POSITIF OTOMATIS':'BUNTING (PKB MANUAL)'):'TIDAK BUNTING'):(new Date()>=due?'PKB POSITIF OTOMATIS — MENUNGGU SINKRONISASI':'NEGATIF SEMENTARA · MENUNGGU 4 BULAN');
-  const canMove=['ADMIN','SUPERADMIN'].includes(me.role)||x.created_by===me.id,move=canMove?'<button class="approve" data-spam-type="insemination" data-spam-id="'+x.id+'" style="background:#b94343">Pindahkan IB ke Spam</button>':'';
-  const pkbControls=p.map(y=>{const canEdit=['ADMIN','SUPERADMIN'].includes(me.role)||(me.role==='PETUGAS'&&y.is_automatic)||y.created_by===me.id;return (y.is_automatic?'<small style="color:#0875d3;font-weight:800">LAPORAN OTOMATIS</small>':'<small style="color:#64748b">LAPORAN MANUAL</small>')+(canEdit?'<button class="approve" data-edit-record-type="pkb_record" data-edit-record-id="'+y.id+'">Edit PKB</button>':'')+((['ADMIN','SUPERADMIN'].includes(me.role)||y.created_by===me.id)?'<button class="approve" data-spam-type="pkb_record" data-spam-id="'+y.id+'" style="background:#b94343">Spam PKB '+esc(y.exam_date)+'</button>':'')}).join(' ');
-  const birthControls=b?((b.is_automatic?'<small style="color:#0875d3;font-weight:800">KELAHIRAN OTOMATIS</small>':'<small style="color:#64748b">KELAHIRAN MANUAL</small>')+((['ADMIN','SUPERADMIN'].includes(me.role)||(me.role==='PETUGAS'&&b.is_automatic)||b.created_by===me.id)?'<button class="approve" data-edit-record-type="birth_record" data-edit-record-id="'+b.id+'">Edit Kelahiran</button>':'')+((['ADMIN','SUPERADMIN'].includes(me.role)||b.created_by===me.id)?'<button class="approve" data-spam-type="birth_record" data-spam-id="'+b.id+'" style="background:#a43b3b">Pindahkan lahir ke spam</button>':'')):'';
-  return '<article class="tile"><b>'+esc(x.animal_name)+'</b><p><strong>Peternak:</strong> '+esc(x.farmer_name)+'<br><strong>Lokasi:</strong> '+esc(x.village)+', '+esc(x.district)+'</p><small>IB: '+esc(x.ib_date)+' · PKB: '+esc(status)+' · Kelahiran: '+esc(b?.confirmation_status||(new Date()>=birthDue?'JADWAL TINDAK LANJUT':'BELUM JATUH TEMPO'))+'</small>'+(p.length?'<p><strong>Riwayat PKB:</strong> '+p.map(y=>esc(y.exam_date)+' '+esc(y.status)+(y.is_automatic?' (otomatis)':' (manual)')+(y.is_superseded?' (tidak berlaku)':'')).join(' · ')+'</p>':'<p>Belum ada catatan PKB.</p>')+(b?'<p><strong>Kelahiran:</strong> '+esc(b.birth_date)+' · Pedet: '+esc(b.calf_name||'-')+' · '+esc(b.calf_sex||'-')+(b.is_automatic?' · Otomatis':' · Manual')+'</p>':'<p>Belum ada catatan kelahiran.</p>')+'<div class="kb-toolbar records-animal-actions"><button type="button" class="approve" data-record-action="ib" data-record-id="'+x.id+'">Data IB</button><button type="button" class="approve" data-record-action="pkb" data-record-id="'+x.id+'">PKB</button><button type="button" class="approve" data-record-action="birth" data-record-id="'+x.id+'">Kelahiran</button></div><div class="kb-toolbar">'+move+' '+pkbControls+' '+birthControls+'</div></article>';
- }).join('');
-
- box.querySelectorAll('[data-record-action]').forEach(btn=>btn.onclick=async()=>{
-  const item=rows.find(row=>row.id===btn.dataset.recordId);if(!item)return;
-  const action=btn.dataset.recordAction;
-  if(action==='ib'){showAnimalIbDetail(item,pkbBy.filter(y=>y.insemination_id===item.id),birthBy.find(y=>y.insemination_id===item.id));return;}
-  if(action==='pkb'){
-   showPage('pkb');$('pkbSearchName').value=item.animal_name;$('pkbDistrict').value=item.district||'';
-   if(item.district){$('pkbDistrict').dispatchEvent(new Event('change'));const village=$('pkbVillage');const wait=()=>new Promise(resolve=>{let attempts=0;const check=()=>{if(!village.disabled&&[...village.options].some(o=>o.value===item.village)){resolve();return}if(++attempts>=30){resolve();return}setTimeout(check,80)};check()});await wait();village.value=item.village||'';}
-   await searchPkbIb();selectedPkbIb=pkbIbCache.find(y=>y.id===item.id)||null;await renderPkbResults(pkbIbCache);updatePkbAge();
-   if(!selectedPkbIb)opMsg('pkbMsg','Data IB yang dipilih tidak tersedia pada akun ini. Periksa hak akses atau filter lokasi.',true);
-   else $('pkbSearchResults').scrollIntoView({behavior:'smooth',block:'center'});
-   return;
-  }
-  if(action==='birth'){
-   showPage('birth');$('birthSearchName').value=item.animal_name;$('birthDistrict').value=item.district||'';
-   if(item.district){$('birthDistrict').dispatchEvent(new Event('change'));const village=$('birthVillage');await new Promise(resolve=>{const check=()=>{if(!village.disabled&&[...village.options].some(o=>o.value===item.village)){resolve();return}setTimeout(check,80)};check()});village.value=item.village||'';}
-   await searchBirthIb();const chosen=$('birthSearchResults').querySelector('[data-birth-select="'+item.id+'"]');
-   if(chosen){chosen.click();chosen.scrollIntoView({behavior:'smooth',block:'center'});}
-   else opMsg('birthMsg','Data IB yang dipilih tidak tersedia pada akun ini. Periksa hak akses atau filter lokasi.',true);
-  }
- });
- box.querySelectorAll('[data-edit-record-type]').forEach(btn=>btn.onclick=()=>{const kind=btn.dataset.editRecordType,id=btn.dataset.editRecordId,list=kind==='pkb_record'?pkbBy:birthBy,record=list.find(x=>x.id===id);if(record)openReproductionEditModal(kind,record)});
+ let selectedId=null,activeTab='ib';
+ const fmt=value=>value?esc(String(value).split('-').reverse().join('/')):'-';
+ const historyFor=id=>pkbRows.filter(y=>y.insemination_id===id),birthFor=id=>birthRows.find(y=>y.insemination_id===id)||null;
+ const panel=()=>{
+  const target=rows.find(x=>x.id===selectedId);if(!target)return '';
+  const history=historyFor(target.id),latest=history.find(y=>!y.is_superseded),birth=birthFor(target.id);
+  let body='';
+  if(activeTab==='ib')body='<div class="records-history-line"><b>Inseminasi Buatan</b><span>Tanggal IB: '+fmt(target.ib_date)+'</span><span>Jenis indukan: '+esc(target.dam_type||'-')+'</span><span>Peternak: '+esc(target.farmer_name||'-')+'</span><span>Lokasi: '+esc(target.village||'-')+', '+esc(target.district||'-')+'</span></div>';
+  if(activeTab==='pkb')body=history.length?history.map(y=>'<div class="records-history-line"><b>'+esc(y.status==='POSITIF'?'BUNTING / POSITIF':'TIDAK BUNTING / NEGATIF')+'</b><span>Tanggal pemeriksaan: '+fmt(y.exam_date)+'</span><span>Usia kebuntingan: '+esc(y.pregnancy_age_months??0)+' bulan</span><small>'+(y.is_automatic?'Laporan otomatis':'Laporan manual')+(y.is_superseded?' · Tidak berlaku':'')+'</small></div>').join(''):'<div class="records-history-empty">Belum ada riwayat PKB untuk ternak ini.</div>';
+  if(activeTab==='birth')body=birth?'<div class="records-history-line"><b>Data Kelahiran</b><span>Tanggal lahir: '+fmt(birth.birth_date)+'</span><span>Nama pedet: '+esc(birth.calf_name||'-')+'</span><span>Jenis kelamin: '+esc(birth.calf_sex||'-')+'</span><span>Status: '+esc(birth.confirmation_status||'-')+'</span><small>'+(birth.is_automatic?'Data otomatis':'Data manual')+'</small></div>':'<div class="records-history-empty">Belum ada data kelahiran untuk ternak ini.</div>';
+  return '<section class="records-selected-panel"><div class="records-history-tabs" role="tablist"><button type="button" data-history-tab="ib" class="'+(activeTab==='ib'?'active':'')+'">IB</button><button type="button" data-history-tab="pkb" class="'+(activeTab==='pkb'?'active':'')+'">PKB</button><button type="button" data-history-tab="birth" class="'+(activeTab==='birth'?'active':'')+'">Kelahiran</button></div><div class="records-history-content">'+body+'</div><button type="button" class="records-detail-button" data-record-detail="'+target.id+'">◉ &nbsp; Lihat Detail</button><h3>Pilih Menu</h3><div class="records-menu-actions"><button type="button" data-record-action="ib" data-record-id="'+target.id+'">IB</button><button type="button" data-record-action="pkb" data-record-id="'+target.id+'">PKB</button><button type="button" data-record-action="birth" data-record-id="'+target.id+'">Kelahiran</button></div></section>';
+ };
+ const render=()=>{
+  box.innerHTML=rows.map(x=>{
+   const history=historyFor(x.id),latest=history.find(y=>!y.is_superseded),active=x.id===selectedId;
+   return '<article class="records-choice-wrap"><div role="button" tabindex="0" aria-pressed="'+active+'" class="pkb-result records-choice-card '+(active?'selected':'')+'" data-record-choice="'+x.id+'"><span class="pkb-cow-thumb">🐄</span><span><b>Hasil IB</b><strong>'+esc(x.animal_name)+' · '+esc(x.dam_type||'Indukan')+'</strong><small>Tanggal IB: '+fmt(x.ib_date)+'</small><small>'+(latest?'Tanggal PKB terakhir: '+fmt(latest.exam_date):'Belum pernah PKB')+'</small><small>'+esc(x.village||'-')+', '+esc(x.district||'-')+' · Peternak: '+esc(x.farmer_name||'-')+'</small></span><span class="pkb-check">✓</span></div></article>';
+  }).join('')+panel();
+  box.querySelectorAll('[data-record-choice]').forEach(card=>{
+   const choose=()=>{selectedId=selectedId===card.dataset.recordChoice?null:card.dataset.recordChoice;activeTab='ib';render()};
+   card.onclick=choose;card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}};
+  });
+  box.querySelectorAll('[data-history-tab]').forEach(btn=>btn.onclick=()=>{activeTab=btn.dataset.historyTab;render()});
+  box.querySelectorAll('[data-record-detail]').forEach(btn=>btn.onclick=()=>{const item=rows.find(x=>x.id===btn.dataset.recordDetail);if(item)showAnimalIbDetail(item,historyFor(item.id),birthFor(item.id))});
+  box.querySelectorAll('[data-record-action]').forEach(btn=>btn.onclick=async()=>{
+   const item=rows.find(row=>row.id===btn.dataset.recordId);if(!item)return;
+   const action=btn.dataset.recordAction;
+   if(action==='ib'){showAnimalIbDetail(item,historyFor(item.id),birthFor(item.id));return}
+   if(action==='pkb'){
+    showPage('pkb');$('pkbSearchName').value=item.animal_name;$('pkbDistrict').value=item.district||'';
+    if(item.district){$('pkbDistrict').dispatchEvent(new Event('change'));const villageEl=$('pkbVillage');await new Promise(resolve=>{let attempts=0;const check=()=>{if(!villageEl.disabled&&[...villageEl.options].some(o=>o.value===item.village)){resolve();return}if(++attempts>=30){resolve();return}setTimeout(check,80)};check()});villageEl.value=item.village||'';}
+    await searchPkbIb();selectedPkbIb=pkbIbCache.find(y=>y.id===item.id)||null;await renderPkbResults(pkbIbCache);updatePkbAge();
+    if(!selectedPkbIb)opMsg('pkbMsg','Data IB yang dipilih tidak tersedia pada akun ini. Periksa hak akses atau filter lokasi.',true);else $('pkbSearchResults').scrollIntoView({behavior:'smooth',block:'center'});return;
+   }
+   if(action==='birth'){
+    showPage('birth');$('birthSearchName').value=item.animal_name;$('birthDistrict').value=item.district||'';
+    if(item.district){$('birthDistrict').dispatchEvent(new Event('change'));const villageEl=$('birthVillage');await new Promise(resolve=>{let attempts=0;const check=()=>{if(!villageEl.disabled&&[...villageEl.options].some(o=>o.value===item.village)){resolve();return}if(++attempts>=30){resolve();return}setTimeout(check,80)};check()});villageEl.value=item.village||'';}
+    await searchBirthIb();const chosen=$('birthSearchResults').querySelector('[data-birth-select="'+item.id+'"]');
+    if(chosen){chosen.click();chosen.scrollIntoView({behavior:'smooth',block:'center'});}else opMsg('birthMsg','Data IB yang dipilih tidak tersedia pada akun ini. Periksa hak akses atau filter lokasi.',true);
+   }
+  });
+ };
+ render();
+ box.querySelectorAll('[data-edit-record-type]').forEach(btn=>btn.onclick=()=>{const kind=btn.dataset.editRecordType,id=btn.dataset.editRecordId,list=kind==='pkb_record'?pkbRows:birthRows,record=list.find(x=>x.id===id);if(record)openReproductionEditModal(kind,record)});
  box.querySelectorAll('[data-spam-type]').forEach(btn=>btn.onclick=async()=>{if(!confirm('Pindahkan data ini ke spam? Data akan dihapus permanen setelah 7 hari!'))return;btn.disabled=true;const {error}=await sb.rpc('kibar_move_to_spam',{p_entity_type:btn.dataset.spamType,p_entity_id:btn.dataset.spamId});if(error){alert('Gagal memindahkan: '+error.message);btn.disabled=false;return}alert('Data masuk Spam. Masa pemulihan 7 hari dimulai sekarang.');loadRecords();loadSpamBadge()});
 }
 let animalAdminRows=[],animalSelectedIds=new Set(),animalFiltersReady=false;
