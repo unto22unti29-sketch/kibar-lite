@@ -1,0 +1,201 @@
+name: KIBAR Lite Backup and Restore Rehearsal
+
+on:
+  push:
+    branches:
+      - "fix/restore-auth-fk-and-clean-dump"
+    paths:
+      - ".github/workflows/kibar-backup-restore-rehearsal.yml"
+      - ".github/workflows/kibar-postgres-dump.yml"
+      - ".github/workflows/kibar-restore-rehearsal.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  backup:
+    name: Create encrypted PostgreSQL backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Verify PostgreSQL client
+        run: docker run --rm postgres:17 pg_dump --version
+
+      - name: Create schema-only and data-only dumps
+        env:
+          KIBAR_DATABASE_URL: ${{ secrets.KIBAR_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$KIBAR_DATABASE_URL"
+          mkdir -p backup-output
+          docker run --rm -e KIBAR_DATABASE_URL -v "$PWD/backup-output:/backup" postgres:17 \
+            pg_dump "$KIBAR_DATABASE_URL" --schema=public --schema=private --schema-only --no-owner --no-privileges --file=/backup/schema.sql
+          docker run --rm -e KIBAR_DATABASE_URL -v "$PWD/backup-output:/backup" postgres:17 \
+            pg_dump "$KIBAR_DATABASE_URL" --schema=public --schema=private --data-only --no-owner --no-privileges --file=/backup/data.sql
+          test -s backup-output/schema.sql
+          test -s backup-output/data.sql
+          grep -q 'kibar_audit_reproduction_changes' backup-output/schema.sql
+          if grep -Eq '^(COPY|INSERT INTO) ' backup-output/schema.sql; then
+            echo "Schema-only dump unexpectedly contains table data."
+            exit 1
+          fi
+
+      - name: Encrypt and checksum backup
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_PASSPHRASE"
+          tar -czf kibar-postgres-dump.tar.gz -C backup-output schema.sql data.sql
+          gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$BACKUP_PASSPHRASE" --output kibar-postgres-dump.tar.gz.gpg kibar-postgres-dump.tar.gz
+          sha256sum kibar-postgres-dump.tar.gz.gpg > kibar-postgres-dump.tar.gz.gpg.sha256
+          rm -f kibar-postgres-dump.tar.gz
+          rm -rf backup-output
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kibar-lite-postgres-dump-rehearsal
+          path: |
+            kibar-postgres-dump.tar.gz.gpg
+            kibar-postgres-dump.tar.gz.gpg.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  restore:
+    name: Restore into disposable PostgreSQL and validate
+    needs: backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: restore-only-ephemeral
+          POSTGRES_DB: kibar_restore_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d kibar_restore_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Download backup from this workflow run
+        uses: actions/download-artifact@v4
+        with:
+          name: kibar-lite-postgres-dump-rehearsal
+          path: encrypted-backup
+
+      - name: Verify, decrypt, and extract
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_PASSPHRASE"
+          cd encrypted-backup
+          sha256sum --check kibar-postgres-dump.tar.gz.gpg.sha256
+          gpg --batch --quiet --yes --decrypt --passphrase "$BACKUP_PASSPHRASE" --output "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" kibar-postgres-dump.tar.gz.gpg
+          mkdir -p "$RUNNER_TEMP/kibar-restore"
+          tar -xzf "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" -C "$RUNNER_TEMP/kibar-restore"
+          test -s "$RUNNER_TEMP/kibar-restore/schema.sql"
+          test -s "$RUNNER_TEMP/kibar-restore/data.sql"
+          if grep -Eq '^(COPY|INSERT INTO) ' "$RUNNER_TEMP/kibar-restore/schema.sql"; then
+            echo "Schema dump contains row data; refusing restore."
+            exit 1
+          fi
+
+      - name: Restore into isolated PostgreSQL
+        env:
+          PGPASSWORD: restore-only-ephemeral
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: kibar_restore_test
+        run: |
+          set -euo pipefail
+          psql --set ON_ERROR_STOP=1 <<'SQL'
+          CREATE SCHEMA auth;
+          CREATE TABLE auth.users (id uuid PRIMARY KEY);
+          CREATE OR REPLACE FUNCTION auth.uid()
+          RETURNS uuid LANGUAGE sql STABLE
+          AS $$ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+          CREATE OR REPLACE FUNCTION auth.role()
+          RETURNS text LANGUAGE sql STABLE
+          AS $$ SELECT NULLIF(current_setting('request.jwt.claim.role', true), '') $$;
+          CREATE OR REPLACE FUNCTION auth.jwt()
+          RETURNS jsonb LANGUAGE sql STABLE
+          AS $$ SELECT COALESCE(NULLIF(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb) $$;
+          SQL
+          psql --set ON_ERROR_STOP=1 --command "DROP SCHEMA IF EXISTS public CASCADE;"
+          psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/schema.sql"
+          printf 'SET session_replication_role = replica;\n' > "$RUNNER_TEMP/kibar-restore/load-data.psql"
+          cat "$RUNNER_TEMP/kibar-restore/data.sql" >> "$RUNNER_TEMP/kibar-restore/load-data.psql"
+          printf '\nSET session_replication_role = origin;\n' >> "$RUNNER_TEMP/kibar-restore/load-data.psql"
+          psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/load-data.psql"
+          psql --set ON_ERROR_STOP=1 <<'SQL'
+          DO $restore$
+          DECLARE fk record; source_column text; target_column text;
+          BEGIN
+            FOR fk IN
+              SELECT c.conname, c.conrelid, c.conkey, c.confkey
+              FROM pg_constraint c
+              JOIN pg_class t ON t.oid = c.confrelid
+              JOIN pg_namespace n ON n.oid = t.relnamespace
+              WHERE c.contype = 'f' AND n.nspname = 'auth' AND t.relname = 'users'
+            LOOP
+              IF array_length(fk.conkey, 1) <> 1 OR array_length(fk.confkey, 1) <> 1 THEN
+                RAISE EXCEPTION 'Unexpected composite FK to auth.users: %', fk.conname;
+              END IF;
+              SELECT a.attname INTO source_column FROM pg_attribute a
+              WHERE a.attrelid = fk.conrelid AND a.attnum = fk.conkey[1];
+              SELECT a.attname INTO target_column FROM pg_attribute a
+              WHERE a.attrelid = 'auth.users'::regclass AND a.attnum = fk.confkey[1];
+              IF target_column <> 'id' THEN RAISE EXCEPTION 'Unexpected auth.users FK target column'; END IF;
+              EXECUTE format(
+                'INSERT INTO auth.users(id) SELECT DISTINCT %I FROM %s WHERE %I IS NOT NULL ON CONFLICT (id) DO NOTHING',
+                source_column, fk.conrelid::regclass, source_column
+              );
+            END LOOP;
+          END
+          $restore$;
+          DO $validate$
+          DECLARE fk record;
+          BEGIN
+            FOR fk IN
+              SELECT c.conrelid::regclass AS table_name, c.conname
+              FROM pg_constraint c
+              JOIN pg_class t ON t.oid = c.confrelid
+              JOIN pg_namespace n ON n.oid = t.relnamespace
+              WHERE c.contype = 'f' AND n.nspname = 'auth' AND t.relname = 'users'
+            LOOP
+              EXECUTE format('ALTER TABLE %s VALIDATE CONSTRAINT %I', fk.table_name, fk.conname);
+            END LOOP;
+          END
+          $validate$;
+          SQL
+
+      - name: Validate restored tables and foreign keys
+        env:
+          PGPASSWORD: restore-only-ephemeral
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: kibar_restore_test
+        run: |
+          set -euo pipefail
+          table_count=$(psql -Atqc "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema') and table_type='BASE TABLE';")
+          schema_count=$(psql -Atqc "select count(*) from information_schema.schemata where schema_name not in ('pg_catalog','information_schema');")
+          fk_total=$(psql -Atqc "select count(*) from pg_constraint where contype='f';")
+          fk_valid=$(psql -Atqc "select count(*) from pg_constraint where contype='f' and convalidated;")
+          test "$table_count" -gt 0
+          test "$schema_count" -gt 0
+          test "$fk_total" -eq "$fk_valid"
+          echo "Isolated restore passed: tables=$table_count schemas=$schema_count validated_foreign_keys=$fk_valid."
+
+      - name: Remove decrypted files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/kibar-restore" "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" encrypted-backup
