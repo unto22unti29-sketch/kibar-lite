@@ -73,7 +73,7 @@ jobs:
           rm -rf backup-output
 
       - name: Upload encrypted PostgreSQL dump
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: kibar-lite-postgres-dump
           path: |
