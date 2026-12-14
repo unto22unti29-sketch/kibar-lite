@@ -14,23 +14,26 @@ permissions:
 jobs:
   supabase-auth-config:
     name: Export and encrypt Supabase Auth configuration
-    if: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+      PROJECT_REF: ulrkpktdtchsrcdoevum
     steps:
-      - name: Fetch Auth service configuration without logging response
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
-          PROJECT_REF: ulrkpktdtchsrcdoevum
+      - name: Fetch and encrypt Auth service configuration
+        id: export
         shell: bash
         run: |
           set -euo pipefail
           set +x
-          test -n "$SUPABASE_ACCESS_TOKEN"
+          if [[ -z "$SUPABASE_ACCESS_TOKEN" ]]; then
+            echo "exported=false" >> "$GITHUB_OUTPUT"
+            echo "SUPABASE_ACCESS_TOKEN is not configured; Auth config export was skipped."
+            exit 0
+          fi
           test -n "$BACKUP_PASSPHRASE"
           mkdir -p "$RUNNER_TEMP/kibar-supabase-config"
-          trap 'rm -rf "$RUNNER_TEMP/kibar-supabase-config" "$RUNNER_TEMP/kibar-supabase-config.tar.gz" "$RUNNER_TEMP/kibar-supabase-config.tar.gz.gpg" "$RUNNER_TEMP/kibar-gpg-passphrase"' EXIT
           curl --fail --silent --show-error \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             -H "Accept: application/json" \
@@ -45,11 +48,11 @@ jobs:
             "$RUNNER_TEMP/kibar-supabase-config.tar.gz"
           cd "$RUNNER_TEMP"
           sha256sum kibar-supabase-config.tar.gz.gpg > kibar-supabase-config.tar.gz.gpg.sha256
+          echo "exported=true" >> "$GITHUB_OUTPUT"
           echo "Supabase Auth configuration retrieved, encrypted, and checksummed. Response values were not printed."
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+          rm -f "$RUNNER_TEMP/kibar-gpg-passphrase" "$RUNNER_TEMP/kibar-supabase-config.tar.gz"
       - name: Upload encrypted Supabase Auth configuration
+        if: steps.export.outputs.exported == 'true'
         uses: actions/upload-artifact@v6
         with:
           name: kibar-lite-supabase-auth-config
@@ -61,24 +64,27 @@ jobs:
 
   netlify-site-config:
     name: Export and encrypt Netlify site configuration
-    if: ${{ secrets.NETLIFY_AUTH_TOKEN != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+      SITE_ID: ddc11694-9cfc-4a71-9379-726fbe610e79
+      ACCOUNT_ID: 6b135ab73086e4ebb43674ed
     steps:
-      - name: Fetch Netlify site and environment configuration without logging response
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
-          SITE_ID: ddc11694-9cfc-4a71-9379-726fbe610e79
-          ACCOUNT_ID: 6b135ab73086e4ebb43674ed
+      - name: Fetch and encrypt Netlify site configuration
+        id: export
         shell: bash
         run: |
           set -euo pipefail
           set +x
-          test -n "$NETLIFY_AUTH_TOKEN"
+          if [[ -z "$NETLIFY_AUTH_TOKEN" ]]; then
+            echo "exported=false" >> "$GITHUB_OUTPUT"
+            echo "NETLIFY_AUTH_TOKEN is not configured; Netlify config export was skipped."
+            exit 0
+          fi
           test -n "$BACKUP_PASSPHRASE"
           mkdir -p "$RUNNER_TEMP/kibar-netlify-config"
-          trap 'rm -rf "$RUNNER_TEMP/kibar-netlify-config" "$RUNNER_TEMP/kibar-netlify-config.tar.gz" "$RUNNER_TEMP/kibar-netlify-config.tar.gz.gpg" "$RUNNER_TEMP/kibar-gpg-passphrase"' EXIT
           auth_header="Authorization: Bearer $NETLIFY_AUTH_TOKEN"
           curl --fail --silent --show-error -H "$auth_header" -H "Accept: application/json" \
             "https://api.netlify.com/api/v1/sites/$SITE_ID" \
@@ -100,11 +106,11 @@ jobs:
             "$RUNNER_TEMP/kibar-netlify-config.tar.gz"
           cd "$RUNNER_TEMP"
           sha256sum kibar-netlify-config.tar.gz.gpg > kibar-netlify-config.tar.gz.gpg.sha256
+          echo "exported=true" >> "$GITHUB_OUTPUT"
           echo "Netlify site, environment configuration, and recent deploy metadata retrieved, encrypted, and checksummed. Response values were not printed."
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+          rm -f "$RUNNER_TEMP/kibar-gpg-passphrase" "$RUNNER_TEMP/kibar-netlify-config.tar.gz"
       - name: Upload encrypted Netlify configuration
+        if: steps.export.outputs.exported == 'true'
         uses: actions/upload-artifact@v6
         with:
           name: kibar-lite-netlify-site-config
