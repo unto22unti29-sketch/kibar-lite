@@ -13,6 +13,7 @@ on:
   workflow_dispatch:
 
 # Local disposable rehearsal; no production restore path is configured.
+# Revalidation checkpoint: 2026-12-14 after the Git repository backup.
 permissions:
   actions: read
   contents: read
