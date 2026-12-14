@@ -62,8 +62,12 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$BACKUP_PASSPHRASE"
+          printf '%s' "$BACKUP_PASSPHRASE" > "$RUNNER_TEMP/gpg-passphrase"
+          chmod 600 "$RUNNER_TEMP/gpg-passphrase"
+          unset BACKUP_PASSPHRASE
           tar -czf kibar-postgres-dump.tar.gz -C backup-output schema.sql data.sql
-          gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$BACKUP_PASSPHRASE" --output kibar-postgres-dump.tar.gz.gpg kibar-postgres-dump.tar.gz
+          gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-file "$RUNNER_TEMP/gpg-passphrase" --output kibar-postgres-dump.tar.gz.gpg kibar-postgres-dump.tar.gz
+          rm -f "$RUNNER_TEMP/gpg-passphrase"
           sha256sum kibar-postgres-dump.tar.gz.gpg > kibar-postgres-dump.tar.gz.gpg.sha256
           rm -f kibar-postgres-dump.tar.gz
           rm -rf backup-output
