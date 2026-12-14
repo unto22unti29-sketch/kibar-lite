@@ -14,7 +14,9 @@ permissions:
 
 jobs:
   notify:
-    if: github.event_name != 'workflow_run' || github.event.workflow.name != 'KIBAR Lite Telegram Notifications'
+    # A workflow_run event carries its source workflow under workflow_run.
+    # Ignore this workflow's own completion to prevent notification loops.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.name != 'KIBAR Lite Telegram Notifications'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -24,8 +26,8 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           EVENT_NAME: ${{ github.event_name }}
           EVENT_ACTION: ${{ github.event.action || 'n/a' }}
-          WORKFLOW_NAME: ${{ github.event.workflow.name || github.event.workflow_run.name || 'Repository event' }}
-          WORKFLOW_STATUS: ${{ github.event.workflow_run.conclusion || 'event received' }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name || github.workflow }}
+          WORKFLOW_STATUS: ${{ github.event.workflow_run.conclusion || 'triggered' }}
           BRANCH_NAME: ${{ github.event.workflow_run.head_branch || github.head_ref || github.ref_name }}
           COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number || '' }}
@@ -42,21 +44,26 @@ jobs:
           if [ -n "$PR_URL" ]; then details="$PR_URL"; fi
           if [ -z "$details" ]; then details="$SERVER_URL/$REPOSITORY/commit/$COMMIT_SHA"; fi
 
-          message=$(printf '%s\n' \
-            "KIBAR Lite — Project Notification" \
-            "Event: $EVENT_NAME ($EVENT_ACTION)" \
-            "Workflow: $WORKFLOW_NAME" \
-            "Result: $WORKFLOW_STATUS" \
-            "Branch: $BRANCH_NAME" \
-            "Commit: $COMMIT_SHA" \
-            "PR: ${PR_NUMBER:-n/a}" \
+          message=$(printf '%s\\n' \\
+            "KIBAR Lite — Project Notification" \\
+            "Event: $EVENT_NAME ($EVENT_ACTION)" \\
+            "Workflow: $WORKFLOW_NAME" \\
+            "Result: $WORKFLOW_STATUS" \\
+            "Branch: $BRANCH_NAME" \\
+            "Commit: $COMMIT_SHA" \\
+            "PR: ${PR_NUMBER:-n/a}" \\
             "Details: $details")
 
-          curl --silent --show-error --fail \
-            --request POST \
-            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
-            --data-urlencode "text=$message" \
-            --output /dev/null
+          # Keep Telegram's response out of the logs; it may contain chat metadata.
+          response=$(curl --silent --show-error --fail \\
+            --request POST \\
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \\
+            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \\
+            --data-urlencode "text=$message")
 
-          echo "Telegram notification request accepted."
+          if ! printf '%s' "$response" | jq -e '.ok == true' >/dev/null; then
+            echo "Telegram API did not confirm message delivery."
+            exit 1
+          fi
+
+          echo "Telegram API confirmed the notification."
