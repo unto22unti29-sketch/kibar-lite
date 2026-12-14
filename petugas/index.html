@@ -119,7 +119,7 @@ $('registerBtn').onclick=async()=>{
   if(profileError)throw profileError;
   if(!profile||profile.role!=='PETUGAS'||profile.approval_status!=='APPROVED'){await sb.auth.signOut();throw new Error('Akun dibuat, tetapi profil PETUGAS belum aktif. Silakan hubungi administrator.');}
   $('saveCredentialModal').hidden=false;$('saveCredentialModal').style.display='grid';
-  const continueToStaff=()=>{location.href='/'};
+  const continueToStaff=()=>{location.replace('/?portal=petugas')};
   $('saveCredentialNo').onclick=continueToStaff;
   $('saveCredentialYes').onclick=async()=>{
    const yes=$('saveCredentialYes');yes.disabled=true;yes.textContent='MENYIMPAN…';
@@ -147,7 +147,7 @@ $('loginBtn').onclick=async()=>{
  const phone=norm($('loginPhone').value),password=$('loginPassword').value;
  if(!/^62[0-9]{8,13}$/.test(phone)||!password){notice('loginMsg','Masukkan nomor WhatsApp dan password.','error');return}
  const btn=$('loginBtn');btn.disabled=true;btn.textContent='MEMERIKSA…';
- try{const {data,error}=await sb.auth.signInWithPassword({email:alias(phone),password});if(error)throw new Error('Nomor WhatsApp atau password tidak sesuai.');const {data:profile,error:profileError}=await sb.from('profiles').select('role,approval_status').eq('id',data.user.id).maybeSingle();if(profileError)throw profileError;if(!profile||profile.role!=='PETUGAS'||profile.approval_status!=='APPROVED'){await sb.auth.signOut();throw new Error('Akun ini bukan akun PETUGAS aktif. Hubungi administrator jika memerlukan bantuan.')}location.href='/'}
+ try{const {data,error}=await sb.auth.signInWithPassword({email:alias(phone),password});if(error)throw new Error('Nomor WhatsApp atau password tidak sesuai.');const {data:profile,error:profileError}=await sb.from('profiles').select('role,approval_status').eq('id',data.user.id).maybeSingle();if(profileError)throw profileError;if(!profile||profile.role!=='PETUGAS'||profile.approval_status!=='APPROVED'){await sb.auth.signOut();throw new Error('Akun ini bukan akun PETUGAS aktif. Hubungi administrator jika memerlukan bantuan.')}const {data:storedSession,error:storedSessionError}=await sb.auth.getSession();if(storedSessionError)throw storedSessionError;if(!storedSession?.session?.user?.id||storedSession.session.user.id!==data.user.id)throw new Error('Sesi login belum tersimpan dengan benar. Silakan coba kembali.');location.replace('/?portal=petugas')}
  catch(e){notice('loginMsg',e.message||'Gagal masuk.','error')}
  finally{btn.disabled=false;btn.textContent='➜  Masuk'}
 };
