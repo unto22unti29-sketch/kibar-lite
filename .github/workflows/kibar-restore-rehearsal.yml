@@ -1,0 +1,107 @@
+name: KIBAR Lite Restore Rehearsal
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "GitHub Actions run ID containing the encrypted KIBAR PostgreSQL backup"
+        required: true
+        default: "49062040306"
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  restore-rehearsal:
+    name: Restore encrypted dump into an ephemeral PostgreSQL 17 instance
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: restore-only-ephemeral
+          POSTGRES_DB: kibar_restore_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d kibar_restore_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Validate source run ID
+        env:
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]
+          echo "Validated backup source run ID."
+
+      - name: Download encrypted backup artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: kibar-lite-postgres-dump
+          path: encrypted-backup
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify artifact and decrypt in runner workspace
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_PASSPHRASE" || { echo "Required repository secret KIBAR_BACKUP_PASSPHRASE is missing."; exit 1; }
+          cd encrypted-backup
+          test -s kibar-postgres-dump.tar.gz.gpg
+          test -s kibar-postgres-dump.tar.gz.gpg.sha256
+          sha256sum --check kibar-postgres-dump.tar.gz.gpg.sha256
+          gpg --batch --quiet --yes --decrypt --passphrase "$BACKUP_PASSPHRASE" --output "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" kibar-postgres-dump.tar.gz.gpg
+          tar -tzf "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" | sort
+          mkdir -p "$RUNNER_TEMP/kibar-restore"
+          tar -xzf "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" -C "$RUNNER_TEMP/kibar-restore"
+          for file in roles.sql schema.sql data.sql; do
+            test -s "$RUNNER_TEMP/kibar-restore/$file"
+          done
+          rm -f "$RUNNER_TEMP/kibar-postgres-dump.tar.gz"
+          echo "Encrypted artifact integrity and decryption passed."
+
+      - name: Restore roles, schema, and data into isolated PostgreSQL
+        env:
+          PGPASSWORD: restore-only-ephemeral
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: kibar_restore_test
+        run: |
+          set -euo pipefail
+          # Disposable PostgreSQL service only. No production database URL is used.
+          psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/roles.sql"
+          psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/schema.sql"
+          psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/data.sql"
+          echo "All three SQL dump sections were applied."
+
+      - name: Validate restored database without exposing records
+        env:
+          PGPASSWORD: restore-only-ephemeral
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: kibar_restore_test
+        run: |
+          set -euo pipefail
+          table_count=$(psql -Atqc "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema') and table_type='BASE TABLE';")
+          schema_count=$(psql -Atqc "select count(*) from information_schema.schemata where schema_name not in ('pg_catalog','information_schema');")
+          test "$table_count" -gt 0
+          test "$schema_count" -gt 0
+          echo "Restore validation passed. User tables: $table_count; application schemas: $schema_count."
+          echo "No row contents or credentials are printed."
+
+      - name: Remove decrypted files
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/kibar-restore" "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" encrypted-backup
