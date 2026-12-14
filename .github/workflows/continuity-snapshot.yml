@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - feature/project-continuity-system
-      - feature/reproduction-automation-rules
   workflow_dispatch:
   schedule:
     - cron: "17 */6 * * *"
@@ -43,11 +42,11 @@ jobs:
             echo
             echo "## Tracked asset and document paths"
             echo
-            git ls-files | grep -Ei '\\.(png|jpe?g|webp|svg|gif|pdf|docx?|xlsx?|pptx?)$' | sed 's/^/- /' || true
+            git ls-files | grep -Ei '\.(png|jpe?g|webp|svg|gif|pdf|docx?|xlsx?|pptx?)$' | sed 's/^/- /' || true
             echo
             echo "## Recent commits"
             echo
-            git log -10 --date=iso-strict --pretty=format:'- %h | %ad | %s' 
+            git log -10 --date=iso-strict --pretty=format:'- %h | %ad | %s'
             echo
             echo
             echo "## Important limitations"
