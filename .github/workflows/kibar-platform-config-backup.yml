@@ -1,5 +1,6 @@
 name: KIBAR Lite Platform Configuration Backup
 
+# Manual rerun marker: execute encrypted platform backup after repository secrets were configured.
 on:
   workflow_dispatch:
   push:
