@@ -19,7 +19,7 @@ jobs:
     steps:
       - name: Export paginated Auth users without printing PII
         env:
-          SUPABASE_URL: ${{ secrets.KIBAR_SUPABASE_URL }}
+          SUPABASE_URL: https://ulrkpktdtchsrcdoevum.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.KIBAR_SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           set -euo pipefail
