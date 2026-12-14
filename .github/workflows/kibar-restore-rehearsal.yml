@@ -22,13 +22,13 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_USER: restore_test
-          POSTGRES_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: restore-only-ephemeral
           POSTGRES_DB: kibar_restore_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U restore_test -d kibar_restore_test"
+          --health-cmd "pg_isready -U postgres -d kibar_restore_test"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 10
@@ -50,7 +50,7 @@ jobs:
           run-id: ${{ inputs.source_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Verify artifact and decrypt in runner memory workspace
+      - name: Verify artifact and decrypt in runner workspace
         env:
           BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
         run: |
@@ -72,14 +72,14 @@ jobs:
 
       - name: Restore roles, schema, and data into isolated PostgreSQL
         env:
-          PGPASSWORD: ${{ secrets.GITHUB_TOKEN }}
+          PGPASSWORD: restore-only-ephemeral
           PGHOST: 127.0.0.1
           PGPORT: 5432
-          PGUSER: restore_test
+          PGUSER: postgres
           PGDATABASE: kibar_restore_test
         run: |
           set -euo pipefail
-          # The runner database is disposable and has no route to the production Supabase database.
+          # Disposable PostgreSQL service only. No production database URL is used.
           psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/roles.sql"
           psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/schema.sql"
           psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/data.sql"
@@ -87,15 +87,15 @@ jobs:
 
       - name: Validate restored database without exposing records
         env:
-          PGPASSWORD: ${{ secrets.GITHUB_TOKEN }}
+          PGPASSWORD: restore-only-ephemeral
           PGHOST: 127.0.0.1
           PGPORT: 5432
-          PGUSER: restore_test
+          PGUSER: postgres
           PGDATABASE: kibar_restore_test
         run: |
           set -euo pipefail
           table_count=$(psql -Atqc "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema') and table_type='BASE TABLE';")
-          schema_count=$(psql -Atqc "select count(*) from information_schema.schemata where schema_name not in ('pg_catalog','information_schema','information_schema');")
+          schema_count=$(psql -Atqc "select count(*) from information_schema.schemata where schema_name not in ('pg_catalog','information_schema');")
           test "$table_count" -gt 0
           test "$schema_count" -gt 0
           echo "Restore validation passed. User tables: $table_count; application schemas: $schema_count."
