@@ -106,7 +106,7 @@ jobs:
           rm -rf "$RUNNER_TEMP/gpg-passphrase" "$RUNNER_TEMP/verify.tar.gz" "$RUNNER_TEMP/verify-storage"
 
       - name: Upload encrypted Storage inventory
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: kibar-lite-storage-inventory
           path: |
