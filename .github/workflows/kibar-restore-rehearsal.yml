@@ -103,11 +103,9 @@ jobs:
           # The backup intentionally excludes Supabase-managed auth.users.
           # Disable FK triggers only for the isolated bulk load, then create
           # non-authenticating placeholder IDs for every FK that targets auth.users.
-          {
-            echo "SET session_replication_role = replica;"
-            echo "\\i $RUNNER_TEMP/kibar-restore/data.sql"
-            echo "SET session_replication_role = origin;"
-          } > "$RUNNER_TEMP/kibar-restore/load-data.psql"
+          printf 'SET session_replication_role = replica;\\n' > "$RUNNER_TEMP/kibar-restore/load-data.psql"
+          cat "$RUNNER_TEMP/kibar-restore/data.sql" >> "$RUNNER_TEMP/kibar-restore/load-data.psql"
+          printf '\\nSET session_replication_role = origin;\\n' >> "$RUNNER_TEMP/kibar-restore/load-data.psql"
           psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/load-data.psql"
 
           psql --set ON_ERROR_STOP=1 <<'SQL'
