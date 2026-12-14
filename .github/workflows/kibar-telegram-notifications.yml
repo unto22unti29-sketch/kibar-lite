@@ -1,0 +1,62 @@
+name: KIBAR Lite Telegram Notifications
+
+on:
+  push:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, closed]
+  workflow_run:
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  notify:
+    if: github.event_name != 'workflow_run' || github.event.workflow.name != 'KIBAR Lite Telegram Notifications'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send project notification to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action || 'n/a' }}
+          WORKFLOW_NAME: ${{ github.event.workflow.name || github.event.workflow_run.name || 'Repository event' }}
+          WORKFLOW_STATUS: ${{ github.event.workflow_run.conclusion || 'event received' }}
+          BRANCH_NAME: ${{ github.event.workflow_run.head_branch || github.head_ref || github.ref_name }}
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+          PR_URL: ${{ github.event.pull_request.html_url || '' }}
+          RUN_URL: ${{ github.event.workflow_run.html_url || '' }}
+          REPOSITORY: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
+        run: |
+          set -euo pipefail
+          test -n "$TELEGRAM_BOT_TOKEN" || { echo "Missing TELEGRAM_BOT_TOKEN secret"; exit 1; }
+          test -n "$TELEGRAM_CHAT_ID" || { echo "Missing TELEGRAM_CHAT_ID secret"; exit 1; }
+
+          details="$RUN_URL"
+          if [ -n "$PR_URL" ]; then details="$PR_URL"; fi
+          if [ -z "$details" ]; then details="$SERVER_URL/$REPOSITORY/commit/$COMMIT_SHA"; fi
+
+          message=$(printf '%s\n' \
+            "KIBAR Lite — Project Notification" \
+            "Event: $EVENT_NAME ($EVENT_ACTION)" \
+            "Workflow: $WORKFLOW_NAME" \
+            "Result: $WORKFLOW_STATUS" \
+            "Branch: $BRANCH_NAME" \
+            "Commit: $COMMIT_SHA" \
+            "PR: ${PR_NUMBER:-n/a}" \
+            "Details: $details")
+
+          curl --silent --show-error --fail \
+            --request POST \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+            --data-urlencode "text=$message" \
+            --output /dev/null
+
+          echo "Telegram notification request accepted."
