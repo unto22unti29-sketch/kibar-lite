@@ -1,0 +1,102 @@
+{
+  "schema_version": "1.0.0",
+  "project": {
+    "name": "KIBAR Lite",
+    "slug": "kibar-lite",
+    "purpose": "Cross-chat continuity and project control manifest",
+    "last_verified_at": "2026-12-14T20:00:00+07:00",
+    "timezone": "Asia/Jakarta"
+  },
+  "source_of_truth": {
+    "repository": "https://github.com/unto22unti29-sketch/kibar-lite",
+    "default_branch": "main",
+    "control_center_branch": "ops/project-control-center",
+    "control_center_base_branch": "release/kibar-v7.0-baseline",
+    "control_center_base_commit": "1afec92eca0878a9a9cc16353babbc360757c4f3",
+    "rule": "Read this manifest and the recovery guide before continuing work. Verify live platform state; never assume this file is fresher than the platforms."
+  },
+  "accounts": {
+    "github_owner": "unto22unti29-sketch",
+    "github_connection_used": "Primary",
+    "vercel_team_slug": "unto22unti29-4154",
+    "vercel_team_name": "unto22unti29-4154's projects"
+  },
+  "baseline": {
+    "name": "KIBAR Lite v7.0 baseline",
+    "branch": "release/kibar-v7.0-baseline",
+    "commit": "1afec92eca0878a9a9cc16353babbc360757c4f3",
+    "verified": true,
+    "verification": "GitHub compare reports identical: zero commits and zero file differences between the baseline branch and this commit."
+  },
+  "preview": {
+    "provider": "Vercel",
+    "project_name": "kibar-lite",
+    "project_id": "prj_PLdG5DvqJBvBcOwEIlPUH8T8rfeO",
+    "project_domains": [
+      "kibar-lite.vercel.app",
+      "kibar-lite-unto22unti29-4154.vercel.app"
+    ],
+    "latest_observed_v7_branch_deployment": {
+      "branch": "isolation/search-only-v7.0",
+      "commit": "1c6d737cbde01970ae88350e8d8d1455ca16702b",
+      "deployment_id": "dpl_34SxVNe3Cvid4JwnNpKkd4npZpWF",
+      "state": "READY",
+      "url": "https://kibar-lite-hjjjw3x4x-unto22unti29-4154.vercel.app",
+      "verified_at": "2026-12-14T20:00:00+07:00"
+    },
+    "latest_observed_deployment_overall": {
+      "branch": "fix/petugas-auth-handoff-search-demo",
+      "commit": "62d8fce12ad27668abc6add983ac48045a453e8a",
+      "deployment_id": "dpl_3VgLkqzpPykxSLLpN6zL7xyHHYmF",
+      "state": "READY",
+      "url": "https://kibar-lite-iej2gmzu2-unto22unti29-4154.vercel.app"
+    },
+    "deployment_for_baseline_commit": {
+      "branch": "fix/kibar-responsive-svg-banners-demo-c",
+      "commit": "1afec92eca0878a9a9cc16353babbc360757c4f3",
+      "deployment_id": "dpl_wdkCjwMg3qDUYhPerYs2fVGrKado",
+      "state": "READY",
+      "url": "https://kibar-lite-n5ydxf0na-unto22unti29-4154.vercel.app"
+    },
+    "access_note": "Vercel project reports SSO protection enabled for all deployments except custom domains. If a preview asks for sign-in, verify team access; do not disable protection without explicit approval."
+  },
+  "hosting_secondary_observation": {
+    "provider": "Netlify",
+    "site_name": "kibar-lite",
+    "site_id": "ddc11694-9cfc-4a71-9379-726fbe610e79",
+    "published_deploy_id": "6b15f003d2a2bd24cb2169d3",
+    "published_branch": "main",
+    "published_commit": "71fa41b9f6e135d7cb535390258f05e0df3d0efb",
+    "published_url": "https://kibar-lite.netlify.app",
+    "published_state": "ready",
+    "role": "Secondary/legacy observed deployment; not the authoritative v7.0 preview provider."
+  },
+  "database": {
+    "provider": "Supabase",
+    "project_name": "kibar-lite",
+    "project_id": "ulrkpktdtchsrcdoevum",
+    "region": "ap-southeast-1",
+    "status_at_verification": "ACTIVE_HEALTHY",
+    "verified_at": "2026-12-14T20:00:00+07:00",
+    "backup_status": "NOT_VERIFIED",
+    "auth_backup_status": "NOT_VERIFIED",
+    "storage_backup_status": "NOT_VERIFIED",
+    "migration_restore_status": "NOT_VERIFIED",
+    "rule": "Do not run migrations, restore, destructive SQL, or change production data without explicit approval."
+  },
+  "safety_rules": [
+    "Never merge to main without explicit user approval.",
+    "Never modify production data or run migrations/restores without explicit user approval.",
+    "Never disable Vercel SSO or weaken deployment protection without explicit user approval.",
+    "Never place credentials, tokens, API keys, passwords, service-role keys, or secrets in Git.",
+    "Create a verified backup before high-impact changes.",
+    "Keep KIBAR Lite and Sambel Kentir project contexts separate.",
+    "Treat GitHub as the durable project-state and handoff record; verify live Vercel and Supabase state before acting."
+  ],
+  "next_actions": [
+    "Verify Vercel branch preview and its access behavior in browser.",
+    "Inspect repository workflow/configuration and document how new deployments map to branches.",
+    "Build a backup inventory for database, Auth, Storage, migrations, hosting config, and recovery evidence.",
+    "Add a repeatable checkpoint update procedure for each meaningful work milestone."
+  ]
+}
