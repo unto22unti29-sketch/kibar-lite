@@ -26,6 +26,7 @@ jobs:
           test -n "$SUPABASE_URL" || { echo "Missing repository secret KIBAR_SUPABASE_URL."; exit 1; }
           test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "Missing repository secret KIBAR_SUPABASE_SERVICE_ROLE_KEY."; exit 1; }
           node <<'NODE'
+          (async () => {
           const fs = require('node:fs');
           const base = process.env.SUPABASE_URL.replace(/\\/$/, '');
           const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -70,6 +71,7 @@ jobs:
           fs.writeFileSync('auth-backup/SCOPE.txt',
             'Auth Admin API user inventory only. No passwords/password hashes, refresh tokens, access tokens, MFA secrets, provider configuration, SMTP settings, or Auth runtime configuration are included. This inventory is not a turnkey Auth restore. Recreated users may require password reset and new sessions.\n');
           console.log('Auth inventory export completed. User records: ' + users.length + '. PII values are not printed.');
+          })().catch(error => { console.error(error.message); process.exit(1); });
           NODE
 
       - name: Encrypt inventory and create checksum
