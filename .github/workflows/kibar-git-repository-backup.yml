@@ -12,6 +12,8 @@ permissions:
   contents: read
   actions: write
 
+# Revalidation checkpoint: include the isolated DR workflow update from 2026-12-14.
+
 jobs:
   backup:
     name: Bundle all Git refs and encrypt repository history
