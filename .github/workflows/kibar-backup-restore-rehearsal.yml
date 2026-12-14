@@ -240,13 +240,13 @@ jobs:
           --health-retries 10
     steps:
       - name: Download backup from this workflow run
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v7
         with:
           name: kibar-lite-postgres-dump-rehearsal
           path: encrypted-backup
 
       - name: Download Auth and Storage inventories from this workflow run
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v7
         with:
           pattern: kibar-lite-*-inventory
           path: encrypted-inventories
