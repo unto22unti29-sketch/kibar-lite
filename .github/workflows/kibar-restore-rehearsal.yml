@@ -92,6 +92,9 @@ jobs:
           else
             echo "Skipping absent optional roles.sql section."
           fi
+          # pg_dump includes CREATE SCHEMA public; a fresh PostgreSQL database already has it.
+          # This database is disposable and isolated, so clear the default schema before replaying the dump.
+          psql --set ON_ERROR_STOP=1 --command "DROP SCHEMA IF EXISTS public CASCADE;"
           psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/schema.sql"
           psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/data.sql"
           echo "Available SQL dump sections were applied."
