@@ -392,12 +392,6 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:
 <section id="page-ib" class="panel hide ib-screen">
  <div class="ib-hero">
   <div class="ib-hero-title"><span class="ib-back" aria-hidden="true">‹</span><b>Input IB</b><span class="ib-home" aria-hidden="true">⌂</span></div>
-  <div class="ib-brand">
-   <div class="ib-emblem" aria-hidden="true">✦</div><div class="ib-org">PAGUYUBAN<br>INTAN BERSERI<br>TUBAN</div>
-   <div class="ib-page-title">INPUT INSEMINASI BUATAN</div>
-   <div class="ib-page-subtitle">Pencatatan layanan IB ternak</div>
-   <img class="ib-cow-banner" src="assets/kibar-cow-banner.webp" alt="Ilustrasi sapi Holstein di padang rumput" loading="eager">
-  </div>
  </div>
  <form id="ibForm" class="ib-form" autocomplete="off">
   <label class="ib-field"><span class="ib-icon">▦</span><b>Tanggal</b><input id="ibDate" type="date" required></label>
@@ -415,7 +409,7 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:
  <div class="ib-bottom-art" aria-hidden="true">🌿　🐄　🐄</div>
 </section>
 <section id="page-pkb" class="panel hide pkb-screen">
- <div class="ib-hero"><div class="ib-hero-title"><span class="ib-back" aria-hidden="true">‹</span><b>Input PKB</b><span class="ib-home" aria-hidden="true">⌂</span></div><div class="ib-brand"><div class="ib-emblem" aria-hidden="true">✦</div><div class="ib-org">PAGUYUBAN<br>INTAN BERSERI<br>TUBAN</div><div class="ib-page-title">PEMERIKSAAN KEBUNTINGAN</div><div class="ib-page-subtitle">Pemantauan hasil pemeriksaan ternak</div><img class="ib-cow-banner" src="assets/kibar-cow-banner.webp" alt="Ilustrasi sapi Holstein di padang rumput" loading="eager"></div></div>
+ <div class="ib-hero"><div class="ib-hero-title"><span class="ib-back" aria-hidden="true">‹</span><b>Input PKB</b><span class="ib-home" aria-hidden="true">⌂</span></div></div>
  <div class="pkb-form">
   <div class="pkb-search-row"><span class="pkb-icon">🐄</span><div class="pkb-search-main"><b>Cari Nama Ternak <em>*</em></b><input id="pkbSearchName" placeholder="Cari nama ternak..." autocomplete="off"></div><button type="button" id="pkbSearchButton" class="pkb-search-button" aria-label="Cari ternak">⌕</button></div>
   <label class="pkb-filter"><span class="pkb-icon">⌖</span><b>Kecamatan <small>(Opsional)</small></b><select id="pkbDistrict"><option value="">Pilih Kecamatan</option></select></label>
@@ -432,7 +426,7 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:
  </div>
 </section>
 <section id="page-birth" class="panel hide birth-screen">
- <div class="ib-hero"><div class="ib-hero-title"><span class="ib-back" aria-hidden="true">‹</span><b>Input Kelahiran</b><span class="ib-home" aria-hidden="true">⌂</span></div><div class="ib-brand"><div class="ib-emblem" aria-hidden="true">✦</div><div class="ib-org">PAGUYUBAN<br>INTAN BERSERI<br>TUBAN</div><div class="ib-page-title">DATA KELAHIRAN</div><div class="ib-page-subtitle">Pencatatan hasil kelahiran ternak</div><img class="ib-cow-banner" src="assets/kibar-cow-banner.webp" alt="Ilustrasi sapi Holstein di padang rumput" loading="eager"></div></div>
+ <div class="ib-hero"><div class="ib-hero-title"><span class="ib-back" aria-hidden="true">‹</span><b>Input Kelahiran</b><span class="ib-home" aria-hidden="true">⌂</span></div></div>
  <div class="pkb-form birth-form">
   <div class="pkb-search-row"><span class="pkb-icon">🐄</span><div class="pkb-search-main"><b>Cari Nama Ternak <em>*</em></b><input id="birthSearchName" placeholder="Cari nama ternak..." autocomplete="off"></div><button type="button" id="birthSearchButton" class="pkb-search-button" aria-label="Cari">⌕</button></div>
   <label class="pkb-filter"><span class="pkb-icon">⌖</span><b>Kecamatan <small>(Opsional)</small></b><select id="birthDistrict"><option value="">Pilih Kecamatan</option></select></label>
@@ -452,12 +446,6 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:
 <section id="page-records" class="panel hide records-screen">
  <div class="ib-hero records-hero">
   <div class="ib-hero-title"><span class="ib-back" aria-hidden="true">‹</span><b>Pencarian Data</b><span class="ib-home" aria-hidden="true">⌂</span></div>
-  <div class="ib-brand">
-   <div class="ib-emblem" aria-hidden="true">✦</div><div class="ib-org">PAGUYUBAN<br>INTAN BERSERI<br>TUBAN</div>
-   <div class="ib-page-title">PENCARIAN DATA TERNAK</div>
-   <div class="ib-page-subtitle">Temukan data ternak dan peternak</div>
-   <img class="ib-cow-banner" src="assets/kibar-cow-banner.webp" alt="Ilustrasi sapi Holstein di padang rumput" loading="eager">
-  </div>
  </div>
  <div class="pkb-form records-form">
   <div class="pkb-search-row"><span class="pkb-icon">🐄</span><div class="pkb-search-main"><b>Cari Nama Ternak / Peternak <em>*</em></b><input id="searchRecords" placeholder="Ketik nama peternak atau ternak..." autocomplete="off"><button type="button" id="clearRecordsSearch" aria-label="Hapus pencarian">×</button><small class="records-help">Nama wajib diisi. Kecamatan dan desa dapat dikosongkan.</small></div><button type="button" id="filterRecords" class="pkb-search-button" aria-label="Cari data ternak">⌕</button></div>
