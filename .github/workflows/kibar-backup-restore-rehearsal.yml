@@ -268,14 +268,19 @@ jobs:
             mkdir -p "$RUNNER_TEMP/${name}-inventory"
             tar -xzf "$RUNNER_TEMP/${name}-inventory.tar.gz" -C "$RUNNER_TEMP/${name}-inventory"
           done
-          node <<'NODE'
+          AUTH_FILE="$(find "$RUNNER_TEMP/auth-inventory" -type f -name users-inventory.json -print -quit)"
+          STORAGE_FILE="$(find "$RUNNER_TEMP/storage-inventory" -type f -name storage-inventory.json -print -quit)"
+          test -n "$AUTH_FILE" && test -n "$STORAGE_FILE"
+          node - "$AUTH_FILE" "$STORAGE_FILE" <<'NODE'
           const fs = require('node:fs');
-          const auth = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/auth-inventory/users-inventory.json', 'utf8'));
-          const storage = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/storage-inventory/storage-inventory.json', 'utf8'));
-          if (auth.format !== 'kibar-auth-inventory-v1' || !Array.isArray(auth.records) || auth.records.length !== auth.user_count) throw new Error('Auth inventory validation failed.');
+          const auth = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          const storage = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+          if (auth.format !== 'kibar-auth-inventory-v1' || !Array.isArray(auth.records) || auth.records.length !== Number(auth.user_count)) {
+            throw new Error('Auth inventory structure/count validation failed. Found records=' + (Array.isArray(auth.records) ? auth.records.length : 'not-array') + ', declared=' + auth.user_count + '.');
+          }
           if (storage.format !== 'kibar-storage-inventory-v1' || !Array.isArray(storage.buckets)) throw new Error('Storage inventory validation failed.');
           const objects = storage.buckets.reduce((n, b) => n + (Array.isArray(b.objects) ? b.objects.length : 0), 0);
-          if (objects !== storage.object_count) throw new Error('Storage object count mismatch.');
+          if (objects !== Number(storage.object_count)) throw new Error('Storage object count mismatch.');
           console.log('Auth inventory validated. Records: ' + auth.user_count + '.');
           console.log('Storage inventory validated. Buckets: ' + storage.bucket_count + '; objects: ' + objects + '.');
           console.log('Metadata restore rehearsal passed in an isolated runner. No production Auth or Storage writes were performed.');
