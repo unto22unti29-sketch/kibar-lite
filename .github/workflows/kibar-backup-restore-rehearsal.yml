@@ -10,6 +10,7 @@ on:
       - ".github/workflows/kibar-restore-rehearsal.yml"
   workflow_dispatch:
 
+# Local disposable rehearsal; no production restore path is configured.
 permissions:
   actions: read
   contents: read
