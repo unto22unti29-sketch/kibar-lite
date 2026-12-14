@@ -1,0 +1,115 @@
+name: KIBAR Lite Platform Configuration Backup
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/restore-auth-fk-and-clean-dump
+    paths:
+      - .github/workflows/kibar-platform-config-backup.yml
+
+permissions:
+  contents: read
+
+jobs:
+  supabase-auth-config:
+    name: Export and encrypt Supabase Auth configuration
+    if: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch Auth service configuration without logging response
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+          PROJECT_REF: ulrkpktdtchsrcdoevum
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          test -n "$BACKUP_PASSPHRASE"
+          mkdir -p "$RUNNER_TEMP/kibar-supabase-config"
+          trap 'rm -rf "$RUNNER_TEMP/kibar-supabase-config" "$RUNNER_TEMP/kibar-supabase-config.tar.gz" "$RUNNER_TEMP/kibar-supabase-config.tar.gz.gpg" "$RUNNER_TEMP/kibar-gpg-passphrase"' EXIT
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            -H "Accept: application/json" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
+            -o "$RUNNER_TEMP/kibar-supabase-config/auth-service-config.json"
+          jq -e 'type == "object"' "$RUNNER_TEMP/kibar-supabase-config/auth-service-config.json" >/dev/null
+          printf '%s' "$BACKUP_PASSPHRASE" > "$RUNNER_TEMP/kibar-gpg-passphrase"
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/kibar-supabase-config.tar.gz" kibar-supabase-config
+          gpg --batch --yes --pinentry-mode loopback --passphrase-file "$RUNNER_TEMP/kibar-gpg-passphrase" \
+            --symmetric --cipher-algo AES256 \
+            --output "$RUNNER_TEMP/kibar-supabase-config.tar.gz.gpg" \
+            "$RUNNER_TEMP/kibar-supabase-config.tar.gz"
+          cd "$RUNNER_TEMP"
+          sha256sum kibar-supabase-config.tar.gz.gpg > kibar-supabase-config.tar.gz.gpg.sha256
+          echo "Supabase Auth configuration retrieved, encrypted, and checksummed. Response values were not printed."
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+      - name: Upload encrypted Supabase Auth configuration
+        uses: actions/upload-artifact@v6
+        with:
+          name: kibar-lite-supabase-auth-config
+          path: |
+            ${{ runner.temp }}/kibar-supabase-config.tar.gz.gpg
+            ${{ runner.temp }}/kibar-supabase-config.tar.gz.gpg.sha256
+          retention-days: 7
+          if-no-files-found: error
+
+  netlify-site-config:
+    name: Export and encrypt Netlify site configuration
+    if: ${{ secrets.NETLIFY_AUTH_TOKEN != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch Netlify site and environment configuration without logging response
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+          SITE_ID: ddc11694-9cfc-4a71-9379-726fbe610e79
+          ACCOUNT_ID: 6b135ab73086e4ebb43674ed
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          test -n "$NETLIFY_AUTH_TOKEN"
+          test -n "$BACKUP_PASSPHRASE"
+          mkdir -p "$RUNNER_TEMP/kibar-netlify-config"
+          trap 'rm -rf "$RUNNER_TEMP/kibar-netlify-config" "$RUNNER_TEMP/kibar-netlify-config.tar.gz" "$RUNNER_TEMP/kibar-netlify-config.tar.gz.gpg" "$RUNNER_TEMP/kibar-gpg-passphrase"' EXIT
+          auth_header="Authorization: Bearer $NETLIFY_AUTH_TOKEN"
+          curl --fail --silent --show-error -H "$auth_header" -H "Accept: application/json" \
+            "https://api.netlify.com/api/v1/sites/$SITE_ID" \
+            -o "$RUNNER_TEMP/kibar-netlify-config/site.json"
+          curl --fail --silent --show-error -H "$auth_header" -H "Accept: application/json" \
+            "https://api.netlify.com/api/v1/accounts/$ACCOUNT_ID/env?site_id=$SITE_ID&context_name=all" \
+            -o "$RUNNER_TEMP/kibar-netlify-config/environment-variables.json"
+          curl --fail --silent --show-error -H "$auth_header" -H "Accept: application/json" \
+            "https://api.netlify.com/api/v1/sites/$SITE_ID/deploys?per_page=20" \
+            -o "$RUNNER_TEMP/kibar-netlify-config/recent-deploys.json"
+          jq -e 'type == "object"' "$RUNNER_TEMP/kibar-netlify-config/site.json" >/dev/null
+          jq -e 'type == "array"' "$RUNNER_TEMP/kibar-netlify-config/environment-variables.json" >/dev/null
+          jq -e 'type == "array"' "$RUNNER_TEMP/kibar-netlify-config/recent-deploys.json" >/dev/null
+          printf '%s' "$BACKUP_PASSPHRASE" > "$RUNNER_TEMP/kibar-gpg-passphrase"
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/kibar-netlify-config.tar.gz" kibar-netlify-config
+          gpg --batch --yes --pinentry-mode loopback --passphrase-file "$RUNNER_TEMP/kibar-gpg-passphrase" \
+            --symmetric --cipher-algo AES256 \
+            --output "$RUNNER_TEMP/kibar-netlify-config.tar.gz.gpg" \
+            "$RUNNER_TEMP/kibar-netlify-config.tar.gz"
+          cd "$RUNNER_TEMP"
+          sha256sum kibar-netlify-config.tar.gz.gpg > kibar-netlify-config.tar.gz.gpg.sha256
+          echo "Netlify site, environment configuration, and recent deploy metadata retrieved, encrypted, and checksummed. Response values were not printed."
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+      - name: Upload encrypted Netlify configuration
+        uses: actions/upload-artifact@v6
+        with:
+          name: kibar-lite-netlify-site-config
+          path: |
+            ${{ runner.temp }}/kibar-netlify-config.tar.gz.gpg
+            ${{ runner.temp }}/kibar-netlify-config.tar.gz.gpg.sha256
+          retention-days: 7
+          if-no-files-found: error
