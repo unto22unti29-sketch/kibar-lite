@@ -11,6 +11,8 @@ permissions:
 
 jobs:
   notify:
+    # Forked PRs do not receive repository secrets; skip them cleanly.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
