@@ -24,54 +24,32 @@ jobs:
           set -euo pipefail
           test -n "$KIBAR_DATABASE_URL" || { echo "Missing repository secret KIBAR_DATABASE_URL."; exit 1; }
           mkdir -p storage-backup
-          docker run --rm -e KIBAR_DATABASE_URL postgres:17 sh -ceu '
-            psql "$KIBAR_DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "
-              SELECT jsonb_pretty(jsonb_build_object(
-                ''format'', ''kibar-storage-inventory-v1'',
-                ''exported_at'', now(),
-                ''bucket_count'', (SELECT count(*) FROM storage.buckets),
-                ''object_count'', (SELECT count(*) FROM storage.objects),
-                ''buckets'', COALESCE((
-                  SELECT jsonb_agg(jsonb_build_object(
-                    ''id'', b.id, ''name'', b.name, ''public'', b.public,
-                    ''file_size_limit'', b.file_size_limit,
-                    ''allowed_mime_types'', b.allowed_mime_types,
-                    ''created_at'', b.created_at, ''updated_at'', b.updated_at,
-                    ''type'', b.type, ''versioning_status'', b.versioning_status
-                  ) ORDER BY b.name) FROM storage.buckets b
-                ), ''[]''::jsonb),
-                ''objects'', COALESCE((
-                  SELECT jsonb_agg(jsonb_build_object(
-                    ''bucket_id'', o.bucket_id, ''name'', o.name, ''id'', o.id,
-                    ''created_at'', o.created_at, ''updated_at'', o.updated_at,
-                    ''metadata'', o.metadata, ''version'', o.version,
-                    ''owner_id'', o.owner_id
-                  ) ORDER BY o.bucket_id, o.name) FROM storage.objects o
-                ), ''[]''::jsonb)
-              ));
-            " > /tmp/storage-inventory.json
-          '
-          docker cp "$(docker create --name kibar-storage-copy postgres:17):/tmp/storage-inventory.json" /dev/null 2>/dev/null || true
-          # Run the same read-only query directly into a mounted output directory.
-          docker run --rm -e KIBAR_DATABASE_URL -v "$PWD/storage-backup:/backup" postgres:17 sh -ceu '
-            psql "$KIBAR_DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc "
-              SELECT jsonb_pretty(jsonb_build_object(
-                ''format'', ''kibar-storage-inventory-v1'',
-                ''exported_at'', now(),
-                ''bucket_count'', (SELECT count(*) FROM storage.buckets),
-                ''object_count'', (SELECT count(*) FROM storage.objects),
-                ''buckets'', COALESCE((SELECT jsonb_agg(jsonb_build_object(
-                  ''id'',id,''name'',name,''public'',public,''file_size_limit'',file_size_limit,
-                  ''allowed_mime_types'',allowed_mime_types,''created_at'',created_at,
-                  ''updated_at'',updated_at,''type'',type,''versioning_status'',versioning_status
-                ) ORDER BY name) FROM storage.buckets), ''[]''::jsonb),
-                ''objects'', COALESCE((SELECT jsonb_agg(jsonb_build_object(
-                  ''bucket_id'',bucket_id,''name'',name,''id'',id,''created_at'',created_at,
-                  ''updated_at'',updated_at,''metadata'',metadata,''version'',version,''owner_id'',owner_id
-                ) ORDER BY bucket_id,name) FROM storage.objects), ''[]''::jsonb)
-              ));
-            " > /backup/storage-inventory.json
-          '
+          cat > storage-backup/export.sql <<'SQL'
+          SELECT jsonb_pretty(jsonb_build_object(
+            'format', 'kibar-storage-inventory-v1',
+            'exported_at', now(),
+            'bucket_count', (SELECT count(*) FROM storage.buckets),
+            'object_count', (SELECT count(*) FROM storage.objects),
+            'buckets', COALESCE((
+              SELECT jsonb_agg(jsonb_build_object(
+                'id', b.id, 'name', b.name, 'public', b.public,
+                'file_size_limit', b.file_size_limit,
+                'allowed_mime_types', b.allowed_mime_types,
+                'created_at', b.created_at, 'updated_at', b.updated_at,
+                'type', b.type, 'versioning_status', b.versioning_status
+              ) ORDER BY b.name) FROM storage.buckets b
+            ), '[]'::jsonb),
+            'objects', COALESCE((
+              SELECT jsonb_agg(jsonb_build_object(
+                'bucket_id', o.bucket_id, 'name', o.name, 'id', o.id,
+                'created_at', o.created_at, 'updated_at', o.updated_at,
+                'metadata', o.metadata, 'version', o.version,
+                'owner_id', o.owner_id
+              ) ORDER BY o.bucket_id, o.name) FROM storage.objects o
+            ), '[]'::jsonb)
+          ));
+          SQL
+          docker run --rm -e KIBAR_DATABASE_URL -v "$PWD/storage-backup:/backup:ro" postgres:17 sh -ceu 'psql "$KIBAR_DATABASE_URL" -X -v ON_ERROR_STOP=1 -At -f /backup/export.sql > /tmp/storage-inventory.json && cat /tmp/storage-inventory.json' > storage-backup/storage-inventory.json
           test -s storage-backup/storage-inventory.json
           node -e "const x=require('./storage-backup/storage-inventory.json');if(x.format!=='kibar-storage-inventory-v1')process.exit(1);console.log('Storage metadata inventory created. Buckets: '+x.bucket_count+'; objects: '+x.object_count+'.');"
 
@@ -89,12 +67,11 @@ jobs:
           rm -f "$RUNNER_TEMP/gpg-passphrase" kibar-storage-inventory.tar.gz
           sha256sum kibar-storage-inventory.tar.gz.gpg > kibar-storage-inventory.tar.gz.gpg.sha256
           sha256sum --check kibar-storage-inventory.tar.gz.gpg.sha256
-          printf '%s' "${{ secrets.KIBAR_BACKUP_PASSPHRASE }}" > "$RUNNER_TEMP/gpg-passphrase"
-          chmod 600 "$RUNNER_TEMP/gpg-passphrase"
           gpg --batch --quiet --yes --decrypt --passphrase-file "$RUNNER_TEMP/gpg-passphrase" --output "$RUNNER_TEMP/verify.tar.gz" kibar-storage-inventory.tar.gz.gpg
-          tar -xzf "$RUNNER_TEMP/verify.tar.gz" -C "$RUNNER_TEMP"
-          node -e "const x=require(process.argv[1]);if(x.format!=='kibar-storage-inventory-v1')process.exit(1);console.log('Encrypted Storage inventory integrity verified. Buckets: '+x.bucket_count+'; objects: '+x.object_count+'.')" "$RUNNER_TEMP/storage-inventory.json"
-          rm -f "$RUNNER_TEMP/gpg-passphrase" "$RUNNER_TEMP/verify.tar.gz" "$RUNNER_TEMP/storage-inventory.json"
+          mkdir -p "$RUNNER_TEMP/verify-storage"
+          tar -xzf "$RUNNER_TEMP/verify.tar.gz" -C "$RUNNER_TEMP/verify-storage"
+          node -e "const x=require(process.argv[1]);if(x.format!=='kibar-storage-inventory-v1')process.exit(1);console.log('Encrypted Storage inventory integrity verified. Buckets: '+x.bucket_count+'; objects: '+x.object_count+'.')" "$RUNNER_TEMP/verify-storage/storage-inventory.json"
+          rm -rf "$RUNNER_TEMP/gpg-passphrase" "$RUNNER_TEMP/verify.tar.gz" "$RUNNER_TEMP/verify-storage"
 
       - name: Upload encrypted Storage inventory
         uses: actions/upload-artifact@v4
@@ -108,4 +85,4 @@ jobs:
 
       - name: Remove temporary files
         if: always()
-        run: rm -rf "$RUNNER_TEMP/gpg-passphrase" "$RUNNER_TEMP/verify.tar.gz" "$RUNNER_TEMP/storage-inventory.json" storage-backup
+        run: rm -rf "$RUNNER_TEMP/gpg-passphrase" "$RUNNER_TEMP/verify.tar.gz" "$RUNNER_TEMP/verify-storage" storage-backup
