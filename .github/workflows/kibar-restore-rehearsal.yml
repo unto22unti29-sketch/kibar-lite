@@ -42,7 +42,7 @@ jobs:
           echo "Validated backup source run ID."
 
       - name: Download encrypted backup artifact
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v6
         with:
           name: kibar-lite-postgres-dump
           path: encrypted-backup
