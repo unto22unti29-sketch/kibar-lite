@@ -34,7 +34,7 @@ test('login role selector switches between email and WhatsApp fields without sub
   await page.locator('[data-role="PETUGAS"]').click();
   await expect(page.locator('#loginEmail')).toBeHidden();
   await expect(page.locator('#loginPhone')).toBeVisible();
-  await expect(page.locator('#phone')).toHaveAttribute('type', 'tel');
+  await expect(page.locator('#phone')).toHaveAttribute('placeholder', '08xxxxxxxxxx');
 
   await page.locator('[data-role="ADMIN"]').click();
   await expect(page.locator('#loginPhone')).toBeVisible();
