@@ -441,7 +441,7 @@ body.staff-portal-body>div:first-child{display:none!important}
  <div id="repairQueueList" class="kb-empty">Memuat antrian revisi…</div>
 </section>
 <section id="page-animals" class="panel hide">
- <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>🐄 DATA TERNAK</h2><p class="muted">Khusus SUPERADMIN. Menghapus indukan akan menghapus permanen seluruh riwayat IB, PKB, dan kelahiran yang terhubung.</p></div><button class="approve" id="refreshAnimals">↻ Muat ulang</button></div>
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>📋 DATA IB & RIWAYAT</h2><p class="muted">Khusus SUPERADMIN. Daftar ini menampilkan catatan IB. Menghapus satu catatan IB akan menghapus catatan PKB dan kelahiran yang terhubung melalui relasi database; catatan IB lain milik identitas ternak yang sama tidak ikut dipilih otomatis.</p></div><button class="approve" id="refreshAnimals">↻ Muat ulang</button></div>
  <div class="notice error"><b>PERHATIAN:</b> Penghapusan tidak dapat dipulihkan. Pastikan data yang dipilih benar.</div>
  <label class="field"><span>Cari nama ternak / peternak</span><input id="animalAdminSearch" placeholder="Ketik nama ternak atau peternak…"></label>
  <div class="formgrid">
@@ -452,9 +452,9 @@ body.staff-portal-body>div:first-child{display:none!important}
  <div id="animalSelectionInfo" class="notice">0 ternak dipilih.</div>
  <div id="animalAdminList" class="kb-empty">Memuat data ternak…</div>
  <div class="panel" style="margin-top:14px;background:#fff8f8;border-color:#f1caca">
-  <b style="color:#a32323">HAPUS PERMANEN TERNAK TERPILIH</b>
-  <p class="muted">Centang satu atau beberapa ternak, lalu konfirmasi jumlahnya sebelum penghapusan.</p>
-  <button id="deleteSelectedAnimals" class="approve" style="background:#b42323;width:100%">HAPUS 0 TERNAK PERMANEN</button>
+  <b style="color:#a32323">HAPUS PERMANEN CATATAN IB TERPILIH</b>
+  <p class="muted">Centang satu atau beberapa catatan IB, lalu konfirmasi jumlah catatan dan riwayat terkait sebelum penghapusan.</p>
+  <button id="deleteSelectedAnimals" class="approve" style="background:#b42323;width:100%">HAPUS 0 CATATAN IB PERMANEN</button>
  </div>
 </section>
 <section id="page-ib" class="panel hide ib-screen">
@@ -881,7 +881,7 @@ function renderAnimalAdminList(){
  const q=$('animalAdminSearch').value.trim().toLocaleLowerCase('id'),d=$('animalAdminDistrict').value,v=$('animalAdminVillage').value;
  const rows=animalAdminRows.filter(x=>(!d||x.district===d)&&(!v||x.village===v)&&(!q||String(x.animal_name||'').toLocaleLowerCase('id').includes(q)||String(x.farmer_name||'').toLocaleLowerCase('id').includes(q)));
  $('animalSelectionInfo').textContent=animalSelectedIds.size+' ternak dipilih · '+rows.length+' hasil filter.';
- $('deleteSelectedAnimals').textContent='HAPUS '+animalSelectedIds.size+' TERNAK PERMANEN';
+ $('deleteSelectedAnimals').textContent='HAPUS '+animalSelectedIds.size+' CATATAN IB PERMANEN';
  if(!rows.length){$('animalAdminList').innerHTML='<div class="kb-empty">Tidak ada data ternak yang cocok.</div>';return}
  $('animalAdminList').innerHTML=rows.map(x=>'<article class="tile" style="margin:9px 0"><label style="display:flex;align-items:flex-start;gap:10px"><input type="checkbox" data-animal-select="'+x.id+'" '+(animalSelectedIds.has(x.id)?'checked':'')+' style="width:22px;height:22px;flex:none"><span><b>'+esc(x.animal_name)+'</b><small style="display:block">'+esc(x.farmer_name)+' · '+esc(x.village)+', '+esc(x.district)+'</small><small style="display:block">IB: '+esc(x.ib_date)+' · PKB: '+x.pkbCount+' · Kelahiran: '+x.birthCount+'</small></span></label></article>').join('');
  $('animalAdminList').querySelectorAll('[data-animal-select]').forEach(c=>c.onchange=()=>{if(c.checked)animalSelectedIds.add(c.dataset.animalSelect);else animalSelectedIds.delete(c.dataset.animalSelect);renderAnimalAdminList()});
@@ -897,9 +897,9 @@ $('deleteSelectedAnimals').onclick=async()=>{
  const ids=[...animalSelectedIds];if(!ids.length)return alert('Pilih minimal satu ternak.');
  const chosen=animalAdminRows.filter(x=>ids.includes(x.id));
  const totalPkb=chosen.reduce((n,x)=>n+x.pkbCount,0),totalBirth=chosen.reduce((n,x)=>n+x.birthCount,0);
- const ok=confirm('KONFIRMASI HAPUS PERMANEN\n\nTernak: '+chosen.length+'\nRiwayat PKB terkait: '+totalPkb+'\nData kelahiran terkait: '+totalBirth+'\n\nSemua data IB, PKB, dan kelahiran dari ternak terpilih akan dihapus permanen. Lanjutkan?');
+ const ok=confirm('KONFIRMASI HAPUS CATATAN IB\n\nCatatan IB terpilih: '+chosen.length+'\nRiwayat PKB terkait: '+totalPkb+'\nData kelahiran terkait: '+totalBirth+'\n\nHanya catatan IB yang dipilih beserta PKB dan kelahiran yang terhubung melalui relasi database yang akan dihapus. Catatan IB lain pada identitas ternak yang sama tidak ikut dihapus. Lanjutkan?');
  if(!ok)return;
- const typed=prompt('Ketik HAPUS untuk mengonfirmasi penghapusan permanen '+chosen.length+' ternak:');
+ const typed=prompt('Ketik HAPUS untuk mengonfirmasi penghapusan permanen '+chosen.length+' catatan IB:');
  if(typed!=='HAPUS')return alert('Penghapusan dibatalkan. Teks konfirmasi tidak cocok.');
  const btn=$('deleteSelectedAnimals');btn.disabled=true;btn.textContent='Menghapus data…';
  try{
@@ -907,7 +907,7 @@ $('deleteSelectedAnimals').onclick=async()=>{
   if(error)throw error;
   const removed=(data||[]).length;
   if(removed!==ids.length)throw new Error('Hanya '+removed+' dari '+ids.length+' ternak terhapus. Periksa kebijakan akses dan muat ulang data.');
-  animalSelectedIds.clear();alert('Berhasil menghapus '+removed+' ternak beserta seluruh riwayat IB, PKB, dan kelahiran yang terhubung.');
+  animalSelectedIds.clear();alert('Berhasil menghapus '+removed+' catatan IB beserta PKB dan kelahiran yang terhubung.');
   await loadAnimals();
  }catch(e){alert('Penghapusan gagal: '+(e?.message||e));}
  finally{btn.disabled=false;renderAnimalAdminList()}
