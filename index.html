@@ -929,7 +929,11 @@ async function loadRecords(){
  box.querySelectorAll('[data-record-action]').forEach(btn=>btn.onclick=async()=>{
   const group=animals.find(g=>g.key===btn.closest('[data-animal-card]')?.dataset.animalCard);if(!group)return;
   const item=group.latest,groupIds=new Set(group.ids),action=btn.dataset.recordAction;
-  if(action==='ib'){showIbEditPage(item);return;}
+  if(action==='ib'){
+   showPage('ib');$('ibDate').value=new Date().toLocaleDateString('en-CA');$('ibFarmer').value=item.farmer_name||'';$('ibAnimal').value=item.animal_name||'';$('ibDamType').value=item.dam_type||'';
+   $('ibDistrict').value=item.district||'';if(item.district){$('ibDistrict').dispatchEvent(new Event('change'));const village=$('ibVillage');await new Promise(resolve=>{let attempts=0;const check=()=>{if(!village.disabled&&[...village.options].some(o=>o.value===item.village)){resolve();return}if(++attempts>=30){resolve();return}setTimeout(check,80)};check()});village.value=item.village||'';}
+   $('ibAge').value=item.dam_age_years??'';$('ibBull').value='';$('ibBatch').value='';opMsg('ibMsg','Form IB ulang sudah diisi dari identitas ternak sebelumnya. Periksa data dan tanggal sebelum menyimpan sebagai catatan IB baru.',false);$('ibForm').scrollIntoView({behavior:'smooth',block:'start'});return;
+  }
   if(action==='detail'){showAnimalIbDetail(item,pkbBy.filter(y=>groupIds.has(y.insemination_id)),birthBy.filter(y=>groupIds.has(y.insemination_id)).sort((a,b)=>String(b.birth_date||'').localeCompare(String(a.birth_date||'')))[0]||null);return;}
   if(action==='pkb'){
    showPage('pkb');$('pkbSearchName').value=item.animal_name;$('pkbDistrict').value=item.district||'';
