@@ -73,3 +73,26 @@ jobs:
               raise SystemExit("Unexpected bulk mutation of IB operational records")
           print("Animal identity/genealogy contract verified")
           PY
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: kibar_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d kibar_qa"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply genealogy migration to disposable PostgreSQL and run assertions
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d kibar_qa -v ON_ERROR_STOP=1 -f supabase/tests/run_animal_identity_genealogy.sql
