@@ -152,10 +152,33 @@ begin
     v_calf_id := new.calf_animal_id;
   end if;
 
+  return new;
+end;
+$;
+
+-- Parentage must be inserted AFTER the birth row exists to satisfy its FK.
+create or replace function public.kibar_link_calf_parentage()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+declare
+  v_created_by uuid;
+begin
+  if new.mother_animal_id is null or new.calf_animal_id is null then
+    return new;
+  end if;
+
+  select coalesce(new.created_by, new.confirmed_by, m.created_by)
+    into v_created_by
+  from public.animals m
+  where m.id = new.mother_animal_id;
+
   insert into public.animal_parentage (
     mother_animal_id, calf_animal_id, birth_record_id, created_by
   ) values (
-    new.mother_animal_id, v_calf_id, new.id, coalesce(v_actor, v_mother.created_by)
+    new.mother_animal_id, new.calf_animal_id, new.id, v_created_by
   )
   on conflict (birth_record_id) do update
     set mother_animal_id = excluded.mother_animal_id,
@@ -163,13 +186,19 @@ begin
 
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists trg_kibar_create_calf_identity on public.birth_records;
 create trigger trg_kibar_create_calf_identity
 before insert or update of calf_name, insemination_id
 on public.birth_records
 for each row execute function public.kibar_create_calf_identity();
+
+drop trigger if exists trg_kibar_link_calf_parentage on public.birth_records;
+create trigger trg_kibar_link_calf_parentage
+after insert or update of calf_name, insemination_id, calf_animal_id
+on public.birth_records
+for each row execute function public.kibar_link_calf_parentage();
 
 -- Backfill only records whose parent identity is already explicit.
 -- Since animals is currently empty, this updates no historical records.
