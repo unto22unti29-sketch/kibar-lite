@@ -17,6 +17,16 @@ const { chromium } = require('playwright');
   await page.locator('#searchRecords').fill('Mawar');
   await page.locator('#filterRecords').click();
   await page.locator('[data-select-record]').first().waitFor({state:'visible',timeout:10000});
+  const groupedCards=page.locator('[data-animal-card]');
+  if(await groupedCards.count()!==1) throw new Error(role+': repeat IB records must render as one animal card');
+  if(!(await page.locator('.animal-history-btn.ib').textContent()).includes('2 catatan')) throw new Error(role+': IB history count should be two');
+  for(const selector of ['.animal-history-btn.ib','.animal-history-btn.pkb','.animal-history-btn.birth','.animal-action-ib','.animal-action-pkb','.animal-detail-btn']){
+   if(await page.locator(selector).count()!==1) throw new Error(role+': missing history/action control '+selector);
+  }
+  await page.locator('.animal-history-btn.ib').click();
+  await page.locator('#animalHistoryModal').waitFor({state:'visible'});
+  if(await page.locator('#animalHistoryModal .animal-history-item').count()!==2) throw new Error(role+': IB history modal should show both service records');
+  await page.locator('.animal-history-close').click();
   const selection=page.locator('[data-select-record]').first();
   await selection.check();
   if(!(await selection.isChecked()))throw new Error(role+': animal checkbox did not become checked');
