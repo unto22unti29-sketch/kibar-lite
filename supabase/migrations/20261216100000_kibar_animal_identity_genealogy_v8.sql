@@ -224,3 +224,174 @@ comment on column public.birth_records.mother_animal_id is
   'Permanent identity of the mother; derived from the selected insemination record.';
 comment on column public.birth_records.calf_animal_id is
   'Permanent identity created for the calf when mother identity and calf name are known.';
+
+
+-- Replace the initial IB RPC: an explicitly selected permanent ID is authoritative.
+-- Mutable farmer/location snapshots no longer cause a second animal identity.
+create or replace function public.kibar_create_animal_ib(
+  p_ib jsonb,
+  p_animal_id uuid default null
+)
+returns table(animal_id uuid, insemination_id uuid)
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $function$
+declare
+  v_uid uuid := auth.uid();
+  v_profile public.profiles%rowtype;
+  v_animal_id uuid;
+  v_ib_id uuid;
+  v_animal public.animals%rowtype;
+begin
+  if v_uid is null then
+    raise exception 'Autentikasi diperlukan.' using errcode = '42501';
+  end if;
+
+  select * into v_profile
+  from public.profiles
+  where id = v_uid
+    and approval_status = 'APPROVED'::public.kibar_approval_status
+    and role = any(array['SUPERADMIN'::public.kibar_role,'ADMIN'::public.kibar_role,'PETUGAS'::public.kibar_role]);
+
+  if not found then
+    raise exception 'Akun tidak memiliki izin mencatat IB.' using errcode = '42501';
+  end if;
+
+  if jsonb_typeof(p_ib) <> 'object'
+     or nullif(trim(p_ib->>'ib_date'), '') is null
+     or nullif(trim(p_ib->>'district'), '') is null
+     or nullif(trim(p_ib->>'village'), '') is null
+     or nullif(trim(p_ib->>'farmer_name'), '') is null
+     or nullif(trim(p_ib->>'animal_name'), '') is null
+     or nullif(trim(p_ib->>'dam_type'), '') is null then
+    raise exception 'Data IB wajib belum lengkap.' using errcode = '22023';
+  end if;
+
+  if p_animal_id is null then
+    insert into public.animals (
+      created_by, farmer_profile_id, farmer_name, animal_name, district, village, dam_type
+    ) values (
+      v_uid, null, trim(p_ib->>'farmer_name'), trim(p_ib->>'animal_name'),
+      trim(p_ib->>'district'), trim(p_ib->>'village'), nullif(trim(p_ib->>'dam_type'), '')
+    ) returning id into v_animal_id;
+  else
+    select * into v_animal
+    from public.animals a
+    where a.id = p_animal_id
+      and (
+        v_profile.role in ('ADMIN'::public.kibar_role,'SUPERADMIN'::public.kibar_role)
+        or a.created_by = v_uid
+      );
+
+    if not found then
+      raise exception 'Identitas ternak tidak ditemukan atau tidak dapat diakses.' using errcode = '42501';
+    end if;
+    v_animal_id := v_animal.id;
+  end if;
+
+  insert into public.inseminations (
+    animal_id, created_by, farmer_profile_id, ib_date, district, village,
+    farmer_name, animal_name, dam_type, dam_age_years, bull, batch
+  ) values (
+    v_animal_id, v_uid, v_animal.farmer_profile_id, (p_ib->>'ib_date')::date,
+    trim(p_ib->>'district'), trim(p_ib->>'village'),
+    trim(p_ib->>'farmer_name'), trim(p_ib->>'animal_name'),
+    nullif(trim(p_ib->>'dam_type'), ''),
+    nullif(p_ib->>'dam_age_years', '')::numeric,
+    nullif(trim(p_ib->>'bull'), ''),
+    nullif(trim(p_ib->>'batch'), '')
+  ) returning id into v_ib_id;
+
+  return query select v_animal_id, v_ib_id;
+end;
+$function$;
+
+revoke all on function public.kibar_create_animal_ib(jsonb, uuid) from public;
+grant execute on function public.kibar_create_animal_ib(jsonb, uuid) to authenticated;
+
+-- A calf becomes a permanent animal only after a birth is confirmed.
+create or replace function public.kibar_create_calf_identity()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $function$
+declare
+  v_mother public.animals%rowtype;
+  v_calf_id uuid;
+  v_actor uuid := coalesce(new.created_by, new.confirmed_by, auth.uid());
+begin
+  if new.confirmation_status <> 'TERKONFIRMASI'
+     or new.mother_animal_id is null
+     or nullif(trim(new.calf_name), '') is null then
+    return new;
+  end if;
+
+  select * into v_mother from public.animals where id = new.mother_animal_id;
+  if not found then
+    raise exception 'Identitas induk tidak ditemukan.' using errcode = '23503';
+  end if;
+
+  if new.calf_animal_id is null then
+    insert into public.animals (
+      created_by, farmer_profile_id, farmer_name, animal_name, district, village, dam_type
+    ) values (
+      coalesce(v_actor, v_mother.created_by), v_mother.farmer_profile_id,
+      v_mother.farmer_name, trim(new.calf_name), v_mother.district,
+      v_mother.village, v_mother.dam_type
+    ) returning id into v_calf_id;
+    new.calf_animal_id := v_calf_id;
+  else
+    v_calf_id := new.calf_animal_id;
+    update public.animals set animal_name = trim(new.calf_name), updated_at = now()
+    where id = v_calf_id;
+  end if;
+
+  return new;
+end;
+$function$;
+
+create or replace function public.kibar_link_calf_parentage()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $function$
+declare
+  v_created_by uuid;
+begin
+  if new.confirmation_status <> 'TERKONFIRMASI'
+     or new.mother_animal_id is null
+     or new.calf_animal_id is null then
+    return new;
+  end if;
+
+  select coalesce(new.created_by, new.confirmed_by, m.created_by)
+    into v_created_by
+  from public.animals m where m.id = new.mother_animal_id;
+
+  insert into public.animal_parentage (
+    mother_animal_id, calf_animal_id, birth_record_id, created_by
+  ) values (
+    new.mother_animal_id, new.calf_animal_id, new.id, v_created_by
+  )
+  on conflict (birth_record_id) do update
+    set mother_animal_id = excluded.mother_animal_id,
+        calf_animal_id = excluded.calf_animal_id;
+
+  return new;
+end;
+$function$;
+
+drop trigger if exists trg_kibar_create_calf_identity on public.birth_records;
+create trigger trg_kibar_create_calf_identity
+before insert or update of calf_name, insemination_id, confirmation_status
+on public.birth_records
+for each row execute function public.kibar_create_calf_identity();
+
+drop trigger if exists trg_kibar_link_calf_parentage on public.birth_records;
+create trigger trg_kibar_link_calf_parentage
+after insert or update of calf_name, insemination_id, calf_animal_id, confirmation_status
+on public.birth_records
+for each row execute function public.kibar_link_calf_parentage();
