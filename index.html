@@ -810,8 +810,8 @@ async function loadRecords(){
  $('recordsCount').textContent='Pencarian sedang diproses…';
  const applyScope=query=>{if(district)query=query.eq('district',district);if(village)query=query.eq('village',village);if(me.role==='PETERNAK')query=query.eq('farmer_profile_id',me.id);return query.order('ib_date',{ascending:false}).limit(1000)};
  const [byAnimal,byFarmer]=await Promise.all([
-  applyScope(sb.from('inseminations').select('*').ilike('animal_name','%'+q+'%')),
-  applyScope(sb.from('inseminations').select('*').ilike('farmer_name','%'+q+'%'))
+  applyScope(sb.from('inseminations').select('id,animal_id,farmer_profile_id,animal_name,farmer_name,district,village,dam_type,ib_date,created_at,bull,batch,created_by').ilike('animal_name','%'+q+'%')),
+  applyScope(sb.from('inseminations').select('id,animal_id,farmer_profile_id,animal_name,farmer_name,district,village,dam_type,ib_date,created_at,bull,batch,created_by').ilike('farmer_name','%'+q+'%'))
  ]);
  const ibError=byAnimal.error||byFarmer.error;
  if(ibError){$('recordsCount').textContent='Pencarian gagal';box.textContent='Gagal memuat data: '+ibError.message;return}
@@ -825,8 +825,8 @@ async function loadRecords(){
  const animals=[...groups.values()].map(g=>{g.transactions.sort((a,b)=>String(b.ib_date||'').localeCompare(String(a.ib_date||''))||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id)));return {...g,latest:g.transactions[0],ids:g.transactions.map(x=>x.id)}}).sort((a,b)=>String(b.latest.ib_date||'').localeCompare(String(a.latest.ib_date||'')));
  const ids=transactions.map(x=>x.id);
  const [pkb,birth]=await Promise.all([
-  sb.from('pkb_records').select('*').in('insemination_id',ids).order('exam_date',{ascending:false}).limit(3000),
-  sb.from('birth_records').select('*').in('insemination_id',ids).order('birth_date',{ascending:false}).limit(1000)
+  sb.from('pkb_records').select('id,insemination_id,exam_date,status,pregnancy_age_months,is_automatic,is_superseded').in('insemination_id',ids).order('exam_date',{ascending:false}).limit(3000),
+  sb.from('birth_records').select('id,insemination_id,birth_date,calf_name,calf_sex,confirmation_status').in('insemination_id',ids).order('birth_date',{ascending:false}).limit(1000)
  ]);
  const err=pkb.error||birth.error;if(err){$('recordsCount').textContent='Data ternak ditemukan, riwayat belum dapat dimuat';box.textContent='Gagal memuat riwayat reproduksi: '+err.message;return}
  const pkbBy=pkb.data||[],birthBy=birth.data||[];
