@@ -154,7 +154,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 -- Parentage must be inserted AFTER the birth row exists to satisfy its FK.
 create or replace function public.kibar_link_calf_parentage()
@@ -162,7 +162,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $$
 declare
   v_created_by uuid;
 begin
@@ -186,7 +186,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists trg_kibar_create_calf_identity on public.birth_records;
 create trigger trg_kibar_create_calf_identity
