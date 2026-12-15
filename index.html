@@ -865,6 +865,33 @@ function showAnimalHistoryModal(title, animalName, rows, kind){
  modal.innerHTML='<section class="animal-history-modal" role="dialog" aria-modal="true" aria-labelledby="animalHistoryTitle"><header><div><h2 id="animalHistoryTitle">'+title+'</h2><p>'+esc(animalName)+'</p></div><button type="button" class="animal-history-close" aria-label="Tutup">×</button></header><div class="animal-history-summary">Total catatan: <b>'+rows.length+'</b> · Terbaru ditampilkan lebih dahulu</div>'+content+'</section>';
  document.body.appendChild(modal);const close=()=>modal.remove();modal.querySelector('.animal-history-close').onclick=close;modal.addEventListener('click',e=>{if(e.target===modal)close()});
 }
+async function showAnimalChildren(animalId,animalName){
+ const old=document.getElementById('animalChildrenModal');if(old)old.remove();
+ const modal=document.createElement('div');modal.id='animalChildrenModal';
+ modal.style.cssText='position:fixed;inset:0;z-index:10001;background:#071b3dcc;display:flex;align-items:center;justify-content:center;padding:14px';
+ modal.innerHTML='<section class="animal-history-modal" role="dialog" aria-modal="true" style="max-height:82vh;overflow:auto"><header><div><h2>Data Anak & Silsilah</h2><p>Induk: '+esc(animalName)+'</p></div><button type="button" class="animal-history-close" aria-label="Tutup">×</button></header><div id="animalChildrenBody" class="animal-history-summary">Memuat silsilah…</div></section>';
+ document.body.appendChild(modal);const close=()=>modal.remove();modal.querySelector('.animal-history-close').onclick=close;modal.addEventListener('click',e=>{if(e.target===modal)close()});
+ const body=modal.querySelector('#animalChildrenBody');let frontier=[animalId],seen=new Set([animalId]),level=0,html='';
+ while(frontier.length&&level<8){
+  const {data:edges,error}=await sb.from('animal_parentage').select('mother_animal_id,calf_animal_id,birth_record_id').in('mother_animal_id',frontier);
+  if(!modal.isConnected)return;
+  if(error){body.textContent='Data silsilah belum dapat dimuat: '+error.message;return}
+  if(!edges?.length)break;
+  const ids=[...new Set(edges.map(e=>e.calf_animal_id).filter(id=>!seen.has(id)))];
+  if(!ids.length)break;
+  const [{data:calves,error:calfError},{data:births}]=await Promise.all([
+   sb.from('animals').select('id,animal_name,dam_type').in('id',ids),
+   sb.from('birth_records').select('id,birth_date,calf_sex').in('id',edges.map(e=>e.birth_record_id))
+  ]);
+  if(!modal.isConnected)return;
+  if(calfError){body.textContent='Identitas anak gagal dimuat: '+calfError.message;return}
+  const birthById=new Map((births||[]).map(b=>[b.id,b]));
+  const calfById=new Map((calves||[]).map(a=>[a.id,a]));
+  html+='<div style="margin:12px 0;padding:12px;border:1px solid #d8e6f3;border-radius:12px"><b>Generasi '+(level+1)+'</b>'+edges.filter(e=>ids.includes(e.calf_animal_id)).map(e=>{const a=calfById.get(e.calf_animal_id)||{},b=birthById.get(e.birth_record_id)||{};return '<p style="margin:8px 0 0">↳ <b>'+esc(a.animal_name||'Nama tidak tersedia')+'</b> · '+esc(a.dam_type||'Jenis belum dicatat')+'<br><small>Tanggal lahir: '+esc(b.birth_date||'-')+' · Jenis kelamin: '+esc(b.calf_sex||'-')+'</small></p>'}).join('')+'</div>';
+  ids.forEach(id=>seen.add(id));frontier=ids;level++;
+ }
+ body.innerHTML=html||'Belum ada data anak terkonfirmasi untuk ternak ini.';
+}
 async function loadRecords(){
  const box=$('recordsList'),q=$('searchRecords').value.trim(),district=$('filterDistrict').value,village=$('filterVillage').value;
  if(!q){$('recordsCount').textContent='Nama wajib diisi untuk memulai pencarian.';box.innerHTML='<div class="records-empty"><span>⌕</span><b>Masukkan nama terlebih dahulu</b><small>Gunakan nama peternak atau nama ternak. Filter kecamatan dan desa bersifat opsional.</small></div>';return}
@@ -898,10 +925,12 @@ async function loadRecords(){
   const canMove=['ADMIN','SUPERADMIN'].includes(me.role)||x.created_by===me.id;
   const historyButton=(kind,label,count)=>'<button type="button" class="animal-history-btn '+kind+'" data-animal-history="'+kind+'" data-animal-key="'+esc(group.key)+'"><span>'+label+'</span><small>'+count+' catatan</small></button>';
   const detailButton='<button type="button" class="animal-detail-btn" data-record-action="detail" data-animal-key="'+esc(group.key)+'">Lihat Detail <span aria-hidden="true">→</span></button>';
-  return '<article class="records-animal-card animal-group-card" data-animal-card="'+esc(group.key)+'"><span class="records-animal-icon" aria-hidden="true">🐄</span><div class="records-animal-main"><span class="records-animal-kicker">Peternak: '+esc(x.farmer_name)+'</span><b>'+esc(x.animal_name)+' · '+esc(x.dam_type||'Indukan')+'</b><div class="records-animal-meta"><small>Kecamatan '+esc(x.district)+' · Desa '+esc(x.village)+'</small><small>IB terakhir: '+dateLabel(x.ib_date)+' · '+group.transactions.length+' riwayat IB</small><small>PKB: '+(latestP?esc(latestP.status):'Belum pernah PKB')+' · Kelahiran: '+(latestBirth?dateLabel(latestBirth.birth_date):'Belum ada catatan')+'</small></div><div class="animal-history-grid">'+historyButton('ib','Riwayat IB',group.transactions.length)+historyButton('pkb','Riwayat PKB',p.length)+historyButton('birth','Riwayat Kelahiran',birthRows.length)+'</div><div class="animal-action-grid"><button type="button" class="animal-action-ib" data-record-action="ib" data-record-id="'+esc(x.id)+'">IB Ulang</button><button type="button" class="animal-action-pkb" data-record-action="pkb" data-record-id="'+esc(x.id)+'">PKB Ulang</button>'+detailButton+'</div>'+(canMove?'<div class="animal-admin-actions"><button class="approve" data-spam-type="insemination" data-spam-id="'+esc(x.id)+'">Pindahkan IB terakhir ke Spam</button></div>':'')+'</div><input type="checkbox" class="records-select" data-select-record="'+esc(group.key)+'" aria-label="Pilih '+esc(x.animal_name)+'" title="Centang untuk memilih ternak"></article>';
+  const childButton=x.animal_id?'<button type="button" class="animal-detail-btn" data-animal-children="'+esc(x.animal_id)+'" data-animal-name="'+esc(x.animal_name)+'">Data Anak</button>':'';
+  return '<article class="records-animal-card animal-group-card" data-animal-card="'+esc(group.key)+'"><span class="records-animal-icon" aria-hidden="true">🐄</span><div class="records-animal-main"><span class="records-animal-kicker">Peternak: '+esc(x.farmer_name)+'</span><b>'+esc(x.animal_name)+' · '+esc(x.dam_type||'Indukan')+'</b><div class="records-animal-meta"><small>Kecamatan '+esc(x.district)+' · Desa '+esc(x.village)+'</small><small>IB terakhir: '+dateLabel(x.ib_date)+' · '+group.transactions.length+' riwayat IB</small><small>PKB: '+(latestP?esc(latestP.status):'Belum pernah PKB')+' · Kelahiran: '+(latestBirth?dateLabel(latestBirth.birth_date):'Belum ada catatan')+'</small></div><div class="animal-history-grid">'+historyButton('ib','Riwayat IB',group.transactions.length)+historyButton('pkb','Riwayat PKB',p.length)+historyButton('birth','Riwayat Kelahiran',birthRows.length)+'</div>'+childButton+'<div class="animal-action-grid"><button type="button" class="animal-action-ib" data-record-action="ib" data-record-id="'+esc(x.id)+'">IB Ulang</button><button type="button" class="animal-action-pkb" data-record-action="pkb" data-record-id="'+esc(x.id)+'">PKB Ulang</button>'+detailButton+'</div>'+(canMove?'<div class="animal-admin-actions"><button class="approve" data-spam-type="insemination" data-spam-id="'+esc(x.id)+'">Pindahkan IB terakhir ke Spam</button></div>':'')+'</div><input type="checkbox" class="records-select" data-select-record="'+esc(group.key)+'" aria-label="Pilih '+esc(x.animal_name)+'" title="Centang untuk memilih ternak"></article>';
  }).join('');
  box.querySelectorAll('[data-select-record]').forEach(input=>input.onchange=()=>{const card=input.closest('[data-animal-card]');if(input.checked){box.querySelectorAll('[data-select-record]').forEach(other=>{if(other!==input){other.checked=false;other.closest('[data-animal-card]').classList.remove('is-selected')}});card.classList.add('is-selected')}else card.classList.remove('is-selected')});
  box.querySelectorAll('[data-animal-history]').forEach(btn=>btn.onclick=()=>{const group=animals.find(g=>g.key===btn.dataset.animalKey);if(!group)return;const set=new Set(group.ids),kind=btn.dataset.animalHistory,rows=kind==='ib'?[...group.transactions].reverse():kind==='pkb'?pkbBy.filter(y=>set.has(y.insemination_id)).sort((a,b)=>String(b.exam_date||'').localeCompare(String(a.exam_date||''))):birthBy.filter(y=>set.has(y.insemination_id)).sort((a,b)=>String(b.birth_date||'').localeCompare(String(a.birth_date||'')));showAnimalHistoryModal(kind==='ib'?'Riwayat IB':kind==='pkb'?'Riwayat PKB':'Riwayat Kelahiran',group.latest.animal_name,rows,kind)});
+ box.querySelectorAll('[data-animal-children]').forEach(btn=>btn.onclick=()=>showAnimalChildren(btn.dataset.animalChildren,btn.dataset.animalName));
  box.querySelectorAll('[data-record-action]').forEach(btn=>btn.onclick=async()=>{
   const group=animals.find(g=>g.key===btn.closest('[data-animal-card]')?.dataset.animalCard);if(!group)return;
   const item=group.latest,groupIds=new Set(group.ids),action=btn.dataset.recordAction;
