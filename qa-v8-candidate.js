@@ -8,6 +8,9 @@ const fs = require('fs');
   }
   if (!html.includes('https://ulrkpktdtchsrcdoevum.supabase.co')) throw new Error('Production Supabase endpoint is not configured.');
   if (!html.includes('sb_publishable_')) throw new Error('Supabase publishable key is missing.');
+  for (const required of ['const PREVIEW_READ_ONLY=true;', 'const previewFetch=async(input,init={})=>{', "path.startsWith('/rest/v1/')", "path.startsWith('/functions/v1/')", "path.startsWith('/rpc/')", "MODE UJI COBA 8.0 · READ-ONLY"]) {
+    if (!html.includes(required)) throw new Error('Read-only Preview guard is missing: ' + required);
+  }
   for (const required of [
     "select('id,animal_id,farmer_profile_id,animal_name,farmer_name,district,village,dam_type,ib_date,created_at,bull,batch,created_by')",
     "select('id,insemination_id,exam_date,status,pregnancy_age_months,is_automatic,is_superseded')",
