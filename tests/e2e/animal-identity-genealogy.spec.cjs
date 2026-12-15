@@ -23,3 +23,23 @@ test('KIBAR Lite login page renders and remains usable on desktop and mobile vie
   expect(mobileScreenshot.length).toBeGreaterThan(1000);
   expect(pageErrors, 'uncaught browser JavaScript errors').toEqual([]);
 });
+
+test('login role selector switches between email and WhatsApp fields without submitting credentials', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+
+  await expect(page.getByRole('status')).toContainText('READ-ONLY');
+  await expect(page.locator('#loginEmail')).toBeVisible();
+  await expect(page.locator('#loginPhone')).toBeHidden();
+
+  await page.locator('[data-role="PETUGAS"]').click();
+  await expect(page.locator('#loginEmail')).toBeHidden();
+  await expect(page.locator('#loginPhone')).toBeVisible();
+  await expect(page.locator('#phone')).toHaveAttribute('type', 'tel');
+
+  await page.locator('[data-role="ADMIN"]').click();
+  await expect(page.locator('#loginPhone')).toBeVisible();
+
+  await page.locator('[data-role="SUPERADMIN"]').click();
+  await expect(page.locator('#loginEmail')).toBeVisible();
+  await expect(page.locator('#loginPhone')).toBeHidden();
+});
