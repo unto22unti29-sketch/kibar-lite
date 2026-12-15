@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>KIBAR Lite — Login Petugas</title>
-<meta http-equiv="refresh" content="0;url=/?portal=petugas">
 </head>
 <body style="font:16px system-ui;padding:24px;color:#17365d">
 <h2>Portal Login Petugas KIBAR Lite</h2>
 <p>Membuka halaman login khusus Petugas…</p>
-<p><a href="/?portal=petugas">Buka Login Petugas</a></p>
-<script>location.replace('/?portal=petugas')</script>
+<p><a id="staffLoginLink" href="/?portal=petugas">Buka Login Petugas</a></p>
+<script>
+const destination='/?portal=petugas'+location.search;
+document.getElementById('staffLoginLink').href=destination;
+location.replace(destination);
+</script>
 </body>
 </html>
