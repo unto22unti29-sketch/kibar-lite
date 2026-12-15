@@ -491,6 +491,7 @@ body.staff-portal-body>div:first-child{display:none!important}
    <div class="pkb-filter"><span class="pkb-icon">◷</span><b>Usia Kebuntingan</b><output id="pkbAge" class="pkb-age">Pilih data IB dan tanggal PKB</output></div>
    <button class="ib-submit" type="submit"><span>✓</span> Simpan PKB</button>
   </form>
+  <section id="pkbHistoryPanel" class="panel" style="margin-top:16px"><h3 style="margin:0 0 8px;color:#0b3978">Riwayat PKB</h3><p class="muted">Riwayat pemeriksaan operasional dan QA Preview 8.0.</p><div id="pkbHistoryPanelList" class="kb-empty">Memuat…</div></section>
   <div id="pkbMsg" class="notice hide"></div>
   <div class="ib-bottom-art" aria-hidden="true">🌿　🐄　🐄</div>
  </div>
@@ -729,6 +730,17 @@ async function showPkbHistory(inseminationId,animalName){
  if(!records.length){body.innerHTML='<p style="padding:14px;background:#f1f7fc;border-radius:12px;color:#53677f">Belum ada riwayat PKB untuk ternak ini.</p>';return}
  const dateLabel=v=>v?esc(String(v).split('-').reverse().join('/')):'-';
  body.innerHTML='<p style="margin:0 0 12px;color:#62758c;font-size:13px">Total pemeriksaan: <b>'+records.length+'</b> · Diurutkan dari tanggal terbaru</p>'+records.sort((a,b)=>String(b.exam_date||'').localeCompare(String(a.exam_date||''))).map((r,index)=>'<article style="border:1px solid #d8e6f3;border-radius:15px;padding:14px;margin:10px 0;background:'+(index===0?'#eef7ff':'#fff')+'"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b style="color:#082a67">Pemeriksaan '+(index+1)+(r.is_qa?' · QA':'')+'</b><strong style="color:#0759b8">'+dateLabel(r.exam_date)+'</strong></div><p style="margin:9px 0 4px">Hasil: <b style="color:'+(r.status==='POSITIF'?'#16834a':'#a35a13')+'">'+(r.status==='POSITIF'?'POSITIF':'NEGATIF')+'</b></p>'+(r.status==='POSITIF'?'<p style="margin:4px 0">Usia kebuntingan: <b>'+esc(String(r.pregnancy_age_months??0))+' bulan</b></p>':'')+'<p style="margin:4px 0;color:#718096;font-size:12px">'+(r.is_automatic?'Perhitungan usia otomatis':'Input manual')+'</p></article>').join('');
+}
+async function loadPkbHistoryPanel(){
+ const host=document.getElementById('pkbHistoryPanelList');if(!host)return;host.innerHTML='<p class="muted">Memuat riwayat PKB…</p>';
+ const [op,qa]=await Promise.all([sb.from('pkb_records').select('id,insemination_id,exam_date,status,pregnancy_age_months,created_at').order('created_at',{ascending:false}).limit(100),sb.rpc('kibar_qa_list_pkb',{p_limit:100})]);
+ if(op.error||qa.error){host.innerHTML='<div class="notice error">Riwayat PKB gagal dimuat: '+esc((op.error||qa.error).message)+'</div>';return}
+ const ids=[...new Set((op.data||[]).map(x=>x.insemination_id).filter(Boolean))];let parents=[];
+ if(ids.length){const p=await sb.from('inseminations').select('id,animal_name,farmer_name').in('id',ids);if(p.error){host.innerHTML='<div class="notice error">Identitas ternak PKB gagal dimuat: '+esc(p.error.message)+'</div>';return}parents=p.data||[]}
+ const byId=new Map(parents.map(x=>[x.id,x]));
+ const rows=[...(op.data||[]).map(x=>({...x,animal_name:byId.get(x.insemination_id)?.animal_name,farmer_name:byId.get(x.insemination_id)?.farmer_name,is_qa:false})),...(qa.data||[]).map(x=>({...x,...(x.payload||{}),animal_name:x.payload?.animal_name||'Ternak',is_qa:true}))].sort((a,b)=>new Date(b.created_at||b.exam_date||0)-new Date(a.created_at||a.exam_date||0));
+ if(!rows.length){host.innerHTML='<div class="kb-empty">Belum ada riwayat PKB.</div>';return}
+ host.innerHTML=rows.map(x=>'<article class="tile" style="margin:8px 0;padding:13px"><b>'+esc(x.animal_name||'Ternak')+(x.is_qa?' · QA':'')+'</b><div style="color:#52677e;font-size:13px;margin-top:4px">'+esc(x.farmer_name||'')+' · '+esc(x.status||'-')+' · '+esc(String(x.exam_date||'').split('-').reverse().join('/'))+'</div><small style="color:#718096">Usia kebuntingan: '+esc(String(x.pregnancy_age_months??0))+' bulan</small></article>').join('');
 }
 async function renderPkbResults(rows){
  const box=$('pkbSearchResults');if(!rows.length){box.innerHTML='<div class="pkb-empty">Tidak ditemukan data IB yang cocok. Coba tambah filter kecamatan atau desa.</div>';return}
