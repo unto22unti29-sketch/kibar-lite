@@ -1,24 +1,21 @@
-name: Simulasi Codex 1.0 — Playwright QA
+name: KIBAR Lite 8.0 Candidate QA
 on:
+  push:
+    branches: [feature/kibar-lite-v8-candidate]
   pull_request:
-    branches: [release/kibar-v7.0-baseline, feature/simulasi-codex-1.0]
+    branches: [feature/simulasi-codex-1.0]
     paths:
       - 'index.html'
       - 'petugas/index.html'
-      - 'simulasi/**'
-      - 'qa-full-system-check.js'
-      - 'qa-mock.html'
-      - 'qa-mock-check.js'
-      - '.github/workflows/simulasi-codex-qa.yml'
-  push:
-    branches: [feature/simulasi-codex-1.0, feature/kibar-animal-single-card-history-ui]
+      - 'qa-v8-candidate.js'
+      - '.github/workflows/kibar-v8-candidate-qa.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  playwright:
+  browser-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,24 +27,12 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Start static server
         run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/kibar-simulasi-server.log 2>&1 &
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/kibar-v8-server.log 2>&1 &
           for i in {1..30}; do
-            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then
-              exit 0
-            fi
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
             sleep 1
           done
-          cat /tmp/kibar-simulasi-server.log
+          cat /tmp/kibar-v8-server.log
           exit 1
-      - name: Run mock UI QA
-        run: node qa-mock-check.js
-      - name: Run full-system four-role smoke test
-        run: node qa-full-system-check.js
-      - name: Upload QA screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: simulasi-codex-1.0-qa-screenshots
-          path: qa-screenshots/
-          if-no-files-found: warn
-          retention-days: 14
+      - name: Run candidate browser smoke tests
+        run: node qa-v8-candidate.js
