@@ -15,7 +15,7 @@ const fs = require('fs');
   ]) {
     if (!html.includes(required)) throw new Error('Expected narrow reproduction-history query is missing: ' + required);
   }
-  if (!html.includes('Catatan IB lain milik identitas ternak yang sama tidak ikut dipilih otomatis.')) {
+  if (!html.includes('catatan IB lain milik identitas ternak yang sama tidak ikut dipilih otomatis.')) {
     throw new Error('Permanent-delete scope warning is missing.');
   }
   if (!html.includes('Hanya catatan IB yang dipilih beserta PKB dan kelahiran yang terhubung melalui relasi database yang akan dihapus.')) {
