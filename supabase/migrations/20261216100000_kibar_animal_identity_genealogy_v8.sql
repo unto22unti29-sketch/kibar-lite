@@ -315,9 +315,11 @@ begin
      and old.calf_animal_id is not null
      and (
        new.insemination_id is distinct from old.insemination_id
+       or new.mother_animal_id is distinct from old.mother_animal_id
+       or new.calf_animal_id is distinct from old.calf_animal_id
        or new.confirmation_status <> 'TERKONFIRMASI'
      ) then
-    raise exception 'Kelahiran terkonfirmasi tidak dapat dipindah induk atau dibatalkan melalui edit biasa.' using errcode = '23514';
+    raise exception 'Kelahiran terkonfirmasi tidak dapat dipindah induk, mengganti identitas anak, atau dibatalkan melalui edit biasa.' using errcode = '23514';
   end if;
 
   if new.confirmation_status <> 'TERKONFIRMASI'
