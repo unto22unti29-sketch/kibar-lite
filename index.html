@@ -547,7 +547,10 @@ const previewFetch=async(input,init={})=>{
  const url=new URL(requestUrl,location.href),path=url.pathname;
  const method=String(init.method||(input&&input.method)||'GET').toUpperCase();
  const deny=()=>Promise.resolve(new Response(JSON.stringify({message:'KIBAR Lite 8.0 Preview bersifat read-only. Perubahan data dinonaktifkan.'}),{status:403,headers:{'Content-Type':'application/json'}}));
- if(path.startsWith('/rest/v1/rpc/kibar_qa_create_ib')||path.startsWith('/rest/v1/rpc/kibar_qa_list_ib')){
+ // Preview permits only the dedicated QA RPC endpoints. All ordinary table writes,
+ // Storage mutations, Edge Functions and operational RPC calls remain blocked.
+ const qaRpc=path.match(/^\/rest\/v1\/rpc\/(kibar_qa_(?:list|create)_(?:ib|pkb|birth))$/);
+ if(qaRpc){
   if(method==='POST')return nativeFetch(input,init);
   return deny();
  }
