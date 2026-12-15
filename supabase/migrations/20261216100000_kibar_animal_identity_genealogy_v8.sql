@@ -336,7 +336,9 @@ begin
   -- Never trust a client-supplied calf_animal_id on first confirmation.
   -- A new calf identity is minted by this trigger; an existing confirmed
   -- identity is immutable and handled by the guard above.
-  if tg_op = 'INSERT' or old.calf_animal_id is null then
+  if tg_op = 'INSERT' then
+    new.calf_animal_id := null;
+  elsif old.calf_animal_id is null then
     new.calf_animal_id := null;
   end if;
 
