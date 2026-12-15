@@ -42,6 +42,7 @@ const { chromium } = require('playwright');
    await page.waitForFunction(()=>{const n=document.querySelector('#ibEditNumber');return n&&n.value!=='Menghitung…'&&!!document.querySelector('#ibEditSave')&&!document.querySelector('#ibEditSave').disabled});
    await page.locator('#ibEditSave').click();
    await page.locator('#ibEditPage').waitFor({state:'detached',timeout:5000});
+   await page.locator('#kibarSuccessPopup').waitFor({state:'hidden',timeout:10000}).catch(()=>{});
    const after=await page.evaluate(()=>({count:window.__KIBAR_SIMULATION__.db.inseminations.length,first:window.__KIBAR_SIMULATION__.db.inseminations.find(x=>x.id==='ib-1'),audit:window.__KIBAR_SIMULATION__.db.kibar_audit_logs.slice(-1)[0]}));
    if(after.count!==before.count+1) throw new Error(role+': IB repeat did not append exactly one new transaction');
    if(JSON.stringify(after.first)!==JSON.stringify(before.first)) throw new Error(role+': original IB record was modified');
