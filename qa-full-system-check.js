@@ -13,14 +13,18 @@ const { chromium } = require('playwright');
   await page.locator('#password').fill('KIBARdemo1!');
   await page.locator('#loginBtn').click();
   await page.locator('#app').waitFor({state:'visible',timeout:10000});
-  await page.locator('[data-page="records"]').first().click();
+  await page.locator('[data-page="records"]:visible').first().click();
   await page.locator('#searchRecords').fill('Mawar');
   await page.locator('#filterRecords').click();
   await page.locator('[data-select-record]').first().waitFor({state:'visible',timeout:10000});
   await page.locator('[data-select-record]').first().click();
   if(await page.locator('[data-select-record]').first().getAttribute('aria-pressed')!=='true')throw new Error(role+': selection control did not toggle');
-  await page.locator('[data-page="pkb"]').first().click();
-  await page.locator('[data-page="birth"]').first().click();
+  if(role!=='PETERNAK'){
+   await page.locator('[data-page="pkb"]:visible').first().click();
+   await page.locator('[data-page="birth"]:visible').first().click();
+  } else {
+   if(await page.locator('#pkbNav').isVisible()||await page.locator('#birthNav').isVisible()) throw new Error('PETERNAK unexpectedly has operational input navigation');
+  }
   await page.close();
  }
  if(errors.length)throw new Error('JS errors: '+errors.join('; '));
