@@ -879,12 +879,13 @@ async function showAnimalChildren(animalId,animalName){
   if(!edges?.length)break;
   const ids=[...new Set(edges.map(e=>e.calf_animal_id).filter(id=>!seen.has(id)))];
   if(!ids.length)break;
-  const [{data:calves,error:calfError},{data:births}]=await Promise.all([
+  const [{data:calves,error:calfError},{data:births,error:birthError}]=await Promise.all([
    sb.from('animals').select('id,animal_name,dam_type').in('id',ids),
    sb.from('birth_records').select('id,birth_date,calf_sex').in('id',edges.map(e=>e.birth_record_id))
   ]);
   if(!modal.isConnected)return;
   if(calfError){body.textContent='Identitas anak gagal dimuat: '+calfError.message;return}
+  if(birthError){body.textContent='Rincian kelahiran belum dapat dimuat: '+birthError.message;return}
   const birthById=new Map((births||[]).map(b=>[b.id,b]));
   const calfById=new Map((calves||[]).map(a=>[a.id,a]));
   html+='<div style="margin:12px 0;padding:12px;border:1px solid #d8e6f3;border-radius:12px"><b>Generasi '+(level+1)+'</b>'+edges.filter(e=>ids.includes(e.calf_animal_id)).map(e=>{const a=calfById.get(e.calf_animal_id)||{},b=birthById.get(e.birth_record_id)||{};return '<p style="margin:8px 0 0">↳ <b>'+esc(a.animal_name||'Nama tidak tersedia')+'</b> · '+esc(a.dam_type||'Jenis belum dicatat')+'<br><small>Tanggal lahir: '+esc(b.birth_date||'-')+' · Jenis kelamin: '+esc(b.calf_sex||'-')+'</small></p>'}).join('')+'</div>';
