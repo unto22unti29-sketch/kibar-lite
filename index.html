@@ -593,9 +593,9 @@ async function loadDashboard(){
  let ibCountQ=sb.from('inseminations').select('id',{count:'exact',head:true});
  if(isFarmer)ibCountQ=ibCountQ.eq('farmer_profile_id',me.id);else if(isOfficer)ibCountQ=ibCountQ.eq('created_by',me.id);
  let pkbQ=sb.from('pkb_records').select('id',{count:'exact',head:true}),birthQ=sb.from('birth_records').select('id',{count:'exact',head:true});
- let ibRecentQ=sb.from('inseminations').select('id,animal_name,farmer_name,ib_date,district,village,created_at,updated_at').order('created_at',{ascending:false}).limit(10);
- let pkbRecentQ=sb.from('pkb_records').select('id,insemination_id,exam_date,status,created_at,updated_at').order('created_at',{ascending:false}).limit(10);
- let birthRecentQ=sb.from('birth_records').select('id,insemination_id,birth_date,calf_name,created_at,updated_at').order('created_at',{ascending:false}).limit(10);
+ let ibRecentQ=sb.from('inseminations').select('id,animal_name,farmer_name,ib_date,district,village,created_at,updated_at').order('updated_at',{ascending:false}).limit(10);
+ let pkbRecentQ=sb.from('pkb_records').select('id,insemination_id,exam_date,status,created_at,updated_at').order('updated_at',{ascending:false}).limit(10);
+ let birthRecentQ=sb.from('birth_records').select('id,insemination_id,birth_date,calf_name,created_at,updated_at').order('updated_at',{ascending:false}).limit(10);
  if(isOfficer){ibRecentQ=ibRecentQ.eq('created_by',me.id);pkbQ=pkbQ.eq('created_by',me.id);birthQ=birthQ.eq('created_by',me.id);pkbRecentQ=pkbRecentQ.eq('created_by',me.id);birthRecentQ=birthRecentQ.eq('created_by',me.id)}
  let farmerIbIds=[];
  if(isFarmer){
