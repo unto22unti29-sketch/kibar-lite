@@ -385,6 +385,7 @@ $function$;
 -- Trigger names enforce deterministic alphabetical execution:
 -- first derive mother_animal_id from the IB, then create the confirmed calf.
 drop trigger if exists trg_kibar_create_calf_identity on public.birth_records;
+drop trigger if exists trg_kibar_birth_animal_identity on public.birth_records;
 drop trigger if exists trg_kibar_00_birth_animal_identity on public.birth_records;
 drop trigger if exists trg_kibar_10_create_calf_identity on public.birth_records;
 create trigger trg_kibar_00_birth_animal_identity
