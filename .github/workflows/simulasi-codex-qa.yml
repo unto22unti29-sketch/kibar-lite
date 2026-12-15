@@ -1,7 +1,7 @@
 name: Simulasi Codex 1.0 — Playwright QA
 on:
   pull_request:
-    branches: [release/kibar-v7.0-baseline]
+    branches: [release/kibar-v7.0-baseline, feature/simulasi-codex-1.0]
     paths:
       - 'index.html'
       - 'petugas/index.html'
@@ -11,7 +11,7 @@ on:
       - 'qa-mock-check.js'
       - '.github/workflows/simulasi-codex-qa.yml'
   push:
-    branches: [feature/simulasi-codex-1.0]
+    branches: [feature/simulasi-codex-1.0, feature/kibar-animal-single-card-history-ui]
   workflow_dispatch:
 permissions:
   contents: read

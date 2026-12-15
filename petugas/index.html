@@ -11,7 +11,7 @@
 <p>Membuka halaman login khusus Petugas…</p>
 <p><a id="staffLoginLink" href="/?portal=petugas">Buka Login Petugas</a></p>
 <script>
-const destination='/?portal=petugas'+location.search;
+const extra=new URLSearchParams(location.search);extra.set('portal','petugas');const destination='/?'+extra.toString();
 document.getElementById('staffLoginLink').href=destination;
 location.replace(destination);
 </script>
