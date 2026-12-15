@@ -25,6 +25,14 @@ const { chromium } = require('playwright');
   if(await selection.isChecked())throw new Error(role+': animal checkbox did not clear');
   await selection.check();
   if(role!=='PETERNAK'){
+   await page.locator('[data-record-action="ib"]').first().click();
+   await page.locator('#ibEditForm').waitFor({state:'visible',timeout:5000});
+   for(const id of ['#ibEditDate','#ibEditBull','#ibEditBatch']) if(!(await page.locator(id).inputValue())) throw new Error(role+': IB edit field '+id+' is empty');
+   const animalId=await page.locator('#ibEditPage').getAttribute('id');
+   await page.locator('#ibEditCancel').click();
+   if(await page.locator('#ibEditPage').count()) throw new Error(role+': IB edit cancel did not close page');
+  }
+  if(role!=='PETERNAK'){
    await page.locator('[data-page="pkb"]:visible').first().click();
    await page.locator('[data-page="birth"]:visible').first().click();
   } else {
