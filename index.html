@@ -463,6 +463,7 @@ body.staff-portal-body>div:first-child{display:none!important}
  </div>
 <div class="kibar-page-banner"><div class="copy"><div class="brandline"><span class="mark">K</span><span>KIBAR LITE<br><small>Kinerja Inseminasi Buatan dan Administrasi Reproduksi</small></span></div><h2>INPUT INSEMINASI BUATAN</h2><p>Pencatatan layanan IB ternak</p></div></div>
  <form id="ibForm" class="ib-form" autocomplete="off">
+  <label class="ib-field"><span class="ib-icon">♻</span><b>Gunakan Identitas Ternak Terdaftar <small>(IB ulang)</small></b><select id="ibExistingAnimal"><option value="">+ Daftarkan ternak baru</option></select></label>
   <label class="ib-field"><span class="ib-icon">▦</span><b>Tanggal</b><input id="ibDate" type="date" required></label>
   <label class="ib-field"><span class="ib-icon">⌖</span><b>Kecamatan</b><select id="ibDistrict" required><option value="">Pilih Kecamatan</option><option>Bancar</option><option>Bangilan</option><option>Grabagan</option><option>Jatirogo</option><option>Jenu</option><option>Kenduruan</option><option>Kerek</option><option>Merakurak</option><option>Montong</option><option>Palang</option><option>Parengan</option><option>Plumpang</option><option>Rengel</option><option>Semanding</option><option>Senori</option><option>Singgahan</option><option>Soko</option><option>Tambakboyo</option><option>Tuban</option><option>Widang</option></select></label>
   <label class="ib-field"><span class="ib-icon">⌂</span><b>Desa</b><select id="ibVillage" required><option value="">Pilih Desa</option></select></label>
@@ -680,10 +681,39 @@ function addIbSuggestion(kind,value){
  const list=kind==='bull'?ibBullSuggestions:ibBatchSuggestions;
  if(!list.some(v=>v.toLocaleLowerCase('id')===clean.toLocaleLowerCase('id'))){list.push(clean);list.sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}))}
 }
+let selectedIbAnimalId=null,ibAnimalIdentityCache=[];
 async function loadOperationalOptions(){
  const districtNames=['Bancar','Bangilan','Grabagan','Jatirogo','Jenu','Kenduruan','Kerek','Merakurak','Montong','Palang','Parengan','Plumpang','Rengel','Semanding','Senori','Singgahan','Soko','Tambakboyo','Tuban','Widang'];
  const districtEl=$('ibDistrict'); if(districtEl.tagName==='SELECT'&&districtEl.options.length<=1){districtNames.forEach(n=>districtEl.add(new Option(n,n)))}
  const villageEl=$('ibVillage'); if(villageEl.tagName==='SELECT'&&!districtEl.dataset.villageReady){districtEl.dataset.villageReady='1';villageEl.innerHTML='<option value="">Pilih kecamatan terlebih dahulu</option>';districtEl.addEventListener('change',async()=>{villageEl.innerHTML='<option value="">Memuat desa/kelurahan…</option>';const {data,error}=await sb.from('kibar_villages').select('name,administrative_type').eq('district_name',districtEl.value).order('name');if(error||!data?.length){villageEl.innerHTML='<option value="">Data desa/kelurahan belum tersedia</option>';return}villageEl.innerHTML='<option value="">Pilih desa/kelurahan</option>';data.forEach(v=>villageEl.add(new Option(v.name,v.name)))})}
+ const identitySelect=$('ibExistingAnimal');
+ if(identitySelect&&!identitySelect.dataset.ready){
+  identitySelect.dataset.ready='1';
+  identitySelect.addEventListener('change',async()=>{
+   const item=ibAnimalIdentityCache.find(x=>x.id===identitySelect.value)||null;
+   selectedIbAnimalId=item?.id||null;
+   $('ibAnimal').readOnly=!!item;
+   if(!item){$('ibAnimal').value='';return}
+   $('ibAnimal').value=item.animal_name;
+   $('ibFarmer').value=item.farmer_name;
+   $('ibDistrict').value=item.district;
+   $('ibVillage').innerHTML='<option value="">Memuat desa…</option>';
+   const {data:villages}=await sb.from('kibar_villages').select('name').eq('district_name',item.district).order('name');
+   $('ibVillage').innerHTML='<option value="">Pilih Desa</option>';
+   (villages||[]).forEach(v=>$('ibVillage').add(new Option(v.name,v.name)));
+   $('ibVillage').value=item.village;
+   $('ibDamType').value=item.dam_type||'';
+  });
+ }
+ const {data:animalRows, error:animalError}=await sb.from('animals').select('id,animal_name,farmer_name,district,village,dam_type,created_at').order('animal_name').limit(2000);
+ if(animalError){opMsg('ibMsg','Daftar identitas ternak gagal dimuat: '+animalError.message,true);return}
+ ibAnimalIdentityCache=animalRows||[];
+ if(identitySelect){
+  const keep=identitySelect.value;
+  identitySelect.innerHTML='<option value="">+ Daftarkan ternak baru</option>';
+  ibAnimalIdentityCache.forEach(a=>identitySelect.add(new Option(a.animal_name+' · '+a.farmer_name+' · '+a.village+', '+a.district,a.id)));
+  identitySelect.value=keep;
+ }
  setupIbSmartInput('bull');setupIbSmartInput('batch');
  const {data,error}=await sb.from('inseminations').select('id,animal_name,farmer_name,farmer_profile_id,ib_date,bull,batch,district,village,dam_type').order('ib_date',{ascending:false}).limit(5000);
  if(error){opMsg('ibMsg','Rekomendasi Bull/Batch gagal dimuat: '+error.message,true);return}
@@ -692,7 +722,7 @@ async function loadOperationalOptions(){
  ibBatchSuggestions=[...new Set(rows.map(x=>(x.batch||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}));
  pkbIbCache=rows.filter(x=>me.role!=='PETERNAK'||x.farmer_profile_id===me.id);
 }
-$('ibForm').onsubmit=async e=>{e.preventDefault();if(!['SUPERADMIN','ADMIN','PETUGAS'].includes(me.role))return;const row={created_by:me.id,farmer_profile_id:null,ib_date:$('ibDate').value,district:$('ibDistrict').value.trim(),village:$('ibVillage').value.trim(),farmer_name:$('ibFarmer').value.trim(),animal_name:$('ibAnimal').value.trim(),dam_type:$('ibDamType').value.trim(),dam_age_years:$('ibAge').value?Number($('ibAge').value):null,bull:$('ibBull').value.trim()||null,batch:$('ibBatch').value.trim()||null};if(!row.ib_date||!row.district||!row.village||!row.farmer_name||!row.animal_name||!row.dam_type||!row.dam_age_years)return opMsg('ibMsg','Lengkapi semua isian wajib.',true);const {data:created,error}=await sb.rpc('kibar_create_animal_ib',{p_ib:row,p_animal_id:null});if(error)return opMsg('ibMsg','Gagal menyimpan IB: '+error.message,true);if(!Array.isArray(created)||!created[0]?.animal_id||!created[0]?.insemination_id)return opMsg('ibMsg','Server tidak mengembalikan identitas ternak dan transaksi IB. Tidak ada status berhasil yang ditampilkan.',true);addIbSuggestion('bull',row.bull);addIbSuggestion('batch',row.batch);$('ibForm').reset();$('ibBullSuggestions').classList.add('hide');$('ibBatchSuggestions').classList.add('hide');$('ibBull').setAttribute('aria-expanded','false');$('ibBatch').setAttribute('aria-expanded','false');$('ibMsg').className='notice hide';showSuccessToast('Data IB berhasil disimpan. Bull dan Batch sudah menjadi rekomendasi untuk input berikutnya.');loadOperationalOptions()};
+$('ibForm').onsubmit=async e=>{e.preventDefault();if(!['SUPERADMIN','ADMIN','PETUGAS'].includes(me.role))return;const row={created_by:me.id,farmer_profile_id:null,ib_date:$('ibDate').value,district:$('ibDistrict').value.trim(),village:$('ibVillage').value.trim(),farmer_name:$('ibFarmer').value.trim(),animal_name:$('ibAnimal').value.trim(),dam_type:$('ibDamType').value.trim(),dam_age_years:$('ibAge').value?Number($('ibAge').value):null,bull:$('ibBull').value.trim()||null,batch:$('ibBatch').value.trim()||null};if(!row.ib_date||!row.district||!row.village||!row.farmer_name||!row.animal_name||!row.dam_type||!row.dam_age_years)return opMsg('ibMsg','Lengkapi semua isian wajib.',true);const {data:created,error}=await sb.rpc('kibar_create_animal_ib',{p_ib:row,p_animal_id:selectedIbAnimalId});if(error)return opMsg('ibMsg','Gagal menyimpan IB: '+error.message,true);if(!Array.isArray(created)||!created[0]?.animal_id||!created[0]?.insemination_id)return opMsg('ibMsg','Server tidak mengembalikan identitas ternak dan transaksi IB. Tidak ada status berhasil yang ditampilkan.',true);addIbSuggestion('bull',row.bull);addIbSuggestion('batch',row.batch);$('ibForm').reset();selectedIbAnimalId=null;$('ibAnimal').readOnly=false;$('ibBullSuggestions').classList.add('hide');$('ibBatchSuggestions').classList.add('hide');$('ibBull').setAttribute('aria-expanded','false');$('ibBatch').setAttribute('aria-expanded','false');$('ibMsg').className='notice hide';showSuccessToast('Data IB berhasil disimpan. Bull dan Batch sudah menjadi rekomendasi untuk input berikutnya.');loadOperationalOptions()};
 let selectedPkbIb=null,pkbIbCache=[];
 const pkbDistrictNames=['Bancar','Bangilan','Grabagan','Jatirogo','Jenu','Kenduruan','Kerek','Merakurak','Montong','Palang','Parengan','Plumpang','Rengel','Semanding','Senori','Singgahan','Soko','Tambakboyo','Tuban','Widang'];
 function pkbMonthsBetween(from,to){const a=new Date(from+'T00:00:00'),b=new Date(to+'T00:00:00');if(Number.isNaN(a.getTime())||Number.isNaN(b.getTime())||b<a)return null;return Math.max(0,Math.round((b-a)/86400000/30.4375))}
