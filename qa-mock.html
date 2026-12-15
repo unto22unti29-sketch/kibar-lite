@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>KIBAR Lite — Simulasi Codex 1.0</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#17324d;background:#f3f7fb;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0}.mock{background:#fff2cc;color:#72500b;text-align:center;padding:8px 12px;font-size:12px;font-weight:800;letter-spacing:.04em}
+header{background:linear-gradient(120deg,#0866bd,#064d98 68%,#148c59);color:white;padding:18px max(16px,calc((100vw - 1040px)/2));box-shadow:0 4px 18px #1234}
+.brand{display:flex;align-items:center;gap:12px}.mark{font-size:30px}.brand h1{font-size:21px;margin:0}.brand p{font-size:12px;margin:3px 0 0;opacity:.9}
+main{max-width:1040px;margin:18px auto;padding:0 14px 36px}.profile{display:flex;align-items:center;gap:10px;background:white;padding:12px;border-radius:14px;box-shadow:0 2px 12px #18301a12;margin-bottom:14px;font-size:13px}.avatar{background:#e6f3e8;border-radius:50%;padding:8px}
+.tabs{display:flex;gap:8px;overflow:auto;background:white;padding:8px;border-radius:14px;box-shadow:0 2px 12px #18301a12;margin-bottom:14px}
+button,select,input{font:inherit}.tab,.btn{border:0;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer}.tab{background:#edf3f8;color:#37536c;white-space:nowrap}.tab[aria-selected=true],.primary{background:#0875ce;color:white}.secondary{background:#e6f2ff;color:#075da7}.muted{background:#eef1f5;color:#40566b}.panel{background:white;border-radius:16px;padding:16px;box-shadow:0 3px 16px #18301a12}.panel h2{font-size:18px;margin:0 0 5px}.hint{font-size:13px;color:#64798c;margin:0 0 14px}
+.filters{display:grid;grid-template-columns:1.4fr 1fr 1fr auto auto;gap:8px;margin-bottom:12px}
+input,select{min-width:0;width:100%;border:1px solid #cfdae5;border-radius:9px;padding:11px;background:white;color:#18334b}
+.resultline{font-size:12px;color:#61788c;margin:10px 0}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.animal{border:1px solid #dce6ee;border-radius:13px;padding:12px;display:flex;gap:10px;align-items:flex-start;cursor:pointer;position:relative;background:#fff;text-align:left;width:100%}
+.animal[aria-pressed=true]{border:2px solid #0781d7;background:#f0f8ff;padding:11px}
+.cow{font-size:25px}.details{min-width:0;flex:1}.details strong{display:block;font-size:14px}.details small{display:block;color:#64798c;margin-top:4px;line-height:1.45}.check{border:1px solid #a9bbc9;border-radius:50%;width:20px;height:20px;display:grid;place-items:center;color:white;flex:none}.animal[aria-pressed=true] .check{background:#0781d7;border-color:#0781d7}
+.chip{display:inline-block;margin-top:6px;border-radius:20px;padding:3px 8px;background:#e8f6ed;color:#167345;font-size:10px;font-weight:700}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;font-size:12px;font-weight:700;color:#496177;margin-bottom:5px}.field.full{grid-column:1/-1}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.notice{padding:11px;border-radius:10px;background:#e9f8ef;color:#17683d;font-size:13px;margin-top:12px;display:none}.notice.show{display:block}.empty{padding:22px;text-align:center;color:#6b8092;background:#f6f9fb;border-radius:12px;grid-column:1/-1}
+@media(max-width:650px){header{padding:16px}.brand h1{font-size:19px}main{margin:12px auto;padding:0 10px 28px}.panel{padding:13px}.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}.filters button{width:100%}.cards{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.tab{padding:10px 12px;font-size:12px}}
+</style>
+</head>
+<body>
+<div class="mock">QA MOCK — DATA SIMULASI • TIDAK TERHUBUNG KE DATABASE PRODUKSI</div>
+<header><div class="brand"><span class="mark">🐄</span><div><h1>KIBAR LITE</h1><p>Data reproduksi ternak • Simulasi Codex 1.0</p></div></div></header>
+<main>
+<div class="profile"><span class="avatar">👩‍🌾</span><div><strong>MODE UJI TERBATAS</strong><br><span style="color:#718397">Petugas QA • Data lokal di browser</span></div></div>
+<nav class="tabs" aria-label="Navigasi simulasi">
+<button class="tab" data-tab="search" aria-selected="true">Pencarian Data</button>
+<button class="tab" data-tab="pkb" aria-selected="false">Input PKB</button>
+<button class="tab" data-tab="birth" aria-selected="false">Input Kelahiran</button>
+</nav>
+<section class="panel" id="searchPanel">
+<h2>Pencarian Data Ternak</h2><p class="hint">Cari data ternak/peternak, lalu pilih satu kartu untuk melihat indikator centang.</p>
+<div class="filters">
+<input id="query" placeholder="Cari nama ternak atau peternak" aria-label="Cari nama ternak atau peternak">
+<select id="district" aria-label="Filter kecamatan"><option value="">Semua kecamatan</option><option>Tuban</option><option>Semanding</option><option>Palang</option><option>Rengel</option></select>
+<select id="village" aria-label="Filter desa"><option value="">Semua desa</option></select>
+<button class="btn muted" id="reset">Atur ulang</button><button class="btn primary" id="search">Cari ternak</button>
+</div><div class="resultline" id="count" aria-live="polite"></div><div class="cards" id="cards"></div>
+</section>
+<section class="panel" id="pkbPanel" hidden>
+<h2>Input Pemeriksaan Kebuntingan (PKB)</h2><p class="hint">Pilih ternak dari daftar simulasi, lalu masukkan hasil pemeriksaan.</p>
+<div class="field"><label for="pkbAnimal">Nama ternak</label><select id="pkbAnimal"></select></div>
+<div class="formgrid" style="margin-top:12px">
+<div class="field"><label for="pkbDate">Tanggal pemeriksaan</label><input id="pkbDate" type="date"></div>
+<div class="field"><label for="pkbResult">Hasil PKB</label><select id="pkbResult"><option value="">Pilih hasil</option><option>POSITIF</option><option>NEGATIF</option><option>PERLU PEMERIKSAAN ULANG</option></select></div>
+<div class="field full"><label for="pkbNote">Catatan (opsional)</label><input id="pkbNote" placeholder="Catatan pemeriksaan"></div>
+</div><div class="actions"><button class="btn primary" id="savePkb">Simpan simulasi PKB</button><button class="btn muted" id="clearPkb">Kosongkan</button></div><div class="notice" id="pkbNotice" role="status">Tersimpan di memori simulasi. Tidak dikirim ke server.</div>
+</section>
+<section class="panel" id="birthPanel" hidden>
+<h2>Input Kelahiran</h2><p class="hint">Catat kelahiran pada data ternak simulasi.</p>
+<div class="formgrid">
+<div class="field full"><label for="birthAnimal">Nama ternak induk</label><select id="birthAnimal"></select></div>
+<div class="field"><label for="birthDate">Tanggal kelahiran</label><input id="birthDate" type="date"></div>
+<div class="field"><label for="calves">Jumlah pedet</label><select id="calves"><option value="">Pilih jumlah</option><option>1</option><option>2</option><option>3</option></select></div>
+<div class="field full"><label for="birthNote">Catatan (opsional)</label><input id="birthNote" placeholder="Catatan kelahiran"></div>
+</div><div class="actions"><button class="btn primary" id="saveBirth">Simpan simulasi kelahiran</button><button class="btn muted" id="clearBirth">Kosongkan</button></div><div class="notice" id="birthNotice" role="status">Tersimpan di memori simulasi. Tidak dikirim ke server.</div>
+</section>
+</main>
+<script>
+(()=>{
+const seed=[
+{id:1,name:"Mawar",owner:"Siti Aminah",district:"Tuban",village:"Latsari",ib:"2026-01-12",pkb:"Menunggu"},
+{id:2,name:"Melati",owner:"Budi Santoso",district:"Semanding",village:"Prunggahan",ib:"2026-02-03",pkb:"Positif"},
+{id:3,name:"Kenanga",owner:"Rina Wati",district:"Palang",village:"Pliwetan",ib:"2026-01-22",pkb:"Menunggu"},
+{id:4,name:"Anggrek",owner:"Agus Setiawan",district:"Rengel",village:"Sawahan",ib:"2026-02-14",pkb:"Negatif"},
+{id:5,name:"Cempaka",owner:"Dewi Lestari",district:"Tuban",village:"Kingking",ib:"2026-03-01",pkb:"Menunggu"},
+{id:6,name:"Kamboja",owner:"Mulyono",district:"Semanding",village:"Bektiharjo",ib:"2026-01-05",pkb:"Positif"},
+{id:7,name:"Dahlia",owner:"Nur Hayati",district:"Palang",village:"Gesikharjo",ib:"2026-02-20",pkb:"Menunggu"},
+{id:8,name:"Flamboyan",owner:"Slamet",district:"Rengel",village:"Maibit",ib:"2026-03-11",pkb:"Menunggu"},
+{id:9,name:"Teratai",owner:"Sri Wahyuni",district:"Tuban",village:"Doromukti",ib:"2026-02-08",pkb:"Negatif"},
+{id:10,name:"Nusa Indah",owner:"Joko",district:"Semanding",village:"Genaharjo",ib:"2026-01-30",pkb:"Menunggu"},
+{id:11,name:"Kantil",owner:"Wulan",district:"Palang",village:"Glodog",ib:"2026-03-05",pkb:"Positif"},
+{id:12,name:"Lavender",owner:"Hasan",district:"Rengel",village:"Kanorejo",ib:"2026-02-25",pkb:"Menunggu"}
+];
+let animals=seed.map(x=>({...x})),selected=null,pkbRows=[],birthRows=[];
+const $=id=>document.getElementById(id);
+const villages={Tuban:["Latsari","Kingking","Doromukti"],Semanding:["Prunggahan","Bektiharjo","Genaharjo"],Palang:["Pliwetan","Gesikharjo","Glodog"],Rengel:["Sawahan","Maibit","Kanorejo"]};
+function updateVillages(){const d=$("district").value,old=$("village").value; $("village").innerHTML='<option value="">Semua desa</option>'+(d?(villages[d]||[]):Object.values(villages).flat()).map(v=>'<option>'+v+'</option>').join("");if([...$("village").options].some(o=>o.value===old)) $("village").value=old;}
+function render(){const q=$("query").value.trim().toLowerCase(),d=$("district").value,v=$("village").value;const rows=animals.filter(a=>(!q||(a.name+" "+a.owner).toLowerCase().includes(q))&&(!d||a.district===d)&&(!v||a.village===v));$("count").textContent=rows.length+" data ditemukan";$("cards").innerHTML=rows.length?rows.map(a=>'<button class="animal" data-id="'+a.id+'" aria-pressed="'+(selected===a.id)+'"><span class="cow">🐄</span><span class="details"><strong>'+a.name+'</strong><small>Peternak: '+a.owner+'<br>'+a.district+' • '+a.village+'<br>IB: '+a.ib+' • PKB: '+a.pkb+'</small><span class="chip">Data simulasi</span></span><span class="check">'+(selected===a.id?'✓':'')+'</span></button>').join(""):'<div class="empty">Tidak ada data yang cocok dengan pencarian.</div>';document.querySelectorAll(".animal").forEach(b=>b.addEventListener("click",()=>{const id=Number(b.dataset.id);selected=selected===id?null:id;render();}));}
+function fillSelect(id){$(id).innerHTML=animals.map(a=>'<option value="'+a.id+'">'+a.name+' — '+a.owner+'</option>').join("");}
+function tab(name){["search","pkb","birth"].forEach(n=>{$(n+"Panel").hidden=n!==name;document.querySelector('[data-tab="'+n+'"]').setAttribute("aria-selected",String(n===name));});}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab)));
+$("district").addEventListener("change",()=>{updateVillages();render();});$("village").addEventListener("change",render);$("search").addEventListener("click",render);$("query").addEventListener("input",render);
+$("reset").addEventListener("click",()=>{$("query").value="";$("district").value="";updateVillages();$("village").value="";selected=null;render();});
+$("savePkb").addEventListener("click",()=>{const id=Number($("pkbAnimal").value),result=$("pkbResult").value,date=$("pkbDate").value;if(!id||!result||!date){$("pkbNotice").textContent="Lengkapi nama ternak, tanggal, dan hasil PKB."; $("pkbNotice").classList.add("show");return;}pkbRows.push({id,result,date,note:$("pkbNote").value});$("pkbNotice").textContent="Tersimpan di memori simulasi. Tidak dikirim ke server."; $("pkbNotice").classList.add("show");});
+$("clearPkb").addEventListener("click",()=>{$("pkbDate").value="";$("pkbResult").value="";$("pkbNote").value="";$("pkbNotice").classList.remove("show");});
+$("saveBirth").addEventListener("click",()=>{const id=Number($("birthAnimal").value),date=$("birthDate").value,calves=$("calves").value;if(!id||!date||!calves){$("birthNotice").textContent="Lengkapi nama induk, tanggal, dan jumlah pedet."; $("birthNotice").classList.add("show");return;}birthRows.push({id,date,calves:Number(calves),note:$("birthNote").value});$("birthNotice").textContent="Tersimpan di memori simulasi. Tidak dikirim ke server."; $("birthNotice").classList.add("show");});
+$("clearBirth").addEventListener("click",()=>{$("birthDate").value="";$("calves").value="";$("birthNote").value="";$("birthNotice").classList.remove("show");});
+fillSelect("pkbAnimal");fillSelect("birthAnimal");updateVillages();render();
+window.__KIBAR_QA__={get selected(){return selected},get pkbRows(){return pkbRows},get birthRows(){return birthRows},get count(){return animals.length}};
+})();
+</script>
+</body></html>
