@@ -41,6 +41,7 @@ create index if not exists inseminations_animal_id_ib_date_idx
   where animal_id is not null;
 
 alter table public.animals enable row level security;
+grant select, insert, update on public.animals to authenticated;
 
 drop policy if exists animals_staff_insert on public.animals;
 create policy animals_staff_insert on public.animals
