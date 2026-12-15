@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [release/kibar-v7.0-baseline]
     paths:
-      - 'qa-mock.html'
+      - 'index.html'\n      - 'petugas/index.html'\n      - 'simulasi/**'\n      - 'qa-full-system-check.js'\n      - 'qa-mock.html'
       - 'qa-mock-check.js'
       - '.github/workflows/simulasi-codex-qa.yml'
   push:
@@ -28,7 +28,7 @@ jobs:
           for i in {1..20}; do curl -fsS http://127.0.0.1:4173/qa-mock.html >/dev/null && break || sleep 1; done
       - name: Run Playwright QA
         run: node qa-mock-check.js
-      - name: Upload six viewport screenshots
+      - name: Run full-system four-role smoke test\n        run: node qa-full-system-check.js\n      - name: Upload six viewport screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
