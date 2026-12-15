@@ -59,7 +59,7 @@ const { chromium } = require('playwright');
  const portal=await browser.newPage({viewport:{width:390,height:844}});
  portal.on('pageerror',e=>errors.push('STAFF_PORTAL: '+e.message));
  portal.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173/'))external.push(r.url())});
- await portal.goto('http://127.0.0.1:4173/petugas/');
+ await portal.goto('http://127.0.0.1:4173/petugas/?simulation=1');
  await portal.waitForURL('**/?portal=petugas');
  if(await portal.locator('.roles [data-role]').count()!==4)throw new Error('General login must retain four role choices');
  if(await portal.locator('.roles').isVisible())throw new Error('Public Petugas portal must hide general role selector');
