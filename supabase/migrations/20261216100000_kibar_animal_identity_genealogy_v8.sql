@@ -376,9 +376,7 @@ begin
   ) values (
     new.mother_animal_id, new.calf_animal_id, new.id, v_created_by
   )
-  on conflict (birth_record_id) do update
-    set mother_animal_id = excluded.mother_animal_id,
-        calf_animal_id = excluded.calf_animal_id;
+  on conflict (birth_record_id) do nothing;
 
   return new;
 end;
