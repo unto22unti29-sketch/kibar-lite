@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
  const browser=await chromium.launch({headless:true});
  const errors=[],external=[];
  for(const role of ['SUPERADMIN','ADMIN','PETUGAS','PETERNAK']){
-  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const page=await browser.newPage({viewport:{width:1365,height:900}});
   page.on('pageerror',e=>errors.push(role+': '+e.message));
   page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173/'))external.push(r.url())});
   await page.goto('http://127.0.0.1:4173/');
