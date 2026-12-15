@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   const page=await browser.newPage({viewport:{width:1365,height:900}});
   page.on('pageerror',e=>errors.push(role+': '+e.message));
   page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173/'))external.push(r.url())});
-  await page.goto('http://127.0.0.1:4173/');
+  await page.goto('http://127.0.0.1:4173/?simulation=1');
   await page.locator('[data-role="'+role+'"]').click();
   if(role==='SUPERADMIN') await page.locator('#email').fill('superadmin@kibar.test');
   else await page.locator('#phone').fill('08120000000'+({ADMIN:2,PETUGAS:3,PETERNAK:4}[role]));
