@@ -322,6 +322,15 @@ declare
   v_calf_id uuid;
   v_actor uuid := coalesce(new.created_by, new.confirmed_by, auth.uid());
 begin
+  if tg_op = 'UPDATE'
+     and old.calf_animal_id is not null
+     and (
+       new.insemination_id is distinct from old.insemination_id
+       or new.confirmation_status <> 'TERKONFIRMASI'
+     ) then
+    raise exception 'Kelahiran terkonfirmasi tidak dapat dipindah induk atau dibatalkan melalui edit biasa.' using errcode = '23514';
+  end if;
+
   if new.confirmation_status <> 'TERKONFIRMASI'
      or new.mother_animal_id is null
      or nullif(trim(new.calf_name), '') is null then
