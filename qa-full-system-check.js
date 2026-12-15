@@ -45,7 +45,7 @@ const { chromium } = require('playwright');
    const after=await page.evaluate(()=>({count:window.__KIBAR_SIMULATION__.db.inseminations.length,first:window.__KIBAR_SIMULATION__.db.inseminations.find(x=>x.id==='ib-1'),audit:window.__KIBAR_SIMULATION__.db.kibar_audit_logs.slice(-1)[0]}));
    if(after.count!==before.count+1) throw new Error(role+': IB repeat did not append exactly one new transaction');
    if(JSON.stringify(after.first)!==JSON.stringify(before.first)) throw new Error(role+': original IB record was modified');
-   if(after.audit?.action!=='IB_REPEAT_CREATED_IN_SIMULATION') throw new Error(role+': repeat IB audit event missing');
+   if(after.audit?.action!=='IB_REPEAT_CREATED') throw new Error(role+': repeat IB audit event missing');
   }
   if(role!=='PETERNAK'){
    await page.locator('[data-page="pkb"]:visible').first().click();
