@@ -558,7 +558,8 @@ const previewFetch=async(input,init={})=>{
    let body=init.body;
    if(body==null&&input instanceof Request)try{body=await input.clone().text()}catch(_){}
    let parsed={};try{parsed=typeof body==='string'?JSON.parse(body):{}}catch(_){}
-   if(parsed.grant_type==='password'||parsed.grant_type==='refresh_token')return nativeFetch(input,init);
+   const grantType=url.searchParams.get('grant_type')||parsed.grant_type;
+   if(grantType==='password'||grantType==='refresh_token')return nativeFetch(input,init);
    return deny();
   }
   if(!['GET','HEAD'].includes(method))return deny();
