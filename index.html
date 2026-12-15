@@ -643,17 +643,23 @@ async function loadDashboard(){
  }
  const [ic,pc,bc,ir,pr,br]=await Promise.all([ibCountQ,pkbQ,birthQ,ibRecentQ,pkbRecentQ,birthRecentQ]);
  const failed=[ic,pc,bc,ir,pr,br].find(x=>x.error);if(failed){$('recentActivity').textContent='Gagal memuat aktivitas: '+failed.error.message;return}
- const i=ic.count||0,p=pc.count||0,b=bc.count||0;
+ let qaIbRows=[],qaPkbRows=[],qaBirthRows=[];
+ if(!isFarmer){const [qi,qp,qb]=await Promise.all([sb.rpc('kibar_qa_list_ib',{p_limit:100}),sb.rpc('kibar_qa_list_pkb',{p_limit:100}),sb.rpc('kibar_qa_list_birth',{p_limit:100})]);const qe=qi.error||qp.error||qb.error;if(qe){$('recentActivity').textContent='Gagal memuat aktivitas QA: '+qe.message;return}qaIbRows=qi.data||[];qaPkbRows=qp.data||[];qaBirthRows=qb.data||[]}
+ const i=(ic.count||0)+qaIbRows.length,p=(pc.count||0)+qaPkbRows.length,b=(bc.count||0)+qaBirthRows.length;
  $('statIb').textContent=i;$('statPkb').textContent=p;$('statBirth').textContent=b;$('statFollow').textContent=Math.max(0,i-p);
  const ibRows=ir.data||[],pkbRows=pr.data||[],birthRows=br.data||[];
  const ids=[...new Set([...pkbRows,...birthRows].map(x=>x.insemination_id).filter(Boolean))];
  let parentRows=[];
  if(ids.length){const {data,error}=await sb.from('inseminations').select('id,animal_name,farmer_name,district,village').in('id',ids).limit(1000);if(error){$('recentActivity').textContent='Gagal memuat detail aktivitas: '+error.message;return}parentRows=data||[]}
  const parentById=new Map(parentRows.map(x=>[x.id,x]));
+ const qaParents=new Map(qaIbRows.map(x=>[x.qa_id,x.payload||{}]));
  const events=[
   ...ibRows.map(x=>({kind:'IB',label:'IB · '+(x.animal_name||'Ternak'),detail:(x.farmer_name||'')+' · '+(x.village||'')+', '+(x.district||''),date:x.updated_at||x.created_at,verb:x.updated_at&&x.created_at&&new Date(x.updated_at)>new Date(x.created_at)?'Diperbarui':'Tersimpan'})),
   ...pkbRows.map(x=>{const a=parentById.get(x.insemination_id)||{};return {kind:'PKB',label:'PKB · '+(a.animal_name||'Ternak'),detail:(a.farmer_name||'')+' · '+(x.status||'')+' · '+(x.exam_date||''),date:x.updated_at||x.created_at,verb:x.updated_at&&x.created_at&&new Date(x.updated_at)>new Date(x.created_at)?'Diperbarui':'Tersimpan'}}),
-  ...birthRows.map(x=>{const a=parentById.get(x.insemination_id)||{};return {kind:'Kelahiran',label:'Kelahiran · '+(x.calf_name||a.animal_name||'Ternak'),detail:(a.farmer_name||'')+' · '+(x.birth_date||''),date:x.updated_at||x.created_at,verb:x.updated_at&&x.created_at&&new Date(x.updated_at)>new Date(x.created_at)?'Diperbarui':'Tersimpan'}})
+  ...birthRows.map(x=>{const a=parentById.get(x.insemination_id)||{};return {kind:'Kelahiran',label:'Kelahiran · '+(x.calf_name||a.animal_name||'Ternak'),detail:(a.farmer_name||'')+' · '+(x.birth_date||''),date:x.updated_at||x.created_at,verb:x.updated_at&&x.created_at&&new Date(x.updated_at)>new Date(x.created_at)?'Diperbarui':'Tersimpan'}}),
+  ...qaIbRows.map(x=>{const a=x.payload||{};return {kind:'IB QA',label:'IB · '+(a.animal_name||'Ternak'),detail:(a.farmer_name||'')+' · '+(a.village||'')+', '+(a.district||'')+' · QA',date:x.created_at,verb:'QA'}}),
+  ...qaPkbRows.map(x=>{const a=qaParents.get(x.qa_ib_id)||{};return {kind:'PKB QA',label:'PKB · '+(a.animal_name||'Ternak'),detail:(a.farmer_name||'')+' · '+(x.payload?.status||'')+' · '+(x.payload?.exam_date||'')+' · QA',date:x.created_at,verb:'QA'}}),
+  ...qaBirthRows.map(x=>{const a=qaParents.get(x.qa_ib_id)||{};return {kind:'Kelahiran QA',label:'Kelahiran · '+(x.payload?.calf_name||a.animal_name||'Ternak'),detail:(a.farmer_name||'')+' · '+(x.payload?.birth_date||'')+' · QA',date:x.created_at,verb:'QA'}})
  ].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0)).slice(0,8);
  $('recentActivity').innerHTML=events.map(x=>'<div class="row"><div><b>'+esc(x.label)+'</b><small>'+esc(x.detail)+' · '+(x.date?new Date(x.date).toLocaleString('id-ID'):'Waktu tidak tersedia')+'</small></div><span class="status">'+x.verb+'</span></div>').join('')||'Belum ada aktivitas.';
 }
