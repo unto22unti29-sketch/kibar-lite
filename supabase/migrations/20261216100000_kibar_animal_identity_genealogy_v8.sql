@@ -333,6 +333,13 @@ begin
     raise exception 'Identitas induk tidak ditemukan.' using errcode = '23503';
   end if;
 
+  -- Never trust a client-supplied calf_animal_id on first confirmation.
+  -- A new calf identity is minted by this trigger; an existing confirmed
+  -- identity is immutable and handled by the guard above.
+  if tg_op = 'INSERT' or old.calf_animal_id is null then
+    new.calf_animal_id := null;
+  end if;
+
   if new.calf_animal_id is null then
     insert into public.animals (
       created_by, farmer_profile_id, farmer_name, animal_name, district, village, dam_type
