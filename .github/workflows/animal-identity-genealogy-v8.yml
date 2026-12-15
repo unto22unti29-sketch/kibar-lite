@@ -30,7 +30,7 @@ jobs:
           inline = [script for script in scripts if script.strip()]
           if not inline:
               raise SystemExit("No inline JavaScript found")
-          Path("/tmp/kibar-inline.js").write_text("\\n".join(inline), encoding="utf-8")
+          Path("/tmp/kibar-inline.js").write_text("\n".join(inline), encoding="utf-8")
           print(f"Extracted {len(inline)} inline script block(s)")
           PY
           node --check /tmp/kibar-inline.js
