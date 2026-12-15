@@ -650,7 +650,7 @@ async function loadDashboard(){
  const events=[
   ...ibRows.map(x=>({kind:'IB',label:'IB · '+(x.animal_name||'Ternak'),detail:(x.farmer_name||'')+' · '+(x.village||'')+', '+(x.district||''),date:x.updated_at||x.created_at,verb:x.updated_at&&x.created_at&&new Date(x.updated_at)>new Date(x.created_at)?'Diperbarui':'Tersimpan'})),
   ...pkbRows.map(x=>{const a=parentById.get(x.insemination_id)||{};return {kind:'PKB',label:'PKB · '+(a.animal_name||'Ternak'),detail:(a.farmer_name||'')+' · '+(x.status||'')+' · '+(x.exam_date||''),date:x.updated_at||x.created_at,verb:x.updated_at&&x.created_at&&new Date(x.updated_at)>new Date(x.created_at)?'Diperbarui':'Tersimpan'}}),
-  ...birthRows.map(x=>{const a=parentById.get(x.insemination_id)||{};return {kind:'Kelahiran',label:'Kelahiran · '+(x.calf_name||a.animal_name||'Ternak'),detail:(a.farmer_name||'')+' · '+(x.birth_date||''),date:x.updated_at||x.created_at,verb:x.updated_at&&x.created_at&&new Date(x.updated_at)>new Date(x.created_at)?'Diperbarui':'Tersimpan'}})
+  ...birthRows.map(x=>{const a=parentById.get(x.insemination_id)||{};return {kind:'Kelahiran',label:'Kelahiran · Induk: '+(a.animal_name||'Identitas induk belum terverifikasi'),detail:'Anak: '+(x.calf_name||'Nama anak belum diisi')+' · '+(a.farmer_name||'')+' · '+(x.birth_date||''),date:x.updated_at||x.created_at,verb:x.updated_at&&x.created_at&&new Date(x.updated_at)>new Date(x.created_at)?'Diperbarui':'Tersimpan'}})
  ].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0)).slice(0,8);
  $('recentActivity').innerHTML=events.map(x=>'<div class="row"><div><b>'+esc(x.label)+'</b><small>'+esc(x.detail)+' · '+(x.date?new Date(x.date).toLocaleString('id-ID'):'Waktu tidak tersedia')+'</small></div><span class="status">'+x.verb+'</span></div>').join('')||'Belum ada aktivitas.';
 }
@@ -881,14 +881,14 @@ async function loadRecords(){
  const transactions=[...uniqueRows.values()].sort((a,b)=>String(b.ib_date||'').localeCompare(String(a.ib_date||'')));
  if(!transactions.length){$('recordsCount').textContent='0 data ditemukan';box.innerHTML='<div class="records-empty"><span>⌕</span><b>Data tidak ditemukan</b><small>Coba periksa ejaan nama atau kosongkan salah satu filter lokasi.</small></div>';return}
  // Prefer permanent animal_id. Legacy/synthetic records without it use the documented composite identity fallback.
- const identityOf=x=>x.animal_id?'animal:'+x.animal_id:'legacy:'+[x.farmer_profile_id||x.farmer_name||'',x.animal_name||'',x.district||'',x.village||'',x.dam_type||''].map(v=>String(v).trim().toLocaleLowerCase('id')).join('|');
+ const identityOf=x=>x.animal_id?'animal:'+x.animal_id:'legacy-record:'+x.id;
  const groups=new Map();
  transactions.forEach(row=>{const key=identityOf(row);if(!groups.has(key))groups.set(key,{key,transactions:[]});groups.get(key).transactions.push(row)});
  const animals=[...groups.values()].map(g=>{g.transactions.sort((a,b)=>String(b.ib_date||'').localeCompare(String(a.ib_date||''))||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id)));return {...g,latest:g.transactions[0],ids:g.transactions.map(x=>x.id)}}).sort((a,b)=>String(b.latest.ib_date||'').localeCompare(String(a.latest.ib_date||'')));
  const ids=transactions.map(x=>x.id);
  const [pkb,birth]=await Promise.all([
   sb.from('pkb_records').select('id,insemination_id,exam_date,status,pregnancy_age_months,is_automatic,is_superseded').in('insemination_id',ids).order('exam_date',{ascending:false}).limit(3000),
-  sb.from('birth_records').select('id,insemination_id,birth_date,calf_name,calf_sex,confirmation_status').in('insemination_id',ids).order('birth_date',{ascending:false}).limit(1000)
+  sb.from('birth_records').select('id,insemination_id,mother_animal_id,calf_animal_id,birth_date,calf_name,calf_sex,confirmation_status').in('insemination_id',ids).order('birth_date',{ascending:false}).limit(1000)
  ]);
  const err=pkb.error||birth.error;if(err){$('recordsCount').textContent='Data ternak ditemukan, riwayat belum dapat dimuat';box.textContent='Gagal memuat riwayat reproduksi: '+err.message;return}
  const pkbBy=pkb.data||[],birthBy=birth.data||[];
