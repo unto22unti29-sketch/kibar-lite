@@ -859,7 +859,10 @@ async function loadRecords(){
  ]);
  const ibError=byAnimal.error||byFarmer.error;
  if(ibError){$('recordsCount').textContent='Pencarian gagal';box.textContent='Gagal memuat data: '+ibError.message;return}
- const uniqueRows=new Map();[...(byAnimal.data||[]),...(byFarmer.data||[])].forEach(row=>uniqueRows.set(row.id,row));
+ const {data:qaSearch,error:qaSearchError}=me.role==='PETERNAK'?{data:[],error:null}:await sb.rpc('kibar_qa_list_ib',{p_limit:500});
+ if(qaSearchError){$('recordsCount').textContent='Pencarian QA gagal';box.textContent='Gagal memuat pencarian QA: '+qaSearchError.message;return}
+ const qaMatches=(qaSearch||[]).filter(x=>[x.payload?.animal_name,x.payload?.farmer_name].some(v=>String(v||'').toLocaleLowerCase('id').includes(q.toLocaleLowerCase('id')))&&(!district||x.payload?.district===district)&&(!village||x.payload?.village===village)).map(x=>({id:'qa:'+x.qa_id,qa_id:x.qa_id,is_qa:true,animal_id:null,farmer_profile_id:null,animal_name:x.payload.animal_name,farmer_name:x.payload.farmer_name,district:x.payload.district,village:x.payload.village,dam_type:x.payload.dam_type,ib_date:x.payload.ib_date,created_at:x.created_at,bull:x.payload.bull,batch:x.payload.batch,created_by:null}));
+ const uniqueRows=new Map();[...(byAnimal.data||[]),...(byFarmer.data||[]),...qaMatches].forEach(row=>uniqueRows.set(row.id,row));
  const transactions=[...uniqueRows.values()].sort((a,b)=>String(b.ib_date||'').localeCompare(String(a.ib_date||'')));
  if(!transactions.length){$('recordsCount').textContent='0 data ditemukan';box.innerHTML='<div class="records-empty"><span>⌕</span><b>Data tidak ditemukan</b><small>Coba periksa ejaan nama atau kosongkan salah satu filter lokasi.</small></div>';return}
  // Prefer permanent animal_id. Legacy/synthetic records without it use the documented composite identity fallback.
@@ -867,16 +870,17 @@ async function loadRecords(){
  const groups=new Map();
  transactions.forEach(row=>{const key=identityOf(row);if(!groups.has(key))groups.set(key,{key,transactions:[]});groups.get(key).transactions.push(row)});
  const animals=[...groups.values()].map(g=>{g.transactions.sort((a,b)=>String(b.ib_date||'').localeCompare(String(a.ib_date||''))||String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id)));return {...g,latest:g.transactions[0],ids:g.transactions.map(x=>x.id)}}).sort((a,b)=>String(b.latest.ib_date||'').localeCompare(String(a.latest.ib_date||'')));
- const ids=transactions.map(x=>x.id);
- const [pkb,birth]=await Promise.all([
-  sb.from('pkb_records').select('id,insemination_id,exam_date,status,pregnancy_age_months,is_automatic,is_superseded').in('insemination_id',ids).order('exam_date',{ascending:false}).limit(3000),
-  sb.from('birth_records').select('id,insemination_id,birth_date,calf_name,calf_sex,confirmation_status').in('insemination_id',ids).order('birth_date',{ascending:false}).limit(1000)
+ const ids=transactions.filter(x=>!x.is_qa).map(x=>x.id);
+ const [pkb,birth,qaPkb,qaBirth]=await Promise.all([
+  ids.length?sb.from('pkb_records').select('id,insemination_id,exam_date,status,pregnancy_age_months,is_automatic,is_superseded').in('insemination_id',ids).order('exam_date',{ascending:false}).limit(3000):Promise.resolve({data:[],error:null}),
+  ids.length?sb.from('birth_records').select('id,insemination_id,birth_date,calf_name,calf_sex,confirmation_status').in('insemination_id',ids).order('birth_date',{ascending:false}).limit(1000):Promise.resolve({data:[],error:null}),
+  sb.rpc('kibar_qa_list_pkb',{p_limit:500}),sb.rpc('kibar_qa_list_birth',{p_limit:500})
  ]);
- const err=pkb.error||birth.error;if(err){$('recordsCount').textContent='Data ternak ditemukan, riwayat belum dapat dimuat';box.textContent='Gagal memuat riwayat reproduksi: '+err.message;return}
- const pkbBy=pkb.data||[],birthBy=birth.data||[];
+ const err=pkb.error||birth.error||qaPkb.error||qaBirth.error;if(err){$('recordsCount').textContent='Data ternak ditemukan, riwayat belum dapat dimuat';box.textContent='Gagal memuat riwayat reproduksi: '+err.message;return}
+ const pkbBy=[...(pkb.data||[]),...(qaPkb.data||[]).map(x=>({id:x.qa_id,qa_ib_id:x.qa_ib_id,insemination_id:'qa:'+x.qa_ib_id,...x.payload,is_qa:true}))],birthBy=[...(birth.data||[]),...(qaBirth.data||[]).map(x=>({id:x.qa_id,qa_ib_id:x.qa_ib_id,insemination_id:'qa:'+x.qa_ib_id,...x.payload,is_qa:true}))];
  $('recordsCount').textContent=animals.length+' ternak ditemukan · '+transactions.length+' transaksi IB'+(district?' · '+district:'')+(village?' · '+village:'');
  box.innerHTML=animals.map(group=>{
-  const x=group.latest,groupIds=new Set(group.ids),p=pkbBy.filter(y=>groupIds.has(y.insemination_id)).sort((a,b)=>String(b.exam_date||'').localeCompare(String(a.exam_date||''))),birthRows=birthBy.filter(y=>groupIds.has(y.insemination_id)).sort((a,b)=>String(b.birth_date||'').localeCompare(String(a.birth_date||''))),latestP=p.find(y=>!y.is_superseded),latestBirth=birthRows[0],dateLabel=v=>v?esc(String(v).split('-').reverse().join('/')):'-';
+  const x=group.latest,groupIds=new Set(group.ids),p=pkbBy.filter(y=>groupIds.has(y.insemination_id)||groupIds.has('qa:'+y.qa_ib_id)).sort((a,b)=>String(b.exam_date||'').localeCompare(String(a.exam_date||''))),birthRows=birthBy.filter(y=>groupIds.has(y.insemination_id)||groupIds.has('qa:'+y.qa_ib_id)).sort((a,b)=>String(b.birth_date||'').localeCompare(String(a.birth_date||''))),latestP=p.find(y=>!y.is_superseded),latestBirth=birthRows[0],dateLabel=v=>v?esc(String(v).split('-').reverse().join('/')):'-';
   const canMove=['ADMIN','SUPERADMIN'].includes(me.role)||x.created_by===me.id;
   const historyButton=(kind,label,count)=>'<button type="button" class="animal-history-btn '+kind+'" data-animal-history="'+kind+'" data-animal-key="'+esc(group.key)+'"><span>'+label+'</span><small>'+count+' catatan</small></button>';
   const detailButton='<button type="button" class="animal-detail-btn" data-record-action="detail" data-animal-key="'+esc(group.key)+'">Lihat Detail <span aria-hidden="true">→</span></button>';
