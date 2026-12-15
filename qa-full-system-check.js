@@ -25,12 +25,17 @@ const { chromium } = require('playwright');
   if(await selection.isChecked())throw new Error(role+': animal checkbox did not clear');
   await selection.check();
   if(role!=='PETERNAK'){
+   const before=await page.evaluate(()=>({count:window.__KIBAR_SIMULATION__.db.inseminations.length,first:window.__KIBAR_SIMULATION__.db.inseminations.find(x=>x.id==='ib-1')}));
    await page.locator('[data-record-action="ib"]').first().click();
    await page.locator('#ibEditForm').waitFor({state:'visible',timeout:5000});
-   for(const id of ['#ibEditDate','#ibEditBull','#ibEditBatch']) if(!(await page.locator(id).inputValue())) throw new Error(role+': IB edit field '+id+' is empty');
-   const animalId=await page.locator('#ibEditPage').getAttribute('id');
-   await page.locator('#ibEditCancel').click();
-   if(await page.locator('#ibEditPage').count()) throw new Error(role+': IB edit cancel did not close page');
+   for(const id of ['#ibEditDate','#ibEditBull','#ibEditBatch']) if(!(await page.locator(id).inputValue())) throw new Error(role+': IB repeat field '+id+' is empty');
+   await page.waitForFunction(()=>{const n=document.querySelector('#ibEditNumber');return n&&n.value!=='Menghitung…'&&!!document.querySelector('#ibEditSave')&&!document.querySelector('#ibEditSave').disabled});
+   await page.locator('#ibEditSave').click();
+   await page.locator('#ibEditPage').waitFor({state:'detached',timeout:5000});
+   const after=await page.evaluate(()=>({count:window.__KIBAR_SIMULATION__.db.inseminations.length,first:window.__KIBAR_SIMULATION__.db.inseminations.find(x=>x.id==='ib-1'),audit:window.__KIBAR_SIMULATION__.db.kibar_audit_logs.slice(-1)[0]}));
+   if(after.count!==before.count+1) throw new Error(role+': IB repeat did not append exactly one new transaction');
+   if(JSON.stringify(after.first)!==JSON.stringify(before.first)) throw new Error(role+': original IB record was modified');
+   if(after.audit?.action!=='IB_REPEAT_CREATED_IN_SIMULATION') throw new Error(role+': repeat IB audit event missing');
   }
   if(role!=='PETERNAK'){
    await page.locator('[data-page="pkb"]:visible').first().click();
