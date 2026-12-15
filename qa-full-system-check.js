@@ -45,6 +45,21 @@ const { chromium } = require('playwright');
   }
   await page.close();
  }
+ const portal=await browser.newPage({viewport:{width:390,height:844}});
+ portal.on('pageerror',e=>errors.push('STAFF_PORTAL: '+e.message));
+ portal.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173/'))external.push(r.url())});
+ await portal.goto('http://127.0.0.1:4173/petugas/');
+ await portal.waitForURL('**/?portal=petugas');
+ if(await portal.locator('.roles [data-role]').count()!==4)throw new Error('General login must retain four role choices');
+ if(await portal.locator('.roles').isVisible())throw new Error('Public Petugas portal must hide general role selector');
+ if(await portal.locator('#tabUp').isVisible())throw new Error('Public Petugas portal must not show registration/other portal tab');
+ if((await portal.locator('#loginPhone span').textContent()).trim()!=='ID Petugas')throw new Error('Public Petugas portal must label identifier as ID Petugas');
+ await portal.locator('#phone').fill('081200000003');
+ await portal.locator('#password').fill('KIBARdemo1!');
+ await portal.locator('#loginBtn').click();
+ await portal.locator('#app').waitFor({state:'visible',timeout:10000});
+ if(!(await portal.locator('#whoRole').textContent()).includes('Petugas'))throw new Error('Petugas portal did not authenticate into Petugas role');
+ await portal.close();
  if(errors.length)throw new Error('JS errors: '+errors.join('; '));
  if(external.length)throw new Error('External requests: '+external.join(', '));
  await browser.close();
