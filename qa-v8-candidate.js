@@ -8,6 +8,19 @@ const fs = require('fs');
   }
   if (!html.includes('https://ulrkpktdtchsrcdoevum.supabase.co')) throw new Error('Production Supabase endpoint is not configured.');
   if (!html.includes('sb_publishable_')) throw new Error('Supabase publishable key is missing.');
+  for (const required of [
+    "select('id,animal_id,farmer_profile_id,animal_name,farmer_name,district,village,dam_type,ib_date,created_at,bull,batch,created_by')",
+    "select('id,insemination_id,exam_date,status,pregnancy_age_months,is_automatic,is_superseded')",
+    "select('id,insemination_id,birth_date,calf_name,calf_sex,confirmation_status')"
+  ]) {
+    if (!html.includes(required)) throw new Error('Expected narrow reproduction-history query is missing: ' + required);
+  }
+  if (!html.includes('Catatan IB lain milik identitas ternak yang sama tidak ikut dipilih otomatis.')) {
+    throw new Error('Permanent-delete scope warning is missing.');
+  }
+  if (!html.includes('Hanya catatan IB yang dipilih beserta PKB dan kelahiran yang terhubung melalui relasi database yang akan dihapus.')) {
+    throw new Error('Permanent-delete confirmation scope is missing.');
+  }
 
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
