@@ -1,0 +1,30 @@
+const { chromium } = require('playwright');
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ const errors=[],external=[];
+ for(const role of ['SUPERADMIN','ADMIN','PETUGAS','PETERNAK']){
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  page.on('pageerror',e=>errors.push(role+': '+e.message));
+  page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173/'))external.push(r.url())});
+  await page.goto('http://127.0.0.1:4173/');
+  await page.locator('[data-role="'+role+'"]').click();
+  if(role==='SUPERADMIN') await page.locator('#email').fill('superadmin@kibar.test');
+  else await page.locator('#phone').fill('08120000000'+({ADMIN:2,PETUGAS:3,PETERNAK:4}[role]));
+  await page.locator('#password').fill('KIBARdemo1!');
+  await page.locator('#loginBtn').click();
+  await page.locator('#app').waitFor({state:'visible',timeout:10000});
+  await page.locator('[data-page="records"]').first().click();
+  await page.locator('#searchRecords').fill('Mawar');
+  await page.locator('#filterRecords').click();
+  await page.locator('[data-select-record]').first().waitFor({state:'visible',timeout:10000});
+  await page.locator('[data-select-record]').first().click();
+  if(await page.locator('[data-select-record]').first().getAttribute('aria-pressed')!=='true')throw new Error(role+': selection control did not toggle');
+  await page.locator('[data-page="pkb"]').first().click();
+  await page.locator('[data-page="birth"]').first().click();
+  await page.close();
+ }
+ if(errors.length)throw new Error('JS errors: '+errors.join('; '));
+ if(external.length)throw new Error('External requests: '+external.join(', '));
+ await browser.close();
+ console.log('PASS: four demo roles login, navigate search/PKB/birth, selection control, zero external network requests.');
+})().catch(e=>{console.error(e);process.exit(1)});
