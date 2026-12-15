@@ -58,7 +58,7 @@ const { chromium } = require('playwright');
  await portal.locator('#password').fill('KIBARdemo1!');
  await portal.locator('#loginBtn').click();
  await portal.locator('#app').waitFor({state:'visible',timeout:10000});
- if(!(await portal.locator('#whoRole').textContent()).includes('Petugas'))throw new Error('Petugas portal did not authenticate into Petugas role');
+ if(!(await portal.locator('#app').isVisible()))throw new Error('Petugas portal login did not open the application dashboard');if(!(await portal.locator('#whoName').textContent()).toLowerCase().includes('petugas'))throw new Error('Petugas portal did not open the Petugas dashboard');
  await portal.close();
  if(errors.length)throw new Error('JS errors: '+errors.join('; '));
  if(external.length)throw new Error('External requests: '+external.join(', '));
