@@ -27,7 +27,8 @@ create index if not exists pkb_records_animal_id_idx on public.pkb_records(anima
 create index if not exists birth_records_mother_animal_id_idx on public.birth_records(mother_animal_id);
 
 alter table public.animal_parentage enable row level security;
-grant select, insert on public.animal_parentage to authenticated;
+grant select on public.animal_parentage to authenticated;
+revoke insert, update, delete on public.animal_parentage from authenticated;
 
 drop policy if exists animal_parentage_read on public.animal_parentage;
 create policy animal_parentage_read on public.animal_parentage
@@ -55,16 +56,6 @@ for select to authenticated using (
 );
 
 drop policy if exists animal_parentage_insert on public.animal_parentage;
-create policy animal_parentage_insert on public.animal_parentage
-for insert to authenticated with check (
-  created_by = (select auth.uid())
-  and exists (
-    select 1 from public.profiles p
-    where p.id = (select auth.uid())
-      and p.approval_status = 'APPROVED'::public.kibar_approval_status
-      and p.role in ('SUPERADMIN'::public.kibar_role,'ADMIN'::public.kibar_role,'PETUGAS'::public.kibar_role)
-  )
-);
 
 -- Keep PKB identity anchored to the animal from the selected IB.
 create or replace function public.kibar_set_pkb_animal_identity()
@@ -391,8 +382,16 @@ begin
 end;
 $function$;
 
+-- Trigger names enforce deterministic alphabetical execution:
+-- first derive mother_animal_id from the IB, then create the confirmed calf.
 drop trigger if exists trg_kibar_create_calf_identity on public.birth_records;
-create trigger trg_kibar_create_calf_identity
+drop trigger if exists trg_kibar_00_birth_animal_identity on public.birth_records;
+drop trigger if exists trg_kibar_10_create_calf_identity on public.birth_records;
+create trigger trg_kibar_00_birth_animal_identity
+before insert or update of insemination_id
+on public.birth_records
+for each row execute function public.kibar_set_birth_animal_identity();
+create trigger trg_kibar_10_create_calf_identity
 before insert or update of calf_name, insemination_id, confirmation_status
 on public.birth_records
 for each row execute function public.kibar_create_calf_identity();
