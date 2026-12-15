@@ -17,8 +17,13 @@ const { chromium } = require('playwright');
   await page.locator('#searchRecords').fill('Mawar');
   await page.locator('#filterRecords').click();
   await page.locator('[data-select-record]').first().waitFor({state:'visible',timeout:10000});
-  await page.locator('[data-select-record]').first().click();
-  if(await page.locator('[data-select-record]').first().getAttribute('aria-pressed')!=='true')throw new Error(role+': selection control did not toggle');
+  const selection=page.locator('[data-select-record]').first();
+  await selection.check();
+  if(!(await selection.isChecked()))throw new Error(role+': animal checkbox did not become checked');
+  if(!(await selection.locator('xpath=ancestor::article[@data-animal-card]').evaluate(el=>el.classList.contains('is-selected'))))throw new Error(role+': selected animal card style did not update');
+  await selection.uncheck();
+  if(await selection.isChecked())throw new Error(role+': animal checkbox did not clear');
+  await selection.check();
   if(role!=='PETERNAK'){
    await page.locator('[data-page="pkb"]:visible').first().click();
    await page.locator('[data-page="birth"]:visible').first().click();
