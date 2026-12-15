@@ -937,6 +937,14 @@ async function loadRecords(){
    await searchPkbIb();selectedPkbIb=pkbIbCache.find(y=>y.id===item.id)||null;await renderPkbResults(pkbIbCache);updatePkbAge();
    if(!selectedPkbIb)opMsg('pkbMsg','Data IB terakhir untuk ternak ini tidak tersedia pada akun ini. Periksa hak akses atau filter lokasi.',true);
    else $('pkbSearchResults').scrollIntoView({behavior:'smooth',block:'center'});
+   return;
+  }
+  if(action==='birth'){
+   showPage('birth');$('birthSearchName').value=item.animal_name;$('birthDistrict').value=item.district||'';
+   if(item.district){$('birthDistrict').dispatchEvent(new Event('change'));const village=$('birthVillage');await new Promise(resolve=>{let attempts=0;const check=()=>{if(!village.disabled&&[...village.options].some(o=>o.value===item.village)){resolve();return}if(++attempts>=30){resolve();return}setTimeout(check,80)};check()});village.value=item.village||'';}
+   await searchBirthIb();const target=document.querySelector('[data-birth-select="'+CSS.escape(item.id)+'"]');
+   if(target){target.click();$('birthSearchResults').scrollIntoView({behavior:'smooth',block:'center'});}
+   else opMsg('birthMsg','IB indukan ini tidak ditemukan pada daftar yang dapat diakses akun ini.',true);
   }
  });
  box.querySelectorAll('[data-edit-record-type]').forEach(btn=>btn.onclick=()=>{const kind=btn.dataset.editRecordType,id=btn.dataset.editRecordId,list=kind==='pkb_record'?pkbBy:birthBy,record=list.find(x=>x.id===id);if(record)openReproductionEditModal(kind,record)});
