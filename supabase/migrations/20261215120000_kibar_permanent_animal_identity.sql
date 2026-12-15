@@ -111,7 +111,7 @@ create or replace function public.kibar_create_animal_ib(
 returns table(animal_id uuid, insemination_id uuid)
 language plpgsql
 security definer
-set search_path = public, private
+set search_path = public, pg_temp
 as $function$
 declare
   v_uid uuid := auth.uid();
@@ -163,10 +163,15 @@ begin
       and (
         v_profile.role in ('ADMIN'::public.kibar_role, 'SUPERADMIN'::public.kibar_role)
         or a.created_by = v_uid
-      );
+      )
+      and lower(trim(a.farmer_name)) = lower(trim(p_ib->>'farmer_name'))
+      and lower(trim(a.animal_name)) = lower(trim(p_ib->>'animal_name'))
+      and lower(trim(a.district)) = lower(trim(p_ib->>'district'))
+      and lower(trim(a.village)) = lower(trim(p_ib->>'village'))
+      and coalesce(lower(trim(a.dam_type)), '') = coalesce(lower(trim(p_ib->>'dam_type')), '');
 
     if v_animal_id is null then
-      raise exception 'Identitas ternak tidak ditemukan atau tidak dapat diakses.' using errcode = '42501';
+      raise exception 'Identitas ternak tidak ditemukan, tidak dapat diakses, atau data identitas tidak cocok.' using errcode = '42501';
     end if;
   end if;
 
