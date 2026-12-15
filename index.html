@@ -807,10 +807,6 @@ function esc(s){return String(s||'-').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
     }
   }
   if(window.supabase&&typeof window.supabase.createClient==='function'){startKibar();return;}
-  const fallback=document.createElement('script');
-  fallback.src='https://unpkg.com/@supabase/supabase-js@2';
-  fallback.onload=startKibar;
-  fallback.onerror=showSdkError;
-  document.head.appendChild(fallback);
+  showSdkError();
 })();
 </script></body></html>
