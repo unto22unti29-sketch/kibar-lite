@@ -398,16 +398,16 @@ drop trigger if exists trg_kibar_birth_animal_identity on public.birth_records;
 drop trigger if exists trg_kibar_00_birth_animal_identity on public.birth_records;
 drop trigger if exists trg_kibar_10_create_calf_identity on public.birth_records;
 create trigger trg_kibar_00_birth_animal_identity
-before insert or update of insemination_id
+before insert or update
 on public.birth_records
 for each row execute function public.kibar_set_birth_animal_identity();
 create trigger trg_kibar_10_create_calf_identity
-before insert or update of calf_name, insemination_id, confirmation_status
+before insert or update
 on public.birth_records
 for each row execute function public.kibar_create_calf_identity();
 
 drop trigger if exists trg_kibar_link_calf_parentage on public.birth_records;
 create trigger trg_kibar_link_calf_parentage
-after insert or update of calf_name, insemination_id, calf_animal_id, confirmation_status
+after insert or update of calf_name, insemination_id, mother_animal_id, calf_animal_id, confirmation_status
 on public.birth_records
 for each row execute function public.kibar_link_calf_parentage();
