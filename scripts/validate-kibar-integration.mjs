@@ -18,7 +18,7 @@ assert.ok(html.includes("sb.from('profiles').select('*').eq('id',data.user.id).m
 assert.ok(html.includes('if(p.role!==role)'), 'Selected login role must be checked against the authenticated profile role.');
 
 for (const table of ['profiles', 'inseminations', 'pkb_records', 'birth_records', 'kibar_villages', 'kibar_audit_logs', 'kibar_repair_queue', 'kibar_spam_items']) {
-  assert.ok(html.includes(\`from('\${table}')\`) || html.includes(\`from("\${table}")\`), \`Missing integration reference for public.\${table}\`);
+  assert.ok(html.includes("from('" + table + "')") || html.includes('from("' + table + '")'), 'Missing integration reference for public.' + table);
 }
 
 assert.doesNotMatch(html, /mock:\/\/kibar-lite|mock-supabase\.js|SIMULASI CODEX/i, 'Simulation adapter/banner must not be present.');
