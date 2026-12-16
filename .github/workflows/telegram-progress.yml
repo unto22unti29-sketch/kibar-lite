@@ -1,0 +1,48 @@
+name: KIBAR Lite Telegram Progress
+
+on:
+  push:
+    branches:
+      - feature/staff-password-reset
+  pull_request:
+    branches:
+      - main
+    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    name: Send progress to Telegram
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          REPOSITORY: ${{ github.repository }}
+          REF_NAME: ${{ github.head_ref || github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          set -eu
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::error::Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in GitHub Actions secrets."
+            exit 1
+          fi
+
+          MESSAGE="$(printf 'KIBAR LITE — PROGRESS UPDATE\n\nRepo: %s\nBranch: %s\nEvent: %s\nCommit: %s\n%s\n%s' \
+            "$REPOSITORY" "$REF_NAME" "$EVENT_NAME" "${COMMIT_SHA:0:7}" "$COMMIT_URL" "$PR_URL")"
+
+          RESPONSE="$(curl --silent --show-error --fail-with-body \
+            --request POST \
+            --url "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${MESSAGE}")"
+
+          printf '%s' "$RESPONSE" | grep -q '"ok":true'
+          echo "Telegram notification sent."

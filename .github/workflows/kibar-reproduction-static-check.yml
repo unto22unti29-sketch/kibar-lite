@@ -1,0 +1,89 @@
+name: KIBAR Reproduction Rules Static Checks
+
+on:
+  push:
+    branches:
+      - feature/reproduction-automation-rules
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  static-check:
+    name: Check inline JavaScript and migration markers
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Extract and syntax-check inline JavaScript
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", html, flags=re.I | re.S)
+          inline = [script for script in scripts if script.strip()]
+          if not inline:
+              raise SystemExit("No inline JavaScript found")
+          Path("/tmp/kibar-inline.js").write_text("\n".join(inline), encoding="utf-8")
+          print(f"Extracted {len(inline)} inline script block(s)")
+          PY
+          node --check /tmp/kibar-inline.js
+
+      - name: Check reproduction migration contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          sql = Path("supabase/migrations/20261208120000_kibar_reproduction_automation.sql").read_text(encoding="utf-8")
+          required = [
+              "approved_petugas_update_automatic_pkb",
+              "approved_petugas_update_automatic_births",
+              "expected_birth_date",
+              "is_manual_override",
+              "kibar_audit_reproduction_changes",
+              "IB date + 9 calendar months + 12 days",
+          ]
+          forbidden = [
+              "cron.schedule",
+              "'POSITIF'::public.kibar_pkb_status",
+              "update public.pkb_records",
+          ]
+          missing = [item for item in required if item not in sql]
+          unsafe = [item for item in forbidden if item in sql]
+          if missing:
+              raise SystemExit("Missing safe migration requirements: " + ", ".join(missing))
+          if unsafe:
+              raise SystemExit("Unsafe migration behavior detected: " + ", ".join(unsafe))
+          print("Safe migration contract verified")
+          PY
+
+      - name: Validate every SQL migration with PostgreSQL parser
+        run: |
+          python3 -m pip install --quiet pglast
+          python3 - <<'PY'
+          from pathlib import Path
+          from pglast import parse_sql
+          files = sorted(Path("supabase/migrations").glob("*.sql"))
+          if not files:
+              raise SystemExit("No SQL migration files found")
+          errors = []
+          for path in files:
+              try:
+                  parse_sql(path.read_text(encoding="utf-8"))
+                  print(f"PASS {path}")
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+          if errors:
+              raise SystemExit("\\n".join(errors))
+          print(f"Validated {len(files)} SQL migration(s)")
+          PY
