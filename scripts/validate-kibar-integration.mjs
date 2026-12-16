@@ -37,9 +37,9 @@ console.log('PASS: existing Supabase project URL and real auth/profile role veri
 console.log('PASS: required KIBAR table integration references');
 console.log('PASS: mock adapter removed and no server-side Supabase secret in browser bundle');
 console.log('PASS: Petugas portal route');
-const pkbStart = html.indexOf("$('pkbForm').onsubmit");
+const pkbFormStart = html.indexOf("$('pkbForm').onsubmit");
 const birthStart = html.indexOf("$('birthForm').onsubmit");
-const pkbSubmit = pkbStart >= 0 && birthStart > pkbStart ? html.slice(pkbStart, birthStart) : '';
+const pkbSubmit = pkbFormStart >= 0 && birthStart > pkbFormStart ? html.slice(pkbFormStart, birthStart) : '';
 const birthSubmit = birthStart >= 0 ? html.slice(birthStart, html.indexOf('function showSuccessToast', birthStart) > birthStart ? html.indexOf('function showSuccessToast', birthStart) : undefined) : '';
 
 assert.ok(pkbSubmit.includes('insemination_id:selectedPkbIb.id'), 'Manual PKB must link to the explicitly selected IB record.');
