@@ -1,11 +1,12 @@
-name: KIBAR Lite 8.0 Visual QA
+name: KIBAR Lite Visual QA — DEMO PETUGAS
 
 on:
   workflow_dispatch:
     inputs:
       target_url:
-        description: "URL halaman DEMO DEV pada deployment preview (contoh: https://preview.example/demo/)"
-        required: true
+        description: "Protected DEMO PETUGAS preview URL (default: approved target)"
+        required: false
+        default: "https://kibar-lite-9bqv2beai-unto22unti29-4154.vercel.app/?_vercel_share=Sx4PawJXW9j3pnkrLJwtYbnJsDpJfl3l&demoRole=PETUGAS"
         type: string
 
 permissions:
@@ -16,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout Fighter branch
+      - name: Checkout isolated Fighter branch
         uses: actions/checkout@v4
         with:
           ref: fighter/kibar-8.0-demo-dev
@@ -26,12 +27,12 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install Playwright
+      - name: Install Playwright and Chromium
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
 
-      - name: Capture KIBAR DEMO pages
+      - name: Capture approved DEMO PETUGAS pages (read-only)
         env:
           KIBAR_DEMO_PHONE: ${{ secrets.KIBAR_DEMO_PHONE }}
           KIBAR_DEMO_PASSWORD: ${{ secrets.KIBAR_DEMO_PASSWORD }}
@@ -42,7 +43,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kibar-lite-visual-qa-${{ github.run_number }}
+          name: kibar-demo-petugas-visual-qa-${{ github.run_number }}
           path: visual-qa-output/
           if-no-files-found: warn
           retention-days: 7
