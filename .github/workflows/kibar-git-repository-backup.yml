@@ -1,0 +1,79 @@
+name: KIBAR Lite Encrypted Git Repository Backup
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/restore-auth-fk-and-clean-dump
+    paths:
+      - .github/workflows/kibar-git-repository-backup.yml
+
+permissions:
+  contents: read
+  actions: write
+
+# Revalidation checkpoint: include the platform inventory and credential audit from 2026-12-14.
+# Final checkpoint: bundle the complete recovery branch, including platform export workflow and inventory.
+
+jobs:
+  backup:
+    name: Bundle all Git refs and encrypt repository history
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full repository history
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify refs and create Git bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p backup-output
+          git fetch --all --tags --prune
+          git bundle create backup-output/kibar-lite-all-refs.bundle --all
+          git bundle verify backup-output/kibar-lite-all-refs.bundle
+          git bundle list-heads backup-output/kibar-lite-all-refs.bundle > backup-output/bundle-heads.txt
+          git show-ref > backup-output/refs.txt
+          git count-objects -v > backup-output/git-object-stats.txt
+          git log -1 --format='%H%n%cI%n%s' > backup-output/head-commit.txt
+          cat > backup-output/README.txt <<'EOF'
+          KIBAR Lite Git repository backup.
+          Contains a Git bundle of fetched local refs and their reachable history.
+          This archive does not contain GitHub Actions secrets, deployment secrets,
+          external Supabase data, Netlify configuration, or Git LFS objects unless
+          those objects are independently included in the repository history.
+          Restore with: git clone kibar-lite-all-refs.bundle kibar-lite
+          Verify with: git bundle verify kibar-lite-all-refs.bundle
+          EOF
+
+      - name: Encrypt repository bundle and create checksum
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_PASSPHRASE" || { echo "Backup passphrase secret is missing."; exit 1; }
+          tar -C backup-output -czf "$RUNNER_TEMP/kibar-lite-git-backup.tar.gz" .
+          printf '%s' "$BACKUP_PASSPHRASE" > "$RUNNER_TEMP/gpg-passphrase"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-file "$RUNNER_TEMP/gpg-passphrase" \
+            --symmetric --cipher-algo AES256 \
+            --output backup-output/kibar-lite-git-backup.tar.gz.gpg \
+            "$RUNNER_TEMP/kibar-lite-git-backup.tar.gz"
+          cd backup-output
+          sha256sum kibar-lite-git-backup.tar.gz.gpg > kibar-lite-git-backup.tar.gz.gpg.sha256
+          gpg --batch --yes --pinentry-mode loopback --passphrase-file "$RUNNER_TEMP/gpg-passphrase" \
+            --decrypt --output "$RUNNER_TEMP/verify.tar.gz" kibar-lite-git-backup.tar.gz.gpg
+          tar -tzf "$RUNNER_TEMP/verify.tar.gz" >/dev/null
+          rm -f "$RUNNER_TEMP/gpg-passphrase" "$RUNNER_TEMP/verify.tar.gz" "$RUNNER_TEMP/kibar-lite-git-backup.tar.gz"
+
+      - name: Upload encrypted Git repository backup
+        uses: actions/upload-artifact@v6
+        with:
+          name: kibar-lite-git-repository-backup
+          path: |
+            backup-output/kibar-lite-git-backup.tar.gz.gpg
+            backup-output/kibar-lite-git-backup.tar.gz.gpg.sha256
+          retention-days: 7
+          if-no-files-found: error

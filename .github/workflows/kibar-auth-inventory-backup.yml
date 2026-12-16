@@ -1,0 +1,119 @@
+name: KIBAR Lite Auth Inventory Backup
+
+on:
+  push:
+    branches:
+      - "fix/restore-auth-fk-and-clean-dump"
+    paths:
+      - ".github/workflows/kibar-auth-inventory-backup.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-auth-inventory:
+    name: Export and encrypt Auth account inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Export paginated Auth users without printing PII
+        env:
+          SUPABASE_URL: https://ulrkpktdtchsrcdoevum.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.KIBAR_SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL" || { echo "Missing repository secret KIBAR_SUPABASE_URL."; exit 1; }
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "Missing repository secret KIBAR_SUPABASE_SERVICE_ROLE_KEY."; exit 1; }
+          node <<'NODE'
+          (async () => {
+          const fs = require('node:fs');
+          const base = process.env.SUPABASE_URL.endsWith('/') ? process.env.SUPABASE_URL.slice(0, -1) : process.env.SUPABASE_URL;
+          const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+          const users = [];
+          const perPage = 100;
+          for (let page = 1; ; page++) {
+            const url = new URL(base + '/auth/v1/admin/users');
+            url.searchParams.set('page', String(page));
+            url.searchParams.set('per_page', String(perPage));
+            const response = await fetch(url, {
+              headers: { apikey: key, Authorization: 'Bearer ' + key }
+            });
+            if (!response.ok) {
+              throw new Error('Auth Admin API returned HTTP ' + response.status + ' on page ' + page);
+            }
+            const payload = await response.json();
+            if (!Array.isArray(payload.users)) throw new Error('Unexpected Auth users response shape.');
+            users.push(...payload.users.map(user => ({
+              id: user.id ?? null,
+              email: user.email ?? null,
+              phone: user.phone ?? null,
+              created_at: user.created_at ?? null,
+              updated_at: user.updated_at ?? null,
+              email_confirmed_at: user.email_confirmed_at ?? null,
+              phone_confirmed_at: user.phone_confirmed_at ?? null,
+              last_sign_in_at: user.last_sign_in_at ?? null,
+              banned_until: user.banned_until ?? null,
+              is_anonymous: user.is_anonymous ?? false,
+              app_metadata: user.app_metadata ?? {},
+              user_metadata: user.user_metadata ?? {}
+            })));
+            if (payload.users.length < perPage) break;
+          }
+          fs.mkdirSync('auth-backup', { recursive: true });
+          fs.writeFileSync('auth-backup/users-inventory.json', JSON.stringify({
+            format: 'kibar-auth-inventory-v1',
+            exported_at: new Date().toISOString(),
+            project_url: base,
+            user_count: users.length,
+            records: users
+          }, null, 2));
+          fs.writeFileSync('auth-backup/SCOPE.txt',
+            'Auth Admin API user inventory only. No passwords/password hashes, refresh tokens, access tokens, MFA secrets, provider configuration, SMTP settings, or Auth runtime configuration are included. This inventory is not a turnkey Auth restore. Recreated users may require password reset and new sessions.\n');
+          console.log('Auth inventory export completed. User records: ' + users.length + '. PII values are not printed.');
+          })().catch(error => { console.error(error.message); process.exit(1); });
+          NODE
+
+      - name: Encrypt inventory and create checksum
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_PASSPHRASE" || { echo "Missing repository secret KIBAR_BACKUP_PASSPHRASE."; exit 1; }
+          printf '%s' "$BACKUP_PASSPHRASE" > "$RUNNER_TEMP/gpg-passphrase"
+          chmod 600 "$RUNNER_TEMP/gpg-passphrase"
+          unset BACKUP_PASSPHRASE
+          tar -czf kibar-auth-inventory.tar.gz -C auth-backup users-inventory.json SCOPE.txt
+          gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-file "$RUNNER_TEMP/gpg-passphrase" --output kibar-auth-inventory.tar.gz.gpg kibar-auth-inventory.tar.gz
+          rm -f "$RUNNER_TEMP/gpg-passphrase" kibar-auth-inventory.tar.gz
+          sha256sum kibar-auth-inventory.tar.gz.gpg > kibar-auth-inventory.tar.gz.gpg.sha256
+          rm -rf auth-backup
+
+      - name: Verify encrypted artifact by decrypting in runner
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$BACKUP_PASSPHRASE" > "$RUNNER_TEMP/gpg-passphrase"
+          chmod 600 "$RUNNER_TEMP/gpg-passphrase"
+          unset BACKUP_PASSPHRASE
+          sha256sum --check kibar-auth-inventory.tar.gz.gpg.sha256
+          gpg --batch --quiet --yes --decrypt --passphrase-file "$RUNNER_TEMP/gpg-passphrase" --output "$RUNNER_TEMP/kibar-auth-inventory.tar.gz" kibar-auth-inventory.tar.gz.gpg
+          rm -f "$RUNNER_TEMP/gpg-passphrase"
+          mkdir -p "$RUNNER_TEMP/auth-verify"
+          tar -xzf "$RUNNER_TEMP/kibar-auth-inventory.tar.gz" -C "$RUNNER_TEMP/auth-verify"
+          node -e "const fs=require('node:fs');const x=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));if(x.format!=='kibar-auth-inventory-v1'||!Array.isArray(x.records)||x.records.length!==x.user_count)process.exit(1);console.log('Encrypted Auth inventory integrity and JSON validation passed. Records: '+x.user_count+'.')" "$RUNNER_TEMP/auth-verify/users-inventory.json"
+
+      - name: Upload encrypted Auth inventory
+        uses: actions/upload-artifact@v6
+        with:
+          name: kibar-lite-auth-inventory
+          path: |
+            kibar-auth-inventory.tar.gz.gpg
+            kibar-auth-inventory.tar.gz.gpg.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Remove temporary decrypted material
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/gpg-passphrase" "$RUNNER_TEMP/kibar-auth-inventory.tar.gz" "$RUNNER_TEMP/auth-verify" auth-backup

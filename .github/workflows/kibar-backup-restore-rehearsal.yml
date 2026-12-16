@@ -1,0 +1,407 @@
+name: KIBAR Lite Backup and Restore Rehearsal
+
+on:
+  push:
+    branches:
+      - "fix/restore-auth-fk-and-clean-dump"
+    paths:
+      - ".github/workflows/kibar-backup-restore-rehearsal.yml"
+      - ".github/workflows/kibar-postgres-dump.yml"
+      - ".github/workflows/kibar-restore-rehearsal.yml"
+      - ".github/workflows/kibar-auth-inventory-backup.yml"
+      - ".github/workflows/kibar-storage-inventory-backup.yml"
+  workflow_dispatch:
+
+# Local disposable rehearsal; no production restore path is configured.
+# Revalidation checkpoint: 2026-12-14 after the platform recovery inventory was committed.
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  backup:
+    name: Create encrypted PostgreSQL backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Verify PostgreSQL client
+        run: docker run --rm postgres:17 pg_dump --version
+
+      - name: Create schema-only and data-only dumps
+        env:
+          KIBAR_DATABASE_URL: ${{ secrets.KIBAR_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$KIBAR_DATABASE_URL"
+          mkdir -p backup-output
+          docker run --rm -e KIBAR_DATABASE_URL -v "$PWD/backup-output:/backup" postgres:17 \
+            pg_dump "$KIBAR_DATABASE_URL" --schema=public --schema=private --schema-only --no-owner --no-privileges --file=/backup/schema.sql
+          docker run --rm -e KIBAR_DATABASE_URL -v "$PWD/backup-output:/backup" postgres:17 \
+            pg_dump "$KIBAR_DATABASE_URL" --schema=public --schema=private --data-only --no-owner --no-privileges --file=/backup/data.sql
+          test -s backup-output/schema.sql
+          test -s backup-output/data.sql
+          grep -q 'kibar_audit_reproduction_changes' backup-output/schema.sql
+          if grep -Eq '^(COPY|INSERT INTO) ' backup-output/schema.sql; then
+            echo "Schema-only dump unexpectedly contains table data."
+            exit 1
+          fi
+
+      - name: Encrypt and checksum backup
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_PASSPHRASE"
+          printf '%s' "$BACKUP_PASSPHRASE" > "$RUNNER_TEMP/gpg-passphrase"
+          chmod 600 "$RUNNER_TEMP/gpg-passphrase"
+          unset BACKUP_PASSPHRASE
+          tar -czf kibar-postgres-dump.tar.gz -C backup-output schema.sql data.sql
+          gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-file "$RUNNER_TEMP/gpg-passphrase" --output kibar-postgres-dump.tar.gz.gpg kibar-postgres-dump.tar.gz
+          rm -f "$RUNNER_TEMP/gpg-passphrase"
+          sha256sum kibar-postgres-dump.tar.gz.gpg > kibar-postgres-dump.tar.gz.gpg.sha256
+          rm -f kibar-postgres-dump.tar.gz
+          rm -rf backup-output
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: kibar-lite-postgres-dump-rehearsal
+          path: |
+            kibar-postgres-dump.tar.gz.gpg
+            kibar-postgres-dump.tar.gz.gpg.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  auth_backup:
+    name: Create encrypted Auth inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Export Auth inventory
+        env:
+          SUPABASE_URL: https://ulrkpktdtchsrcdoevum.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.KIBAR_SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          mkdir -p auth-backup
+          node <<'NODE'
+          (async () => {
+            const fs = require('node:fs');
+            const base = process.env.SUPABASE_URL;
+            const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+            const users = [];
+            for (let page = 1; ; page++) {
+              const url = new URL(base + '/auth/v1/admin/users');
+              url.searchParams.set('page', String(page));
+              url.searchParams.set('per_page', '100');
+              const response = await fetch(url, { headers: { apikey: key, Authorization: 'Bearer ' + key } });
+              if (!response.ok) throw new Error('Auth Admin API returned HTTP ' + response.status + ' on page ' + page);
+              const payload = await response.json();
+              if (!Array.isArray(payload.users)) throw new Error('Unexpected Auth users response shape.');
+              users.push(...payload.users.map(user => ({
+                id: user.id ?? null, email: user.email ?? null, phone: user.phone ?? null,
+                created_at: user.created_at ?? null, updated_at: user.updated_at ?? null,
+                email_confirmed_at: user.email_confirmed_at ?? null, phone_confirmed_at: user.phone_confirmed_at ?? null,
+                last_sign_in_at: user.last_sign_in_at ?? null, banned_until: user.banned_until ?? null,
+                is_anonymous: user.is_anonymous ?? false, app_metadata: user.app_metadata ?? {}, user_metadata: user.user_metadata ?? {}
+              })));
+              if (payload.users.length < 100) break;
+            }
+            fs.writeFileSync('auth-backup/users-inventory.json', JSON.stringify({
+              format: 'kibar-auth-inventory-v1', exported_at: new Date().toISOString(),
+              project_url: base, user_count: users.length, records: users
+            }, null, 2));
+            console.log('Auth inventory created. Records: ' + users.length + '.');
+          })().catch(error => { console.error(error.message); process.exit(1); });
+          NODE
+          unset SUPABASE_SERVICE_ROLE_KEY
+      - name: Encrypt and upload Auth inventory
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_PASSPHRASE"
+          printf '%s' "$BACKUP_PASSPHRASE" > "$RUNNER_TEMP/gpg-passphrase"
+          chmod 600 "$RUNNER_TEMP/gpg-passphrase"
+          unset BACKUP_PASSPHRASE
+          tar -czf auth-inventory.tar.gz -C auth-backup users-inventory.json
+          gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-file "$RUNNER_TEMP/gpg-passphrase" --output auth-inventory.tar.gz.gpg auth-inventory.tar.gz
+          rm -f "$RUNNER_TEMP/gpg-passphrase" auth-inventory.tar.gz
+          sha256sum auth-inventory.tar.gz.gpg > auth-inventory.tar.gz.gpg.sha256
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kibar-lite-auth-inventory
+          path: |
+            auth-inventory.tar.gz.gpg
+            auth-inventory.tar.gz.gpg.sha256
+          if-no-files-found: error
+          retention-days: 7
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/gpg-passphrase" auth-backup
+
+  storage_backup:
+    name: Create encrypted Storage metadata inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Export Storage metadata
+        env:
+          SUPABASE_URL: https://ulrkpktdtchsrcdoevum.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.KIBAR_SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          mkdir -p storage-backup
+          node <<'NODE'
+          (async () => {
+            const fs = require('node:fs');
+            const base = process.env.SUPABASE_URL;
+            const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+            const headers = { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' };
+            async function request(url, options = {}) {
+              const response = await fetch(url, { ...options, headers: { ...headers, ...(options.headers || {}) } });
+              if (!response.ok) throw new Error('Storage API returned HTTP ' + response.status + ' for ' + new URL(url).pathname);
+              return response.json();
+            }
+            const buckets = await request(base + '/storage/v1/bucket');
+            if (!Array.isArray(buckets)) throw new Error('Unexpected Storage bucket response shape.');
+            const inventory = [];
+            for (const bucket of buckets) {
+              const objects = [];
+              for (let offset = 0; ; offset += 100) {
+                const page = await request(base + '/storage/v1/object/list/' + encodeURIComponent(bucket.id), {
+                  method: 'POST', body: JSON.stringify({ prefix: '', limit: 100, offset, sortBy: { column: 'name', order: 'asc' } })
+                });
+                if (!Array.isArray(page)) throw new Error('Unexpected object-list response for bucket ' + bucket.id);
+                objects.push(...page.map(object => ({
+                  name: object.name ?? null, id: object.id ?? null, updated_at: object.updated_at ?? null,
+                  created_at: object.created_at ?? null, last_accessed_at: object.last_accessed_at ?? null,
+                  metadata: object.metadata ?? null, user_metadata: object.user_metadata ?? null
+                })));
+                if (page.length < 100) break;
+              }
+              inventory.push({
+                id: bucket.id, name: bucket.name, public: bucket.public,
+                file_size_limit: bucket.file_size_limit ?? null, allowed_mime_types: bucket.allowed_mime_types ?? null,
+                created_at: bucket.created_at ?? null, updated_at: bucket.updated_at ?? null, objects
+              });
+            }
+            const objectCount = inventory.reduce((sum, bucket) => sum + bucket.objects.length, 0);
+            fs.writeFileSync('storage-backup/storage-inventory.json', JSON.stringify({
+              format: 'kibar-storage-inventory-v1', exported_at: new Date().toISOString(),
+              bucket_count: inventory.length, object_count: objectCount, buckets: inventory
+            }, null, 2));
+            console.log('Storage inventory created. Buckets: ' + inventory.length + '; objects: ' + objectCount + '.');
+          })().catch(error => { console.error(error.message); process.exit(1); });
+          NODE
+          unset SUPABASE_SERVICE_ROLE_KEY
+      - name: Encrypt and upload Storage inventory
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_PASSPHRASE"
+          printf '%s' "$BACKUP_PASSPHRASE" > "$RUNNER_TEMP/gpg-passphrase"
+          chmod 600 "$RUNNER_TEMP/gpg-passphrase"
+          unset BACKUP_PASSPHRASE
+          tar -czf storage-inventory.tar.gz -C storage-backup storage-inventory.json
+          gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-file "$RUNNER_TEMP/gpg-passphrase" --output storage-inventory.tar.gz.gpg storage-inventory.tar.gz
+          rm -f "$RUNNER_TEMP/gpg-passphrase" storage-inventory.tar.gz
+          sha256sum storage-inventory.tar.gz.gpg > storage-inventory.tar.gz.gpg.sha256
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kibar-lite-storage-inventory
+          path: |
+            storage-inventory.tar.gz.gpg
+            storage-inventory.tar.gz.gpg.sha256
+          if-no-files-found: error
+          retention-days: 7
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/gpg-passphrase" storage-backup
+
+  restore:
+    name: Restore into disposable PostgreSQL and validate
+    needs: [backup, auth_backup, storage_backup]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: restore-only-ephemeral
+          POSTGRES_DB: kibar_restore_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d kibar_restore_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Download backup from this workflow run
+        uses: actions/download-artifact@v7
+        with:
+          name: kibar-lite-postgres-dump-rehearsal
+          path: encrypted-backup
+
+      - name: Download Auth and Storage inventories from this workflow run
+        uses: actions/download-artifact@v7
+        with:
+          pattern: kibar-lite-*-inventory
+          path: encrypted-inventories
+          merge-multiple: false
+
+      - name: Verify and validate encrypted Auth and Storage inventories
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$BACKUP_PASSPHRASE" > "$RUNNER_TEMP/gpg-passphrase"
+          chmod 600 "$RUNNER_TEMP/gpg-passphrase"
+          unset BACKUP_PASSPHRASE
+          for name in auth storage; do
+            dir="encrypted-inventories/kibar-lite-${name}-inventory"
+            test -s "$dir/${name}-inventory.tar.gz.gpg"
+            (cd "$dir" && sha256sum --check "${name}-inventory.tar.gz.gpg.sha256")
+            gpg --batch --quiet --yes --decrypt --passphrase-file "$RUNNER_TEMP/gpg-passphrase" --output "$RUNNER_TEMP/${name}-inventory.tar.gz" "$dir/${name}-inventory.tar.gz.gpg"
+            mkdir -p "$RUNNER_TEMP/${name}-inventory"
+            tar -xzf "$RUNNER_TEMP/${name}-inventory.tar.gz" -C "$RUNNER_TEMP/${name}-inventory"
+          done
+          AUTH_FILE="$(find "$RUNNER_TEMP/auth-inventory" -type f -name users-inventory.json -print -quit)"
+          STORAGE_FILE="$(find "$RUNNER_TEMP/storage-inventory" -type f -name storage-inventory.json -print -quit)"
+          test -n "$AUTH_FILE" && test -n "$STORAGE_FILE"
+          node - "$AUTH_FILE" "$STORAGE_FILE" <<'NODE'
+          const fs = require('node:fs');
+          const auth = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          const storage = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+          if (auth.format !== 'kibar-auth-inventory-v1' || !Array.isArray(auth.records) || auth.records.length !== Number(auth.user_count)) {
+            throw new Error('Auth inventory structure/count validation failed. Found records=' + (Array.isArray(auth.records) ? auth.records.length : 'not-array') + ', declared=' + auth.user_count + '.');
+          }
+          if (storage.format !== 'kibar-storage-inventory-v1' || !Array.isArray(storage.buckets)) throw new Error('Storage inventory validation failed.');
+          const objects = storage.buckets.reduce((n, b) => n + (Array.isArray(b.objects) ? b.objects.length : 0), 0);
+          if (objects !== Number(storage.object_count)) throw new Error('Storage object count mismatch.');
+          console.log('Auth inventory validated. Records: ' + auth.user_count + '.');
+          console.log('Storage inventory validated. Buckets: ' + storage.bucket_count + '; objects: ' + objects + '.');
+          console.log('Metadata restore rehearsal passed in an isolated runner. No production Auth or Storage writes were performed.');
+          NODE
+          rm -rf "$RUNNER_TEMP/gpg-passphrase" "$RUNNER_TEMP/auth-inventory.tar.gz" "$RUNNER_TEMP/storage-inventory.tar.gz" "$RUNNER_TEMP/auth-inventory" "$RUNNER_TEMP/storage-inventory"
+
+      - name: Verify, decrypt, and extract
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.KIBAR_BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_PASSPHRASE"
+          printf '%s' "$BACKUP_PASSPHRASE" > "$RUNNER_TEMP/gpg-passphrase"
+          chmod 600 "$RUNNER_TEMP/gpg-passphrase"
+          unset BACKUP_PASSPHRASE
+          cd encrypted-backup
+          sha256sum --check kibar-postgres-dump.tar.gz.gpg.sha256
+          gpg --batch --quiet --yes --decrypt --passphrase-file "$RUNNER_TEMP/gpg-passphrase" --output "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" kibar-postgres-dump.tar.gz.gpg
+          rm -f "$RUNNER_TEMP/gpg-passphrase"
+          mkdir -p "$RUNNER_TEMP/kibar-restore"
+          tar -xzf "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" -C "$RUNNER_TEMP/kibar-restore"
+          test -s "$RUNNER_TEMP/kibar-restore/schema.sql"
+          test -s "$RUNNER_TEMP/kibar-restore/data.sql"
+          if grep -Eq '^(COPY|INSERT INTO) ' "$RUNNER_TEMP/kibar-restore/schema.sql"; then
+            echo "Schema dump contains row data; refusing restore."
+            exit 1
+          fi
+
+      - name: Restore into isolated PostgreSQL
+        env:
+          PGPASSWORD: restore-only-ephemeral
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: kibar_restore_test
+        run: |
+          set -euo pipefail
+          psql --set ON_ERROR_STOP=1 <<'SQL'
+          -- Supabase database roles referenced by RLS policies; these are inert local roles.
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN BYPASSRLS;
+          CREATE SCHEMA auth;
+          CREATE TABLE auth.users (id uuid PRIMARY KEY);
+          CREATE OR REPLACE FUNCTION auth.uid()
+          RETURNS uuid LANGUAGE sql STABLE
+          AS $$ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+          CREATE OR REPLACE FUNCTION auth.role()
+          RETURNS text LANGUAGE sql STABLE
+          AS $$ SELECT NULLIF(current_setting('request.jwt.claim.role', true), '') $$;
+          CREATE OR REPLACE FUNCTION auth.jwt()
+          RETURNS jsonb LANGUAGE sql STABLE
+          AS $$ SELECT COALESCE(NULLIF(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb) $$;
+          SQL
+          psql --set ON_ERROR_STOP=1 --command "DROP SCHEMA IF EXISTS public CASCADE;"
+          psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/schema.sql"
+          printf 'SET session_replication_role = replica;\n' > "$RUNNER_TEMP/kibar-restore/load-data.psql"
+          cat "$RUNNER_TEMP/kibar-restore/data.sql" >> "$RUNNER_TEMP/kibar-restore/load-data.psql"
+          printf '\nSET session_replication_role = origin;\n' >> "$RUNNER_TEMP/kibar-restore/load-data.psql"
+          psql --set ON_ERROR_STOP=1 --file "$RUNNER_TEMP/kibar-restore/load-data.psql"
+          psql --set ON_ERROR_STOP=1 <<'SQL'
+          DO $restore$
+          DECLARE fk record; source_column text; target_column text;
+          BEGIN
+            FOR fk IN
+              SELECT c.conname, c.conrelid, c.conkey, c.confkey
+              FROM pg_constraint c
+              JOIN pg_class t ON t.oid = c.confrelid
+              JOIN pg_namespace n ON n.oid = t.relnamespace
+              WHERE c.contype = 'f' AND n.nspname = 'auth' AND t.relname = 'users'
+            LOOP
+              IF array_length(fk.conkey, 1) <> 1 OR array_length(fk.confkey, 1) <> 1 THEN
+                RAISE EXCEPTION 'Unexpected composite FK to auth.users: %', fk.conname;
+              END IF;
+              SELECT a.attname INTO source_column FROM pg_attribute a
+              WHERE a.attrelid = fk.conrelid AND a.attnum = fk.conkey[1];
+              SELECT a.attname INTO target_column FROM pg_attribute a
+              WHERE a.attrelid = 'auth.users'::regclass AND a.attnum = fk.confkey[1];
+              IF target_column <> 'id' THEN RAISE EXCEPTION 'Unexpected auth.users FK target column'; END IF;
+              EXECUTE format(
+                'INSERT INTO auth.users(id) SELECT DISTINCT %I FROM %s WHERE %I IS NOT NULL ON CONFLICT (id) DO NOTHING',
+                source_column, fk.conrelid::regclass, source_column
+              );
+            END LOOP;
+          END
+          $restore$;
+          DO $validate$
+          DECLARE fk record;
+          BEGIN
+            FOR fk IN
+              SELECT c.conrelid::regclass AS table_name, c.conname
+              FROM pg_constraint c
+              JOIN pg_class t ON t.oid = c.confrelid
+              JOIN pg_namespace n ON n.oid = t.relnamespace
+              WHERE c.contype = 'f' AND n.nspname = 'auth' AND t.relname = 'users'
+            LOOP
+              EXECUTE format('ALTER TABLE %s VALIDATE CONSTRAINT %I', fk.table_name, fk.conname);
+            END LOOP;
+          END
+          $validate$;
+          SQL
+
+      - name: Validate restored tables and foreign keys
+        env:
+          PGPASSWORD: restore-only-ephemeral
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: kibar_restore_test
+        run: |
+          set -euo pipefail
+          table_count=$(psql -Atqc "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema') and table_type='BASE TABLE';")
+          schema_count=$(psql -Atqc "select count(*) from information_schema.schemata where schema_name not in ('pg_catalog','information_schema');")
+          fk_total=$(psql -Atqc "select count(*) from pg_constraint where contype='f';")
+          fk_valid=$(psql -Atqc "select count(*) from pg_constraint where contype='f' and convalidated;")
+          test "$table_count" -gt 0
+          test "$schema_count" -gt 0
+          test "$fk_total" -eq "$fk_valid"
+          echo "Isolated restore passed: tables=$table_count schemas=$schema_count validated_foreign_keys=$fk_valid."
+
+      - name: Remove decrypted files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/kibar-restore" "$RUNNER_TEMP/kibar-postgres-dump.tar.gz" "$RUNNER_TEMP/gpg-passphrase" "$RUNNER_TEMP/auth-inventory" "$RUNNER_TEMP/storage-inventory" "$RUNNER_TEMP/auth-inventory.tar.gz" "$RUNNER_TEMP/storage-inventory.tar.gz" encrypted-backup encrypted-inventories
