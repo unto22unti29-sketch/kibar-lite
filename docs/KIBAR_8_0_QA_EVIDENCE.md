@@ -81,3 +81,13 @@ No production database writes or browser login tests were performed.
 ## Security review refinement — 2026-12-16
 
 Read-only policy/constraint inspection identified a Kelahiran authorization gap: manual INSERT checks the caller's approved staff role and `created_by = auth.uid()`, but does not verify that the referenced IB belongs to that PETUGAS. The frontend's search filter is not a substitute for a database authorization check. This is now an explicit release blocker. The birth parent FK only proves the IB exists; `birth_records.insemination_id` is UNIQUE, allowing one birth row per IB. Do not attempt a live exploit test or change the policy until a reviewed isolated migration and disposable test fixture are approved.
+
+
+## Demo schema proposal and preview verification — 2026-12-16
+
+- Added `docs/KIBAR_8_0_DEMO_ISOLATION_MIGRATION_PROPOSAL.sql`. This is a schema-only proposal stored outside `supabase/migrations/`; it has not been executed. It uses a separate `kibar_demo` schema, membership mapping, demo-only tables and composite tenant-scoped foreign keys. Direct browser table grants are revoked in the proposal; narrowly scoped RPCs remain a prerequisite and are not yet implemented.
+- Added composite tenant foreign keys for animal → IB → PKB/birth relations so cross-tenant parent references are rejected at the database constraint layer.
+- Added a static validator assertion that PETUGAS birth search candidates are constrained by `created_by = me.id`. This is UI defense-in-depth only. The operational Kelahiran INSERT policy still lacks a parent-IB ownership check and remains a release blocker.
+- Vercel preview created and verified READY for exact branch commit `6a27075a6bddddcf0018ef17e68b165dda780e29`: https://kibar-lite-owwunp6ap-unto22unti29-4154.vercel.app/
+- Netlify has no Deploy Preview for `feature/kibar-8.0-integration`. The latest available Netlify preview belongs to `ops/telegram-issue-coordination`; production deployment was skipped due account credit usage. Available Netlify tools expose read-only deploy inspection and production publishing, not a safe branch-preview trigger or branch-deploy setting update. No production publish was attempted.
+- GitHub Actions run #26 passed on the earlier validator commit. No workflow run was returned for latest validator commit `6a27075a6bddddcf0018ef17e68b165dda780e29`; therefore the latest validator change is not yet CI-verified and must not be represented as passed.
