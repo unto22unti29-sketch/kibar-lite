@@ -1,0 +1,35 @@
+name: KIBAR 8.0 Static Integration QA
+
+on:
+  pull_request:
+    branches:
+      - feature/reproduction-automation-rules
+    paths:
+      - 'index.html'
+      - 'petugas/**'
+      - 'scripts/validate-kibar-integration.mjs'
+      - '.github/workflows/kibar-8.0-static-qa.yml'
+  push:
+    branches:
+      - feature/kibar-8.0-integration
+    paths:
+      - 'index.html'
+      - 'petugas/**'
+      - 'scripts/validate-kibar-integration.mjs'
+      - '.github/workflows/kibar-8.0-static-qa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  static-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate KIBAR 8.0 integration
+        run: node scripts/validate-kibar-integration.mjs
