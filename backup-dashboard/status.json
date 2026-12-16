@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "project": "KIBAR Lite",
+  "mode": "snapshot",
+  "lastVerified": "13 Desember 2026",
+  "verifiedCount": 3,
+  "totalCount": 9,
+  "overall": "BELUM LENGKAP",
+  "activeWork": {
+    "title": "Penyempurnaan indikator aktivitas dashboard",
+    "description": "Sedang dikerjakan sekarang: menambahkan penanda alert dan efek pulse pada aktivitas aktif di dashboard. Ini pekerjaan tampilan dashboard; belum berarti ekspor ZIP, database, Auth, atau Storage sedang berjalan."
+  },
+  "components": [
+    {
+      "id": "source",
+      "label": "Source code GitHub",
+      "created": 100,
+      "verified": 100,
+      "status": "verified"
+    },
+    {
+      "id": "edge-functions",
+      "label": "4 Supabase Edge Functions",
+      "created": 100,
+      "verified": 100,
+      "status": "verified"
+    },
+    {
+      "id": "docs",
+      "label": "Manifest & README",
+      "created": 100,
+      "verified": 100,
+      "status": "verified"
+    },
+    {
+      "id": "zip",
+      "label": "Downloadable ZIP",
+      "created": 0,
+      "verified": 0,
+      "status": "not_started"
+    },
+    {
+      "id": "database",
+      "label": "PostgreSQL database export",
+      "created": 0,
+      "verified": 0,
+      "status": "not_started"
+    },
+    {
+      "id": "auth",
+      "label": "Supabase Auth export",
+      "created": 0,
+      "verified": 0,
+      "status": "not_started"
+    },
+    {
+      "id": "storage",
+      "label": "Supabase Storage archive",
+      "created": 0,
+      "verified": 0,
+      "status": "not_started"
+    },
+    {
+      "id": "platform-config",
+      "label": "Netlify configuration & secrets recovery",
+      "created": 0,
+      "verified": 0,
+      "status": "not_started"
+    },
+    {
+      "id": "restore",
+      "label": "Restore rehearsal on new hosting",
+      "created": 0,
+      "verified": 0,
+      "status": "not_started"
+    }
+  ],
+  "note": "Static verified snapshot only. Values change only when this file is updated from real verification evidence."
+}
