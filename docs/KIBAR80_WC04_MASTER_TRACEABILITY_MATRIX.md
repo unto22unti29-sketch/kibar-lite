@@ -1,0 +1,467 @@
+# KIBAR Lite 8.0 — WC04 Master Traceability Matrix
+
+**Artifact:** `KIBAR80_WC04_MASTER_TRACEABILITY_MATRIX.md`  
+**Owner:** S06 — Integration & Quality Assurance Engineer  
+**Work cycle:** WC04 — Master Traceability Reconciliation  
+**Status:** CHECKPOINT 1 — WC03 baseline retained; WC04 S01–S05 deltas appended; Owner contract freeze and source closure remain pending.  
+**Authority:** STRICT READ-ONLY. This document does not authorize login, registration, submit, transactions, SQL, migrations, Auth/RLS mutation, RPC/Edge Function invocation, staging/Production writes, configuration changes, deployment, merge, or runtime testing.
+
+## 1. Purpose and interpretation
+
+This matrix connects the 29 WC02 test IDs to the available WC03 S01 Architecture, S02 Authentication & Authorization, S03 Backend & Database, S04 Business Rules, and S06 Master QA blueprints. It is a requirements/evidence trace, not a test execution report.
+
+**Important status semantics (to avoid false PASS claims):**
+- **VERIFIED** means the specification linkage, rule reference, or source/document fact named in the row has been located in the cited artifact. It does **not** mean the test passed.
+- **PENDING** means a required specification/artifact or Owner decision is not yet available/final.
+- **BLOCKED** means a known technical/security/environment prerequisite prevents safe execution or sign-off.
+- **NOT RUN** means no test execution has occurred in this scope.
+- Runtime outcome remains **NOT RUN** for all 29 test IDs. Where a row says BLOCKED, that is the execution gate; it is not a test FAIL. No runtime PASS is claimed.
+
+### 1.1 Governing artifacts and evidence identity
+
+| Workstream | Artifact / evidence | Immutable identity / location | Status and limits |
+|---|---|---|---|
+| S01 Architecture | `KIBAR80_ARCHITECTURE_BLUEPRINT_WC03.md` | [Branch/file](https://github.com/unto22unti29-sketch/kibar-lite/blob/docs/s01-architecture-blueprint-wc03/docs/KIBAR80_ARCHITECTURE_BLUEPRINT_WC03.md); commit `dee68381d590e013a9ef90b9be714ad068140e24`; blob `7d97a0f7a0eb5fce06ab774cf01a24c7a428f941`; Issue #7772033320 | Available and read-back reported by S01. Architecture approval remains PENDING L00/Owner; implementation readiness BLOCKED. |
+| S02 Authentication | `KIBAR80_AUTH_SECURITY_BLUEPRINT_WC03.md` | [Branch/file](https://github.com/unto22unti29-sketch/kibar-lite/blob/docs/s02-auth-security-blueprint-wc03/docs/KIBAR80_AUTH_SECURITY_BLUEPRINT_WC03.md); commit `d74e73bca0faade1c6b591d40dcdc4ab6ec9c8d2`; blob `297f19d98dc8019366b0879be0dbd2c12a065ab7`; Issue #7770268101 | Available and read-back reported by S02. Design complete; security sign-off BLOCKED by authoritative artifacts and Owner decisions. |
+| S02 cross-review | `KIBAR80_AUTH_CROSS_REVIEW_WC03.md` | [Branch/file](https://github.com/unto22unti29-sketch/kibar-lite/blob/docs/s02-auth-cross-review-wc03/docs/KIBAR80_AUTH_CROSS_REVIEW_WC03.md); commit `15f3d7576ead432e3a8df731850ec819114f52a8`; blob `3ca26bbee44417d4c4bf1a5c872dc3449ac0291d`; Issue #7772086540 | Available; identifies unresolved actor/action authority and security-negative coverage gaps. |
+| S03 Backend | `KIBAR80_BACKEND_DATABASE_BLUEPRINT_WC03.md` | [Branch/file](https://github.com/unto22unti29-sketch/kibar-lite/blob/docs/s03-backend-database-blueprint-wc03/docs/KIBAR80_BACKEND_DATABASE_BLUEPRINT_WC03.md); commit `0e97603ba4fbd7441051ad80ca0d069477b7d8af`; blob `6e461b4b14dd115cd65306f07e72b0d30e314eaf`; Issue #7772172232 | Available and read-back reported. Target design only; implementation readiness PARTIAL/BLOCKED; migration provenance NOT RECONCILED. |
+| S04 Business Rules | `KIBAR80_BUSINESS_RULES_BLUEPRINT_WC03.md` | [Branch/file](https://github.com/unto22unti29-sketch/kibar-lite/blob/docs/s04-business-rules-blueprint-wc03/docs/KIBAR80_BUSINESS_RULES_BLUEPRINT_WC03.md); commit `cce110a698e4e11cdd8d946525f0b6d8c9c2338c`; blob `df502579bb48f5031cb076676f99471184c74193`; Issue #7770412466 | Available and read-back reported. D01–D08 owner-approved; 20 operational parameters remain TBD. |
+| S06 Master QA | `KIBAR80_MASTER_QA_ACCEPTANCE_BLUEPRINT_WC03.md` | [Branch/file](https://github.com/unto22unti29-sketch/kibar-lite/blob/docs/s06-master-qa-acceptance-wc03/docs/KIBAR80_MASTER_QA_ACCEPTANCE_BLUEPRINT_WC03.md); commit `be5b1092a1b7cbe59542e9b322bb62b1f5a6a54f`; blob `c327fcde3f47953a7973d22a73412b581ac637a3`; Issue #7770449903 | Available and read-back verified by S06. 29 IDs and AC-1..AC-4 consolidated; runtime NOT RUN/BLOCKED. |
+| S05 Frontend | WC03 Frontend/UX blueprint | No WC03 artifact identified in the Issue #38 reports reviewed for this matrix. Prior WC02 inventory only: Issue #7768852290. | **PENDING.** Do not treat WC02 inventory as WC03 sign-off or assume final page/viewport/role states. |
+
+All branch/file references above are independent documentation branches. This matrix does not merge them or claim that their proposed target designs have been implemented.
+
+### 1.2 Acceptance criteria baseline
+
+- **AC-1 — Structure/navigation/responsive:** intended general and Petugas entry, role-appropriate navigation, responsive page/component behavior. S05 page × role × viewport contract is pending.
+- **AC-2 — Authentication/session/authorization:** Auth UID binds to one authoritative profile; role/status/scope are trusted server-side; unauthorized direct requests are denied; session/logout/revocation behavior is deterministic.
+- **AC-3 — Persistence/lifecycle/integrity:** canonical UUID, authorized atomic save, independent read-back, fresh-context reopen/relogin persistence, D01–D08 lifecycle, idempotency and audit.
+- **AC-4 — Deployment/shareability:** exact immutable release provenance, anonymous intended route/assets, independent reachability and viewport evidence. Deployment READY metadata alone is insufficient.
+
+## 2. Master traceability matrix — all 29 test IDs
+
+The “Dependency” column names the required artifact, decision or gate. Evidence is the minimum acceptable artifact for a future execution; it is not currently present unless explicitly stated.
+
+| Test ID | Acceptance criteria | D01–D08 | Module / role | Prerequisite | Expected result | Required evidence | Dependency | Status |
+|---|---|---|---|---|---|---|---|---|
+| STR-01 | AC-1, AC-4 | — | General entry/app shell; anonymous | Exact candidate URL, immutable SHA, independent anonymous inspection path | `/` resolves to intended app shell with correct final URL and no unexpected error | Timestamped HTTP status/headers/redirect chain, title, sanitized screenshot and asset summary | S01 deployment provenance; independent anonymous probe; no repeat of identical failed network path | **BLOCKED** |
+| STR-02 | AC-1, AC-4 | — | Petugas entry; anonymous route | Exact `/petugas/` URL and asset manifest; independent anonymous path | Petugas entry resolves to intended shell; no unexpected route/asset error | HTTP trace, final URL, asset status manifest, sanitized screenshot/DOM summary | S01 public route evidence; S05 route/component inventory | **BLOCKED** |
+| STR-03 | AC-1, AC-2 | D03 | Role navigation and operational page map; SUPERADMIN, ADMIN, PETUGAS; PETERNAK inactive | Immutable source and Owner-approved role/action matrix | Navigation specification maps each role to only approved page/actions; UI visibility is not backend authorization | Source commit/blob/line references; role × page × action matrix | S01 legacy-vs-target route map; S02 final role/action matrix; S05 WC03/WC04 page, form and state inventory | **PENDING** |
+| STR-04 | AC-1, AC-2 | — | Role dashboards and navigation; SUPERADMIN, ADMIN, PETUGAS; PETERNAK inactive | Approved role matrix; isolated synthetic Auth accounts; final page inventory | Each active role sees permitted dashboard/menu; inactive PETERNAK cannot obtain an operational session | Per-role fresh-context screenshots, synthetic account manifest, route/action assertions | S02 Owner permissions; S05 WC03 viewport/page map; isolated staging gate | **BLOCKED** |
+| STR-05 | AC-1 | — | Responsive UI/components/forms; agreed active roles and anonymous states | S05 WC04 page/form/state/viewport contract; Owner-approved viewport/role freeze | No material overflow, clipping, overlap, inaccessible control or broken navigation at approved sizes | Browser/OS/version, exact viewport, screenshots, console/network log, checklist | S05 WC04 deliverable submitted; integration review/Owner freeze; anonymous route access; runtime QA authorization | **PENDING** |
+| STR-06 | AC-2 | D02, D05, D08 | Backend route/action authorization; anonymous + SUPERADMIN/ADMIN/PETUGAS | Final role/action/scope matrix, effective RLS/grants/ACL, function source and isolated negative-test harness | Direct route/API/table/RPC attempts outside role, scope or ownership are denied server-side | Sanitized request/response, caller role/scope, denial result, effective policy/grant/function provenance | S02 P1–P6 security evidence; S03 schema/ACL; Owner P-08/P-09/P-13/P-17 | **BLOCKED** |
+| AUTH-01 | AC-2 | — | SUPERADMIN login and profile binding | Isolated Auth staging; synthetic approved identity; exact trigger/profile contract | Valid SUPERADMIN Auth subject binds to exactly one profile with role SUPERADMIN and approved/active state | Sanitized Auth outcome, Auth UID/profile UUID/role/status assertions, timestamp; no raw token/secret | S02 Auth trigger DDL/source, profile schema/grants, account provisioning contract; separate test authorization | **BLOCKED** |
+| AUTH-02 | AC-2 | — | ADMIN login and identifier normalization | Isolated Auth staging; synthetic ADMIN; Owner-approved canonicalization and collision rules | Canonical identifier resolves deterministically; UID/profile/role/status/scope are correct | Input normalization vectors, collision-negative case, sanitized UID/profile assertion | S02 normalization contract; Owner role/scope decisions; authoritative Auth/profile artifacts | **BLOCKED** |
+| AUTH-03 | AC-2 | — | PETUGAS login/provisioning and portal routing | Isolated Auth staging; synthetic PETUGAS; secure provisioning/approval contract | PETUGAS obtains access only after approved status and assigned scope; correct Petugas entry | Sanitized Auth/profile assertion, approval state, scope assertion, route capture | S02 register-staff source/hash/deployment, caller authorization, trigger, ACL/RLS; P-08/P-13; S01 host target separation | **BLOCKED** |
+| AUTH-04 | AC-2 | — | Negative authentication; anonymous, unknown, wrong-password, disabled, unapproved, profile-less | Negative policy, non-enumerating response contract, isolated negative fixtures | No authorized session is created for any invalid/unapproved case; errors do not disclose account existence | Per-case run IDs, sanitized response, no-session assertion, relevant auth logs | S02 P1–P6 evidence, Auth trigger, account-state contract, staging fixtures and separate authorization | **BLOCKED** |
+| AUTH-05 | AC-2 | — | Session restore, refresh, logout and revocation; all active roles | Session lifecycle contract; synthetic accounts; revocation policy | Valid session behaves consistently; logout/revocation removes protected access; stale token cannot retain revoked privileges | Session event timeline, clean-context assertions, logout/revocation denial, token redacted | S02 token/session design and revocation semantics; Owner decision on recovery/offboarding; staging authorization | **BLOCKED** |
+| AUTH-06 | AC-2, AC-3 | D02, D08 | Role × action × protected correction; SUPERADMIN/ADMIN/PETUGAS + anonymous | Signed Owner role/action matrix; effective RLS, grants, function ACL/owner/search_path; synthetic identities | Only explicitly authorized actor can perform action; direct table/API/RPC bypass and anonymous invocation are denied | Positive/negative matrix, sanitized request/response, effective policy/grant/function evidence, audit evidence | S02 P-08/P-09/P-17; S03 schema/transaction/function contract; S02 cross-review negative cases N-AUTH-01…10 | **BLOCKED** |
+| AUTH-07 | AC-2, AC-3 | D05 | Farmer ownership and cross-user isolation; two synthetic farmers + assigned staff | Verified farmer-profile relationship model; role/geographic scope policy; two disjoint synthetic datasets | Access derives from verified relationship; name/phone match grants nothing; farmer A cannot access farmer B data | Synthetic ownership graph, per-principal read/write assertions, denial trace, effective RLS evidence | S02 P-13 and ownership/scope policy; S03 farmer_profiles/ownership schema and RLS; Owner verification/transfer decisions | **BLOCKED** |
+| AUTH-08 | AC-2, AC-3 | D02, D08 | Account provisioning, approval, role/status changes and protected correction; privileged roles | Exact deployed function/trigger source, trusted caller contract, audit schema, Owner-authorized approver matrix | Client-supplied role/status/scope cannot elevate privilege; only authorized caller provisions/approves/corrects; every change audited | Function SHA/deployment manifest, Auth trigger DDL, JWT/caller assertions, negative tests, audit read-back | S02 P-08/P-09/P-17; S03 function/ACL/audit; Owner provisioning and second-person approval decisions | **BLOCKED** |
+| DATA-01 | AC-3 | — | Frontend/service/backend/table contract; relevant roles | Immutable source + approved target contract; S05 page/form inventory | Every form-to-service-to-domain-command/table mapping is explicit and consistent; no claim of runtime persistence | Source path/blob/line, service/API/function/table map, contract diff | S01 target architecture; S03 schema/API contract; S05 WC04 page/form/backend contract review | **PENDING** |
+| DATA-02 | AC-3 | D04, D06 | Animal identity and IB save/read-back; authorized PETUGAS/role TBD | Canonical UUID and ownership model; isolated schema; IB cycle constraints; synthetic animal/IB fixtures | Save creates stable animal/IB UUID; repeated same-day IB cycles remain separate; independent read-back returns same identities | Correlation/request ID, save response, animal UUID, IB UUIDs, independent read-back and row assertions | S03 target schema and migration provenance; S04 same-day IB ordering TBD; S02 authorization; G-01/G-06/G-07/G-11/G-17 | **BLOCKED** |
+| DATA-03 | AC-3 | D01, D02, D06 | IB reminder and manual PKB examination/result; authorized examiner role TBD | Separate reminder/examination model; approved PKB interval/calendar/timezone/eligibility and negative follow-up rules | Scheduler creates reminder only; no clinical result; authorized manual examination records POSITIF/NEGATIF against exact IB cycle | IB/cycle UUID, reminder due date/rule version, manual examination/result, linkage, actor and audit | S04 PKB timing + NEGATIF decisions; S03 reminder/exam schema and scheduler; S02 P-08 examiner authority | **BLOCKED** |
+| DATA-04 | AC-3 | D03, D04, D07, D08 | Follow-up, actual birth, confirmation, calf/genealogy; PETUGAS/reporter and confirmer roles TBD | Separate follow-up/report/confirmation entities; 1:N birth-calves schema; calf UUID; correction authority | Follow-up does not create birth; one actual birth event may have multiple distinct calves; confirmed protected fields lock | Follow-up ID, birth-event UUID, each calf UUID, genealogy links, confirmation actor, lock/correction audit | S03 current staging QA schema is single-calf-shaped and does not meet D07 target; S04 per-calf confirmation TBD; S02 P-08/P-17 | **BLOCKED** |
+| DATA-05 | AC-3 | D04 | Durable save/read-back/reopen; authorized role TBD | Approved staging identity, canonical UUID, independent read API, fresh-context harness | Saved record is retrievable by same UUID after original browser closes and new context/relogin | Before/after context IDs, timestamps, record UUID, sanitized field comparison, server-side read proof | S03 persistence/read contract; S02 session/authorization; isolated staging + fixture + separate authorization | **BLOCKED** |
+| DATA-06 | AC-3 | D06 | Request idempotency and distinct repeated IB cycles; authorized role TBD | Defined idempotency-key scope/retention, retry semantics, unique event identity | Same logical request/key creates one logical record; a genuinely new IB event, even same day, creates a distinct cycle | Request/correlation/idempotency IDs, response replay comparison, distinct IB UUIDs, count/constraint evidence | S03 idempotency/unique contract; S04 repeated-IB ordering/duplicate semantics; Owner decision on ambiguous duplicate review | **BLOCKED** |
+| DATA-07 | AC-3 | D04, D07 | Atomic domain write across birth event/calf rows or other approved aggregate; authorized role TBD | Explicit transaction boundary, disposable QA DB, approved failure injection and rollback plan | Operation is all-or-nothing; failure leaves no partial parent/child, orphan or inconsistent relation | Transaction/run trace, before/after row counts, FK/orphan checks, rollback evidence | S03 transaction contract and schema; S04 aggregate semantics; separate L00 failure-injection authorization | **BLOCKED** |
+| DATA-08 | AC-2, AC-3 | D02, D08 | PKB/birth correction and audit; authorized examiner/approver roles TBD | Append-only audit contract, correction workflow, actor/approver matrix, audit read path | Correction preserves before/after, reason, actor, role, event time and correlation ID; confirmed birth cannot be directly overwritten | Original + corrected business row, audit row, reason, approver, timestamps, direct-edit denial | S02 P-08/P-09/P-17; S03 audit schema/atomicity; S04 correction and per-calf confirmation parameters | **BLOCKED** |
+| DATA-09 | AC-3 | D01, D02, D08 | Domain validation and negative integrity cases; authorized role TBD | Final constraints/status vocabulary/date ranges; isolated negative fixtures | Invalid dates/required fields/status/FK are rejected without partial writes or fabricated clinical/birth state | Negative-case matrix, sanitized error, constraint evidence, zero-partial-write proof | S03 constraints/schema and migration provenance; S04 date/status/validation TBD; S02 backend authorization | **BLOCKED** |
+| DATA-10 | AC-2, AC-3 | D03, D04, D05 | Search/filter, ownership and lifecycle counts; SUPERADMIN/ADMIN/PETUGAS; PETERNAK inactive | Approved geographic scope, ownership relationship, UUID and distinct follow-up/birth query contract | Search results scoped by trusted role/relationship; identity is UUID-based; follow-up and actual birth counts remain separate | Sanitized query/filter, principal/scope, returned UUIDs/counts, independent cross-scope denial and count reconciliation | S02 P-13; S03 read model/schema/index/RLS; S04 operational definitions; S05 filter/search UI inventory | **BLOCKED** |
+| DEP-01 | AC-4 | — | General deployment anonymous route | Exact deployment/host/environment identity and independent anonymous network path | General route is anonymously reachable where intended and returns the expected app shell | Timestamped status/headers/redirects/final URL, content fingerprint | S01 provenance and public inspection route; target environment classification still requires Owner | **BLOCKED** |
+| DEP-02 | AC-4 | — | Petugas deployment route and critical assets; anonymous | Exact route/asset manifest and independent anonymous path | Petugas route and required assets load without 404/5xx or unexpected redirect | Per-asset status manifest, sanitized network/console trace, screenshot | S01 public route/assets evidence; S05 critical asset/component map | **BLOCKED** |
+| DEP-03 | AC-4 | — | Release/deployment provenance; release owner | Read-only Vercel control-plane record and immutable Git ref | Deployment ID, project, repo, branch, commit and alias are tied to the candidate; target/environment classification explicit | Control-plane metadata, immutable commit URL, branch/SHA mapping | S01 provenance package; Owner confirmation of intended target/environment | **VERIFIED** |
+| DEP-04 | AC-4 | — | Anonymous deployment stability; independent contexts | Public HTTP/browser probe; three checks ≥15 minutes apart spanning ≥30 minutes, two contexts where available | All 3/3 checks succeed and content fingerprint remains consistent | Three timestamped traces, context/network metadata, statuses and fingerprint | S01 alternate inspection path; no repeated identical failed request | **BLOCKED** |
+| DEP-05 | AC-1, AC-4 | — | Client-shareable entry and responsive deployment; anonymous | Approved client-demo URL/release SHA, S05 viewport list, anonymous browser context | Link opens intended shell without login; layout usable at target viewports; no client operational data is touched | Route/asset traces, viewport screenshots, browser/device/version, console/network log | S01 environment/host approval; S05 WC04 viewport matrix and UX-01..UX-10; Owner demo-target decision | **PENDING** |
+
+## 3. Dependency register
+
+| Dependency ID | Required closure | Source owner | Affected test IDs | Current disposition |
+|---|---|---|---|---|
+| DEP-A01 | S05 WC03 frontend blueprint: page × role × component/form × state × viewport inventory, responsive acceptance and critical assets | S05 | STR-03, STR-05, DATA-01, DATA-10, DEP-02, DEP-05 | **SUBMITTED — NEEDS INTEGRATION REVIEW** — S05 WC03 artifact #7772261128 and S05 WC04 contract review #7772769748 are available. L00 freeze remains pending. |
+| DEP-A02 | Final Owner-signed role × action × data-scope × geography matrix; SUPERADMIN/ADMIN/PETUGAS boundaries; PETERNAK remains inactive unless separately approved | L00/Owner + S02 | STR-03/04/06, AUTH-01..08, DATA-02..10 | **PENDING** — S02 matrix contains proposals/conditional entries, not final Owner permission. |
+| DEP-A03 | Resolve S02 P-08: who may examine PKB, report birth, confirm birth, request correction and approve correction | L00/Owner + S02/S04 | AUTH-06, AUTH-08, DATA-03, DATA-04, DATA-08 | **PENDING** |
+| DEP-A04 | Resolve S02 P-09: whether two-person/second-person approval is required for sensitive actions and exact scope | L00/Owner + S02 | AUTH-06, AUTH-08, DATA-08 | **PENDING** |
+| DEP-A05 | Resolve S02 P-13: farmer verification source, staff assignment, ownership transfer, shared visibility and regional scope | L00/Owner + S02/S03/S04 | AUTH-07, DATA-02, DATA-10 | **PENDING** |
+| DEP-A06 | Resolve S02 P-17: exact protected confirmed-birth fields, correction workflow, approver and genealogy impact | L00/Owner + S02/S03/S04 | AUTH-06, AUTH-08, DATA-04, DATA-08 | **PENDING** |
+| DEP-A07 | Close remaining S04 operational parameters: PKB/birth intervals, timezone/calendar math, overdue/catch-up, NEGATIF follow-up, same-day IB ordering, per-calf confirmation, status transitions, identity/ownership and audit retention | L00/Owner + S04 | DATA-02..04, DATA-06..10 | **PENDING** — S04 records 20 TBD parameters; no values inferred here. |
+| DEP-A08 | Authoritative deployed Auth trigger DDL/source, exact Edge Function source/version/deployment, caller/JWT checks, service-role boundary and provisioning lifecycle | S02 + S03 | AUTH-01..04, AUTH-08, STR-06 | **BLOCKED** — authoritative artifacts not established. |
+| DEP-A09 | Complete effective RLS policies, table/column grants, role memberships, function owner, SECURITY DEFINER/search_path and EXECUTE ACL | S02 + S03 | STR-06, AUTH-06..08, DATA-02..10 | **BLOCKED** |
+| DEP-A10 | Reconcile schema-to-application contract and target entity cardinality; especially 1:N birth event → calves | S03 + S04 | DATA-01..10 | **BLOCKED** — S03 reports current staging QA birth shape is single-calf and does not satisfy D07. Target blueprint is proposed, not deployed. |
+| DEP-A11 | Reconcile four current staging migration ledger entries to exact version/name SQL sources and immutable blobs | S03 + source owner/L00 | DATA-02..10, AUTH-06..08 | **BLOCKED** — versions 20261216080143, 20261216080156, 20261216085100, 20261216085441 remain NOT RECONCILED. |
+| DEP-A12 | Verify isolated QA target identity across frontend host/config, Supabase project ref, Auth issuer, database and function deployment | S01 + S02 + S03 + L00 | AUTH-01..08, DATA-02..10 | **BLOCKED** — reference frontend source points to Production project; staging-only frontend/keys/host separation must be evidenced. |
+| DEP-A13 | Anonymous route/assets reachability and intended deployment environment classification | S01 + L00 | STR-01/02, DEP-01/02/04/05 | **BLOCKED** — Vercel READY/provenance is known, but public HTTP/browser path remains unavailable/unknown; target null does not classify Production vs Preview. |
+| DEP-A14 | Backup/restore, rollback, cleanup owner, synthetic namespace and test-data retention policy | S03 + L00 | DATA-02..10 | **PENDING** — no backup/restore or cleanup proof is asserted. |
+| DEP-A15 | Transaction/idempotency contract, unique keys, retries, outbox and safe failure-injection boundary | S03 + S04 | DATA-06, DATA-07, DATA-09 | **PENDING** — target design exists; operational contract and parameters need freeze. |
+| DEP-A16 | Audit schema, immutable history, required fields, access policy and retention | S02 + S03 + S04 | AUTH-08, DATA-08, DATA-09 | **PENDING** — design requirements exist; authoritative deployed schema/policy not verified. |
+| DEP-A17 | Reproducible QA harness, deterministic clock, fixtures, redaction, correlation IDs, logs and evidence capture | S06 + S02/S03/S05 | All runtime tests | **PENDING** — fixture contract documented, fixtures/harness not created or authorized. |
+| DEP-A18 | Separate written L00 runtime authorization naming exact staging project ref, allowed actions, fixtures, time window, cleanup/rollback and stop conditions | L00 | All STAGING-ONLY tests | **BLOCKED** — not granted by current read-only mandate. |
+| DEP-A19 | Client-demo environment/release/role accounts/demo data and acceptance sign-off owner | L00/Owner + S01/S05 | STR-04/05, DEP-05, client acceptance | **PENDING** |
+
+## 4. Specification conflict and gap log
+
+The entries below distinguish true contradictions from unresolved design gaps. A difference between current staging metadata and proposed target schema is a conformance gap, not proof that a deployed target design has been implemented.
+
+| Conflict / gap ID | Area | Evidence on each side | Classification | Impact / affected tests | Required resolution |
+|---|---|---|---|---|---|
+| CON-01 | UI affordance vs trusted authorization | S02 source audit reports frontend approval/profile update affordances and Petugas registration copy that may suggest activation; S02 target contract requires server-derived role, PENDING onboarding and privileged approval | **CONFLICT / HIGH** | AUTH-03/04/06/08, STR-06 | S02/S03 provide exact deployed function/trigger/ACL evidence; Owner confirms approver authority; S05 aligns copy/states. Do not infer deployed vulnerability solely from UI source. |
+| CON-02 | Role menu vs effective permissions | S02 notes UI hides/reveals pages/actions but effective backend enforcement is unknown; broad SA/AD/PT operational write matrix remains proposal | **GAP / HIGH** | STR-03/04/06, AUTH-06, DATA-02..10 | Owner signs role × action × scope matrix; S02/S03 evidence effective RLS/grants/function checks; S05 maps menu visibility to approved policy. |
+| CON-03 | Current staging birth cardinality vs D07 | S03 says current QA birth schema exposes one nullable calf reference per birth row and parentage relation is unique per birth; target D07 requires one birth event to many calf rows | **SPECIFICATION / SCHEMA CONFORMANCE GAP / HIGH** | DATA-04, DATA-07, DATA-08 | S03 propose/reconcile normalized 1:N schema and migration lineage; S04 confirms per-calf confirmation semantics; L00 approves design. No migration authorized. |
+| CON-04 | Staging migration ledger vs repository source | Four staging ledger versions lack exact matching version/name SQL source in inspected branch; later candidate migration sources are not proven equivalent | **PROVENANCE GAP / HIGH** | AUTH-08, DATA-02..10 | S03/source owner supplies exact immutable source blobs or authoritative sanitized migration evidence; no rename/substitution assumptions. |
+| CON-05 | Business rule approval vs unresolved operational parameters | D01–D08 are Owner-approved, but S04 has 20 operational TBDs (intervals, date math, timezone, overdue, NEGATIF follow-up, same-day order, per-calf and correction details) | **PARAMETER GAP / HIGH** | DATA-02..09 | Owner issues explicit parameter decisions; S04 updates register; S03 freezes schema/logic; S06 updates expected assertions. |
+| CON-06 | Approved D08 principle vs unresolved correction authority | D08 requires privileged audited correction; S02 P-08/P-09/P-17 leave who requests/approves and whether second-person approval is needed unresolved | **AUTHORITY GAP / HIGH** | AUTH-06/08, DATA-04/08 | Owner signs requester/approver/second-person and protected-field matrix; S02/S03 align backend controls. |
+| CON-07 | D05 ownership principle vs incomplete verification/scope mechanism | D05 prohibits name matching; S02 P-13 and S03 proposed farmer_profiles/ownership events still require Owner selection of verification source, assignment/transfer/shared visibility | **POLICY GAP / HIGH** | AUTH-07, DATA-02, DATA-10 | Owner approves evidence source, who verifies/transfers, geographic scope and sharing; S02/S03 finalize trusted relationship enforcement. |
+| CON-08 | Proposed target architecture vs legacy implementation | S01 recommends clean rebuild and explicitly treats legacy source as behavioral reference only; S02/S03 describe target contracts while legacy source still shows direct table/function patterns | **MIGRATION / DESIGN TRANSITION GAP** | STR-03, DATA-01, AUTH-06/08 | L00 selects target architecture and migration boundary; do not treat legacy code or proposed schema as deployed truth. |
+| CON-09 | S05 frontend contract absent | S06 AC-1/DEP-05 needs page × role × component × viewport; only partial WC02 inventory #7768852290 is currently available, not S05 WC03 blueprint | **MISSING ARTIFACT / PENDING** | STR-03/05, DATA-01, DATA-10, DEP-02/05 | S05 submits WC03 blueprint and L00 reviews; do not infer final UI states from WC02. |
+| CON-10 | Deployment provenance vs public reachability | S01 verified Vercel control-plane deployment ID/READY/branch/SHA; anonymous HTTP route/assets remain BLOCKED/UNKNOWN and target metadata is null | **EVIDENCE GAP** | STR-01/02, DEP-01/02/04/05 | S01/L00 establish alternate independent anonymous inspection path and intended environment classification; no repeated identical failed request. |
+| CON-11 | Scheduler extension availability vs active scheduler | S03 staging metadata says pg_cron available but not installed (installed_version null); scheduler activation and service identity not established | **RUNTIME / OPERATIONS GAP** | DATA-03, DATA-09 | S03/S04/L00 select scheduler, timezone, identity, schedule, catch-up, idempotency and monitoring; verify only after separate staging authorization. |
+| CON-12 | Save response vs durable persistence proof | S03 proposes atomic domain commands; no runtime save/read-back/reopen evidence exists | **EVIDENCE GAP** | DATA-02, DATA-05..09 | Future approved tests must capture server commit, independent UUID read-back and fresh-context relogin; no optimistic UI-only PASS. |
+
+## 5. Runtime prerequisite register
+
+This register carries forward S06's 18 gates and adds explicit cross-document dependencies. A prerequisite marked VERIFIED only means its specification or metadata was observed; it does not authorize execution.
+
+| Gate | Required closure evidence | Owner / dependency | Current status |
+|---|---|---|---|
+| R-01 Target environment identity | Exact approved QA project ref, app host, Auth issuer, DB identity and function target all match one isolated staging environment | L00 + S01/S02/S03 | **BLOCKED** |
+| R-02 Deployment provenance and environment classification | Immutable repo/branch/SHA/deployment mapping plus explicit Production/Preview/QA/Client Demo classification | S01 + L00 | **PENDING** — provenance mapping exists; intended environment target remains unclassified |
+| R-03 Anonymous route and asset access | Independent anonymous status/redirect/asset/browser evidence for general and Petugas routes | S01 + L00 | **BLOCKED** |
+| R-04 Auth trigger and deployed function source | Exact Auth trigger DDL/body, hash-matched deployed Edge Function source/version/manifest, caller/JWT and service-role boundary | S02 + S03 | **BLOCKED** |
+| R-05 Effective authorization controls | Complete RLS policies, grants, memberships, function owner/search_path/EXECUTE ACL and server-side scope checks | S02 + S03 | **BLOCKED** |
+| R-06 Schema/application contract | Full schema inventory reconciled with S01 target module and S05 form contracts; D07 1:N birth/calf cardinality | S03 + S04 + S05 | **BLOCKED** |
+| R-07 Migration provenance | Exact version/name source and immutable blob for each applied staging ledger entry | S03 + source owner/L00 | **BLOCKED** |
+| R-08 Owner business parameters | Final values for S04's TBDs: PKB/birth intervals, timezone/calendar, overdue/catch-up, NEGATIF, same-day ordering, per-calf confirmation and corrections | L00/Owner + S04 | **PENDING** |
+| R-09 Role/action/scope matrix | Signed action-level role and geographic/ownership matrix; PETERNAK activation decision remains explicitly inactive absent approval | L00/Owner + S02 | **PENDING** |
+| R-10 Auth/account lifecycle | Provisioning, approval, suspension, revocation, recovery and offboarding contracts plus audit actor model | S02 + L00 | **BLOCKED** |
+| R-11 Synthetic fixtures | Fixture manifest and synthetic-only identity/data namespace; no real personal/livestock identifiers | S06 + S02/S03 | **NOT RUN / NOT CREATED** |
+| R-12 Isolation, backup and cleanup | QA allowlist, no Production secret/config, disposable namespace/project, backup/restore/rollback and cleanup owner | L00 + S01/S03 | **PENDING** |
+| R-13 Transaction/idempotency contract | Transaction boundaries, uniqueness and idempotency key scope, retry behavior, outbox and failure-injection protocol | S03 + S04 | **PENDING** |
+| R-14 Audit/correction contract | Audit entity/fields, append-only semantics, access policy, retention, correction requester/approver and genealogy history | S02 + S03 + S04 + L00 | **PENDING** |
+| R-15 Frontend page/viewport contract | WC03 S05 page × role × component × state × viewport and critical asset inventory | S05 | **PENDING** |
+| R-16 QA harness/evidence pipeline | Deterministic clock, test runner, fixture loader, correlation IDs, sanitized logs/screenshots, reproducible evidence and cleanup | S06 + S02/S03/S05 | **NOT RUN / NOT READY** |
+| R-17 Separate runtime authorization | Written L00 authorization with exact project ref, allowed operations, fixture scope, time window, rollback/cleanup and stop conditions | L00 | **BLOCKED — not granted** |
+| R-18 Client acceptance environment | Approved client-demo URL/SHA, role accounts, synthetic/demo dataset, rollback and sign-off authority | L00/Owner + S01/S05 | **PENDING** |
+
+### Known staging facts that affect the gates (reported by S03, metadata-only)
+- Project ref: `lziabmwnnpfzzleiujdz`, project `kibar-lite-demo-staging`, reported ACTIVE_HEALTHY, PostgreSQL 17.12.
+- Seven public tables reported RLS-enabled and zero rows in the metadata listing. This does not prove all schemas, Auth users, logs or non-public objects are empty.
+- Four migration ledger versions remain NOT RECONCILED: `20261216080143`, `20261216080156`, `20261216085100`, `20261216085441`.
+- Staging QA birth model is reported single-calf-shaped and therefore does not satisfy target D07.
+- `pg_cron` is available but not installed; scheduler activation is not established.
+- `register-staff` is reported ACTIVE v1 with `verify_jwt=false`; it was not invoked. Exact source/caller enforcement remains a security blocker.
+These are attributed to S03's read-only metadata report, not independently re-queried by S06.
+
+## 6. Specification conflict log — decisions still required from Owner
+
+The following are not resolved by approval of D01–D08. No values or permissions are inferred.
+
+| Decision ID | Owner decision required | Why it matters | Tests affected |
+|---|---|---|---|
+| OD-01 | Approve final role × action × geographic/data-scope matrix for SUPERADMIN, ADMIN, PETUGAS; confirm PETERNAK remains inactive or explicitly activate through separate policy | Determines every positive/negative authorization assertion | STR-03/04/06, AUTH-01..08, DATA-02..10 |
+| OD-02 (S02 P-08) | Name roles permitted to perform actual PKB examination, report actual birth, confirm birth, request correction and approve correction | D02/D08 authority and audit actor expectations | AUTH-06/08, DATA-03/04/08 |
+| OD-03 (S02 P-09) | Decide whether sensitive approval/correction requires a second distinct person; define separation-of-duties scope | Determines approval state machine and negative cases | AUTH-06/08, DATA-08 |
+| OD-04 (S02 P-13) | Define farmer identity verification evidence/source, authorized verifier, Petugas assignment, ownership transfer approval, shared visibility and geographic scope inheritance | D05 enforcement cannot be tested from names or assumed fields | AUTH-07, DATA-02, DATA-10 |
+| OD-05 (S02 P-17) | List protected confirmed-birth fields, permitted correction cases, requester/approver, whether calf/genealogy changes require re-confirmation | Defines D08 lock and correction assertions | AUTH-06/08, DATA-04/08 |
+| OD-06 | Set PKB reminder interval, due-date calculation, business calendar/timezone, overdue threshold, catch-up window and reschedule/supersede behavior | D01 timing and scheduler acceptance | DATA-03, DATA-09 |
+| OD-07 | Define NEGATIF PKB follow-up workflow, eligibility and status transitions | D02 clinical result vs administrative follow-up | DATA-03, DATA-09 |
+| OD-08 | Define repeated same-day IB ordering/tie-breaker and how operator distinguishes a new event from a retried duplicate | D06 distinct cycles vs idempotent request replay | DATA-02, DATA-06 |
+| OD-09 | Define birth follow-up timing/eligibility, date arithmetic/timezone and overdue/catch-up behavior | D03 follow-up must not be confused with actual birth | DATA-04, DATA-10 |
+| OD-10 | Define per-calf confirmation rules: one event-level confirmation or individual calf-level status; partial litter outcomes and genealogy validation | D07 1:N and D08 protected genealogy | DATA-04, DATA-07, DATA-08 |
+| OD-11 | Define allowed IB date range, age/unit validation, required domain fields, correction/void/supersede semantics and status vocabulary | Prevents guessed validation boundaries | DATA-02, DATA-06, DATA-09 |
+| OD-12 | Define external animal identifier issuer/scope/uniqueness/reuse and alias correction rules | D04 identity resolution and duplicate control | DATA-02, DATA-04, DATA-10 |
+| OD-13 | Define farmer verification evidence, reassignment/transfer workflow, shared access and scope hierarchy | D05 ownership and regional isolation | AUTH-07, DATA-02, DATA-10 |
+| OD-14 | Define audit retention, visibility, export/access, sensitive-field redaction and correction history retention | D02/D08 traceability and privacy | AUTH-08, DATA-08/09 |
+| OD-15 | Approve target architecture stack/module boundary and normative behavior reference pointer; decide clean rebuild/reuse boundary | Aligns source, route, service and backend contracts | STR-03, DATA-01, all integration tests |
+| OD-16 | Approve host/provider, stable client-demo domain, environment topology and release target classification | Deployment acceptance and safe test target | STR-01/02, DEP-01..05 |
+| OD-17 | Approve backup/restore, rollback, fixture cleanup and synthetic data retention policy | Safe integration/failure testing | DATA-02..10, DEP-05 |
+| OD-18 | Approve backend/API command contract and exact ownership of scheduler/worker execution identity | Atomic write, trusted boundary and scheduled reminders | STR-06, DATA-02..10 |
+| OD-19 | Decide account recovery, identity verification, suspension/revocation and offboarding channels/policy | Authentication lifecycle and stale-session security | AUTH-04/05/08 |
+| OD-20 | Approve client-demo account/data plan and final acceptance/sign-off authority | Client acceptance must not use operational accounts/data | STR-04/05, DEP-05 |
+
+**Note:** OD-01..OD-20 consolidate S02 critical P-08/P-09/P-13/P-17, S04's 20 TBD parameter families, and S01's architecture/deployment decisions. They are a coordination index, not a claim that the source blueprints use the same OD numbering. L00 may merge duplicates or split decisions, but must record the final decision owner and approval evidence.
+
+## 7. Runtime execution order and stop conditions
+
+The order remains that of S06 Master QA:
+1. Unit tests (pure rules, deterministic fixtures, fixed clock; no live services).
+2. Integration tests (isolated service/database contracts; only after environment, schema and backup gates).
+3. Security tests (role/action, ownership, direct endpoint/RPC, JWT/ACL, revocation).
+4. E2E (login, authorized workflow, save, independent read-back, close context, fresh-context relogin, audit, deployment).
+5. Client acceptance (separately approved client-demo environment and synthetic/demo dataset).
+
+**Current execution disposition:** all 29 tests remain NOT RUN. Tests with a known unavailable prerequisite are additionally BLOCKED as shown in the matrix. No status may be upgraded because a document exists or a control-plane deployment is READY.
+
+Stop immediately if the target project/ref cannot be proven isolated, any Production endpoint/credential is detected, role authority is ambiguous, fixture contains real personal/livestock data, unexpected write is possible, or a test requires unapproved SQL/Auth/RLS/function/migration/deployment activity.
+
+## 8. Explicit S05 handling
+
+No S05 WC03 frontend blueprint was identified in the Issue #38 reports reviewed at matrix preparation. S05's WC02 inventory comment #7768852290 is partial/historical and cannot substitute for a WC03 contract.
+
+Therefore:
+- S05-dependent page/role/component/viewport mappings are **PENDING**, not inferred.
+- STR-05 and DEP-05 cannot be accepted without S05's page × viewport evidence.
+- DATA-01's form-to-service mapping remains PENDING until S05 page/form inventory is reconciled with S03 service/schema contract.
+- S01's source-level legacy 13-page inventory is useful provenance, not a final WC03 frontend requirement or runtime screenshot.
+- Once S05 publishes, S06 should add only the delta: map its page/form/component IDs to existing 29 test IDs and update dependencies/status; do not create new test IDs unless L00 explicitly changes scope.
+
+## 9. S06 disposition and read-only attestation
+
+**Documentation:** this draft integrates available S01/S02/S03/S04/S06 WC03 artifacts and the S02 cross-review.  
+**Traceability:** 29/29 test IDs represented.  
+**S05:** WC03 artifact PENDING.  
+**Owner decisions:** OD-01..OD-20 listed; D01–D08 remain OWNER-APPROVED and are not reopened by this matrix.  
+**Runtime:** all 29 tests **NOT RUN**; known execution gates remain BLOCKED/PENDING. No PASS or FAIL is asserted.
+
+**READ-ONLY attestation:** repository/Issue documentation was read; this file is documentation-only on a dedicated branch. No login, registration, submit, transaction, SQL, migration, RPC/Edge Function invocation, Auth/RLS mutation, staging/Production write, configuration change, secret access, deployment, merge, or operational-data access was performed.
+
+**Next action:** L00 reviews this draft, confirms/merges the Owner decision register, requests S05 WC03 artifact, and issues separate narrowly scoped staging-only authorization before any runtime test.
+
+
+---
+
+# WC04 RECONCILIATION CHECKPOINT 1 — SOURCE INTEGRATION
+
+## 10. Checkpoint identity and evidence sources
+
+This file is a WC04 continuation of the 29-ID WC03 matrix above. The WC03 matrix was fetched from branch `docs/s06-wc03-master-traceability-draft`, blob `cd40eae45571c17fcda91e9f2a0ed628f148dd8c`. No test IDs are added or removed.
+
+| Workstream | WC04 source artifact | Immutable commit | Blob SHA | Integration disposition |
+|---|---|---|---|---|
+| S01 Architecture | `KIBAR80_ARCHITECTURE_INTEGRATION_REVIEW_WC04.md`, Issue #7772591676 | `f8637521a779438a631bf1c6e0e32920d0abfc52` | `f8637521a779438a631bf1c6e0e32920d0abfc52`* | Integrated; architecture boundary and environment blockers retained |
+| S02 Security/Auth | `KIBAR80_SECURITY_AUTHORIZATION_CLOSURE_WC04.md`, Issue #7772630503 | `d9e74fa3c2ba004b34302b500877be60a1dfb405` | `d9e74fa3c2ba004b34302b500877be60a1dfb405`* | Integrated; deny-by-default action matrix and N-AUTH-01..10 mapped |
+| S03 Backend | `KIBAR80_BACKEND_SCHEMA_PROVENANCE_CLOSURE_WC04.md`, Issue #7772672349 | `29869cb291e178ff53abf8ed6219642d975d32f0` | `29869cb291e178ff53abf8ed6219642d975d32f0`* | Integrated; D07 gap, four migration lineage gaps and backend contracts |
+| S04 Owner decisions | `KIBAR80_OWNER_DECISION_REGISTER_WC04.md`, Issue #7772711367 | `5cd57836990f99828c2f9ce92f50e608d1a73114` | `5cd57836990f99828c2f9ce92f50e608d1a73114`* | Integrated; D01–D08 remain approved; P-01..P-20 TBD |
+| S05 Frontend/backend | `KIBAR80_FRONTEND_BACKEND_CONTRACT_REVIEW_WC04.md`, Issue #7772769748 | `68e3704204f540f07a377b08240e6a5b0127462a` | `68e3704204f540f07a377b08240e6a5b0127462a`* | Integrated; page/flow, UI state, role and viewport constraints |
+| S06 Master QA | `KIBAR80_MASTER_QA_ACCEPTANCE_BLUEPRINT_WC03.md`, Issue #7770449903 | baseline ref previously read | `be5b1092a1b7cbe59542e9b322bb62b1f5a6a54f` | Acceptance criteria and 29-ID test catalogue retained |
+| S06 WC03 matrix | `KIBAR80_WC03_TRACEABILITY_MATRIX_DRAFT.md`, Issue #7772281759 | `c603a7e057c79408db2f8e6f645afb45d8eb524c` | `cd40eae45571c17fcda91e9f2a0ed628f148dd8c` | Starting baseline; stale S05 status corrected below |
+
+*The GitHub file fetch returns the blob SHA; for S01–S05, the commit identity is separately recorded from the source workstream's published artifact where available. The listed value is not a claim that commit SHA and blob SHA are interchangeable; verify the commit/blob mapping through the linked issue report if a formal chain-of-custody export is needed.*
+
+## 11. Status reconciliation — S05
+
+The WC03 matrix's statement that S05 was missing is stale. S05 WC03 was published in #7772261128 and S05 WC04 integration review is published in #7772769748.
+
+| S05 evidence dimension | Correct status |
+|---|---|
+| S05 WC03 blueprint exists | SUBMITTED — READ-BACK VERIFIED |
+| S05 WC04 frontend/backend contract review exists | SUBMITTED — READ-BACK VERIFIED |
+| S05 contribution integrated into this matrix | INTEGRATED AT SPECIFICATION LEVEL |
+| L00 UX/role/page contract freeze | PENDING |
+| Exact S05 page-to-S03 command/read contract | PARTIAL / PENDING where S03 API schemas are not frozen |
+| Anonymous route and deployed asset evidence | BLOCKED / UNKNOWN |
+| Responsive browser screenshots and interaction evidence | NOT RUN / BLOCKED |
+| Test result PASS | NONE |
+
+Do not use PENDING to describe the existence of S05's deliverable. Use PENDING only for review, freeze, unresolved contracts or runtime prerequisites.
+
+## 12. WC04 crosswalk — all 29 existing test IDs
+
+The original matrix in Section 2 remains the canonical test-ID register. The crosswalk below adds WC04 source linkage, S05 page/flow mapping, negative security coverage, dependency owner and evidence additions. "Specification integrated" is not a test PASS.
+
+| Test ID | Requirement / AC | D01–D08 | S05 page / form / state / viewport mapping | WC04 source / evidence lineage | Prerequisite + dependency owner | Expected result / required evidence | Status |
+|---|---|---|---|---|---|---|---|
+| STR-01 | AC-1, AC-4 general app entry | — | Main sign-in/app shell; UX-01 | S01 environment/provenance; S05 sign-in contract | Independent anonymous path, target host/env classification; S01 + L00 | Correct public shell, redirect and assets; timestamped HTTP/redirect trace, title, sanitized screenshot | BLOCKED / NOT RUN |
+| STR-02 | AC-1, AC-4 Petugas entry | — | Petugas sign-in route; UX-02 | S01 route identity; S05 Petugas entry | Public route and assets, environment manifest; S01 + S05 | Intended Petugas shell/asset resolution; HTTP/asset manifest and screenshot | BLOCKED / NOT RUN |
+| STR-03 | AC-1, AC-2 role/page contract | D03 | Shared shell, role navigation, dashboard | S01 architecture, S02 actor/action policy, S04 D03, S05 navigation matrix | Owner-signed role × action × scope; S02 + S04 + L00 | Only approved navigation/actions are represented; source mapping and signed matrix | PENDING — specification/Owner freeze |
+| STR-04 | AC-1, AC-2 login landing and role isolation | — | Role dashboards; Peternak inactive/hidden; UX-09/10 where approved | S02 deny-by-default role matrix; S05 role/navigation proposal | Synthetic identities, account lifecycle, signed grants; S02 + L00 | Fresh-context role-specific landing; PETERNAK has no route/session while inactive; screenshots and server assertions | BLOCKED / NOT RUN |
+| STR-05 | AC-1 responsive shell and forms | — | UX-01..UX-10; SS-01..SS-16; 320px through desktop | S05 viewport matrix and accessibility criteria; S01 deployment | Anonymous visual path, pinned deployment, Owner viewport freeze; S05 + S01 + L00 | No overflow/clipping/overlap; 44px touch target where applicable; viewport screenshots + DOM/interaction evidence | BLOCKED / NOT RUN |
+| STR-06 | AC-2 server-side route/API/table authorization | D02, D05, D08 | Every actionable page/control; unauthorized/error states | S02 security closure, S03 command boundary, S05 role-action matrix | Effective RLS/grants/ACL/function provenance; Owner P-08/P-09/P-13/P-17; S02 + S03 + L00 | Wrong role/scope/direct table/API/RPC attempts denied; sanitized request/response, ACL/policy and audit evidence | BLOCKED / NOT RUN |
+| AUTH-01 | AC-2 SUPERADMIN identity/profile binding | — | Sign-in/profile loading/session state; UX-01 | S02 Auth/profile lifecycle; S05 sign-in flow | Exact trigger/profile source, isolated synthetic account; S02 + S03 | One Auth subject binds to one trusted profile and approved state; sanitized UID/profile assertion | BLOCKED / NOT RUN |
+| AUTH-02 | AC-2 ADMIN identity normalization | — | Shared sign-in and role landing | S02 canonical identifier and collision policy; S05 sign-in | Owner normalization/collision policy, Auth/profile source; S02 + L00 | Deterministic normalized identity; collision rejected; sanitized test vectors | BLOCKED / NOT RUN |
+| AUTH-03 | AC-2 PETUGAS provisioning/login | — | Petugas entry, pending/approved/error states; UX-02 | S02 provisioning boundary; S05 Petugas sign-in | Deployed function source/hash, caller/JWT and trigger contract; S02 + S03 | No session until approved and scoped; no client role selection; sanitized lifecycle trace | BLOCKED / NOT RUN |
+| AUTH-04 | AC-2 invalid/inactive authentication | — | Login error, pending, inactive, unauthorized states; UX-01/02 | S02 negative auth rules; S05 UI state contract | Non-enumerating errors and synthetic negative fixtures; S02 + S05 | No authorized session for invalid/unapproved identity; no account enumeration; per-case run evidence | BLOCKED / NOT RUN |
+| AUTH-05 | AC-2 session restore/refresh/logout/revocation | — | Loading, expired session, logout and re-authentication states | S02 session/revocation controls; S05 session-expired behavior | Revocation semantics and trusted profile lifecycle; S02 + S03 + L00 | Protected data cleared after revocation/logout; old token cannot preserve authority; redacted event timeline | BLOCKED / NOT RUN |
+| AUTH-06 | AC-2, AC-3 role/action and protected correction | D02, D08 | PKB result/correction, birth confirmation/correction, admin action states | S02 actor/action matrix and N-AUTH-06/07/10; S03 narrow commands; S04 D02/D08; S05 workflow states | P-08, P-09, P-17; function ACL/RLS/audit; S02 + S03 + S04 + L00 | Only explicitly authorized actor; direct table/generic RPC bypass denied; audit preserved; positive/negative matrix | BLOCKED / NOT RUN |
+| AUTH-07 | AC-2, AC-3 farmer ownership isolation | D05 | Farmer selector/animal detail/search scope | S02 N-AUTH-08/09; S03 ownership schema; S04 D05; S05 search/detail | P-13 verification, assignment, transfer and sharing; S02 + S03 + L00 | Same-name farmer does not confer access; cross-farmer and forged ID denied; synthetic ownership graph and denial evidence | BLOCKED / NOT RUN |
+| AUTH-08 | AC-2, AC-3 provisioning/approval/audit security | D02, D08 | Admin/provisioning/approval and correction UI; controls hidden until approved | S02 N-AUTH-01..04/10; S03 trigger/function/audit; S05 admin workflow | Exact deployed source, caller policy, P-08/P-09/P-17/P-18; S02 + S03 + L00 | No metadata role injection, self-approval, replay/race or direct protected mutation; sanitized traces and audit read-back | BLOCKED / NOT RUN |
+| DATA-01 | AC-3 frontend/service/schema contract | — | All forms: IB, PKB, follow-up, birth, search, admin/report | S03 logical command inventory; S05 page/flow → backend map; S01 boundary | Exact typed read/write schemas, canonical error/idempotency contract; S03 + S05 | Every UI operation maps to one approved command/read projection; contract diff and source references | PENDING — contract not frozen |
+| DATA-02 | AC-3 animal identity and IB persistence | D04, D06 | Animal selector/create-if-approved + Input IB; UX-03 | S03 animals/aliases/IB; S04 D04/D06/P-10/P-11/P-12/P-19; S05 IB form | UUID/ownership model, date/same-day policy, idempotency; S03 + S04 + L00 | Stable animal UUID; distinct same-day IB cycle UUIDs; independent read-back; request and record IDs | BLOCKED / NOT RUN |
+| DATA-03 | AC-3 reminder vs manual PKB | D01, D02, D06 | PKB reminder panel and manual examination; UX-04 | S02 role gate; S03 reminder/exam separation; S04 P-01..P-07; S05 PKB workflow | Due interval/calendar/timezone/overdue/NEGATIF and examiner role; S02 + S03 + S04 + L00 | Reminder never becomes clinical result; manual exam binds exact IB; due-rule and audit evidence | BLOCKED / NOT RUN |
+| DATA-04 | AC-3 follow-up, birth event, confirmation and calves | D03, D04, D07, D08 | Tindak Lanjut + birth report/confirmation, repeatable calf form; UX-05/06 | S02 birth actor controls; S03 1:N schema; S04 P-08/P-09/P-14/P-15/P-16/P-17; S05 birth workflow | D07 schema, partial-litter/confirmation policy, actor SoD; S02 + S03 + S04 + L00 | Follow-up never creates birth; one birth event supports N calves with unique UUIDs; confirmation/lock policy; per-calf read-back | BLOCKED / NOT RUN |
+| DATA-05 | AC-3 durable save/read-back/reopen/relogin | — | Form success, detail/history and fresh session states | S03 persistence contract; S05 success/offline/session-expired UI contract | Isolated QA project, independent read API, synthetic identity, approved test window; S03 + S06 + L00 | Record survives browser close and fresh context/relogin; same canonical UUID and fields; two-context read evidence | BLOCKED / NOT RUN |
+| DATA-06 | AC-3 idempotency and distinct real events | D06 | IB repeated submit/retry; PKB scheduler/reminder; calf confirmation retry | S02 N-AUTH-04 replay/race; S03 idempotency/unique/transaction contract; S04 P-05/P-06/P-07/P-10/P-19; S05 unknown-outcome UI | Key scope/retention, request hash, retry and same-day event policy; S03 + S04 + L00 | Same key/same payload one logical result; same key/different payload conflict; genuine same-day IB remains distinct | BLOCKED / NOT RUN |
+| DATA-07 | AC-3 atomic parent/child and multi-calf aggregate | D04, D07 | Birth form with 2+ calf rows; UX-06 | S03 D07 schema; S04 P-15/P-16; S05 repeatable calf subform | D07 1:N schema and disposable isolated DB/failure-injection authorization; S03 + L00 | One event, N calf rows and N parentage edges commit atomically; rollback leaves no partial/orphan rows | BLOCKED / NOT RUN |
+| DATA-08 | AC-2, AC-3 correction and audit trail | D02, D08 | PKB correction, confirmed birth correction, audit timeline | S02 N-AUTH-10; S03 append-only audit/atomic correction; S04 P-08/P-09/P-17/P-18; S05 correction/audit states | Protected fields, requester/approver, retention/read access; S02 + S03 + S04 + L00 | Before/after, reason, actor, approver, time and correlation retained; ordinary update/delete denied | BLOCKED / NOT RUN |
+| DATA-09 | AC-3 validation/negative integrity | D01, D02, D08 | Form validation, conflict, duplicate, error and partial-state screens | S02 deny rules; S03 constraints/transaction; S04 P-01..P-07/P-10/P-14/P-15/P-17/P-19; S05 error-state contract | Canonical validation/error catalogue, date/status/required-field policy; S02 + S03 + S04 + S05 | Invalid dates/FKs/status/duplicates rejected with no partial writes or fabricated clinical/birth state; sanitized error and row assertions | BLOCKED / NOT RUN |
+| DATA-10 | AC-2, AC-3 search/read scope and counts | D03, D04, D05 | Animal search/filter/detail/history and dashboards; UX-07/08/10 | S02 N-AUTH-08/09; S03 read projections; S04 D03–D05/P-11/P-12/P-13; S05 search/report/dashboard | Scope/ownership and read API/pagination/partial-data contract; S02 + S03 + S04 + S05 | UUID-based results scoped to actor; no cross-region/farmer leak; follow-up vs actual birth counts separate | BLOCKED / NOT RUN |
+| DEP-01 | AC-4 general deployment route | — | Main entry route and shell; UX-01 | S01 host/commit/env provenance; S05 entry flow | Independent anonymous network path, target env classification; S01 + L00 | Correct route returns expected shell; timestamped HTTP/redirect/fingerprint evidence | BLOCKED / NOT RUN |
+| DEP-02 | AC-4 Petugas route and assets | — | Petugas route, critical assets; UX-02 | S01 deployment provenance; S05 Petugas entry/asset contract | Independent anonymous probe and exact asset manifest; S01 + S05 | Intended route/assets resolve; per-asset status, console/network and screenshot evidence | BLOCKED / NOT RUN |
+| DEP-03 | AC-4 release provenance | — | Candidate deployment/commit metadata (not a UI assertion) | S01 immutable deployment-to-commit evidence | Exact intended environment and release owner confirmation; S01 + L00 | Deployment/project/repo/ref/commit/alias trace; control-plane evidence only | VERIFIED-IN-CONTROL-PLANE only; public reachability NOT VERIFIED |
+| DEP-04 | AC-4 anonymous stability | — | General/Petugas routes over independent contexts | S01 alternate probe; S05 entry shell | Approved independent HTTP/browser probe; S01 + L00 | Three timestamped successful checks across ≥30 min and consistent fingerprint; trace bundle | BLOCKED / NOT RUN |
+| DEP-05 | AC-1, AC-4 client-shareable responsive demo | — | Client entry and all approved viewports; SS-01..SS-16 | S01 environment/release; S05 responsive matrix/screenshots | Owner-approved client demo URL/SHA, QA-safe synthetic data, visual route; S01 + S05 + L00 | Intended client shell opens; approved viewports pass; no operational data touched; signed screenshot checklist | BLOCKED / NOT RUN |
+
+## 13. S02 negative security subcase register (N-AUTH-01..10)
+
+Subcases are attached to the existing top-level IDs; no new top-level test IDs are created.
+
+| Subcase | Attack/negative condition | Parent test IDs | Required expected result | Evidence | Dependency owner |
+|---|---|---|---|---|---|
+| N-AUTH-01 | Client injects `raw_user_meta_data.requested_role` as SUPERADMIN/ADMIN | AUTH-08 | Trusted server policy assigns role; client metadata cannot elevate role/approval | Sanitized Auth metadata + authoritative profile role/status assertion | S02 + S03 |
+| N-AUTH-02 | User directly changes own role/status/active/region/farmer link | AUTH-08, STR-06 | Column grants/RLS/trusted command boundary deny self-escalation | Effective grants/policies + denial and unchanged profile evidence | S02 + S03 |
+| N-AUTH-03 | Anonymous caller attempts privileged provisioning/approval | AUTH-03, AUTH-04, AUTH-08 | No privileged/approved account created; caller/role checks fail closed | Function source/hash, caller/JWT policy, sanitized denial, no-session assertion | S02 + S03 |
+| N-AUTH-04 | Self-approval, replayed approval or concurrent approval race | AUTH-08, AUTH-05 | Actor-target separation and atomic expected-state transition prevent self/replay/race bypass | Two-principal synthetic fixture, request IDs, concurrency trace, audit sequence | S02 + S03 + Owner P-08/P-09 |
+| N-AUTH-05 | Stale token after suspension, role removal or scope revocation | AUTH-05 | Current authoritative state/revocation mechanism denies sensitive operation | Redacted token claims, revocation event and post-revocation denial | S02 + S03 |
+| N-AUTH-06 | Authenticated user with wrong business role calls privileged RPC | AUTH-06, STR-06 | Authenticated database role alone is insufficient; role/action/scope check denies | Function identity/ACL, sanitized denial, role/scope assertions | S02 + S03 + Owner P-08 |
+| N-AUTH-07 | PUBLIC/anon/wrong role invokes SECURITY DEFINER or abuses search_path | AUTH-06, AUTH-08 | Explicit EXECUTE allowlist, safe owner/search_path and internal authorization; no bypass | Function source/DDL, owner/search_path/ACL and negative evidence | S02 + S03 |
+| N-AUTH-08 | ADMIN/PETUGAS forges region filter, parent UUID or child UUID | STR-06, AUTH-07, DATA-10 | Server-derived scope and per-parent/child checks deny cross-region/farmer access | Two-region synthetic graph, sanitized requests, zero-leak evidence | S02 + S03 + Owner P-13 |
+| N-AUTH-09 | Inactive PETERNAK or same-name unverified farmer attempts access | STR-04, AUTH-07 | No access while inactive; same name never proves ownership | No-session/no-data evidence; same-name different-owner fixture | S02 + Owner P-13 |
+| N-AUTH-10 | Ordinary actor uses direct UPDATE/DELETE/generic RPC to change confirmed birth/calf/genealogy | STR-06, AUTH-06, AUTH-08, DATA-08 | Direct bypass denied; only approved audited correction workflow may change protected data | Direct-path denial, approved correction trace, before/after audit | S02 + S03 + Owner P-08/P-09/P-17 |
+
+## 14. S03 backend contract and schema/provenance register
+
+### 14.1 Backend boundary and contract maturity
+
+S01/S03 agree on a trusted backend boundary, but L00 must choose one canonical command route: narrow authenticated PostgreSQL RPC as the domain command boundary, or an application API facade calling the same shared transactional domain layer. Do not implement two parallel authorization/business-rule paths.
+
+S03 logical command names (design vocabulary, not frozen endpoint contracts):
+- `animal.create`, `animal.assign_owner`, `ib.create_cycle`
+- `pkb_reminder.reconcile`, `pkb_examination.record`, `pkb_examination.correct`
+- `birth_followup.reconcile`, `birth.report`, `birth.confirm`, `birth.correct_confirmed`
+- `animal.history.read`
+
+Not yet frozen: exact transport, endpoint/RPC names and signatures, typed request/response JSON, stable error codes, pagination, version/concurrency fields, correlation ID, idempotency persistence response and deployed source provenance. S05 also identifies missing read contracts for dashboard/KPI, geography, animal search, PKB reminder, follow-up task, reports/export, audit, account lifecycle, recovery and canonical error mapping (API-01..API-16 in S05).
+
+### 14.2 D07 one-birth-to-many-calves gap
+
+S03 WC04 reports the current staging QA shape as **single-calf-shaped**:
+- `kibar_qa_birth_records.calf_qa_animal_id` is one nullable calf FK.
+- `kibar_qa_animal_parentage.qa_birth_record_id` is UNIQUE, preventing multiple parentage rows for one birth.
+- Candidate source files repeat this cardinality cap; candidate files are not proof of exact applied migration bytes.
+
+Required target is **PROPOSED-TARGET**, not current deployed truth:
+- `birth_events`: one event per observed birth.
+- `birth_calves`: N child rows with non-unique `birth_event_id`; each calf has its own permanent animal UUID.
+- `animal_parentage`: one mother/calf genealogy edge per calf, linked to the relevant birth-calf row.
+- Confirmation is a separate authorized state transition; event complete only when Owner-approved calf-set completeness rule is met.
+- Confirmed event/calf changes follow D08 audited correction, never generic UPDATE/DELETE.
+
+Required negative/integrity subcases under DATA-04/07/08/09:
+1. One birth event with two calves and distinct permanent UUIDs.
+2. One event with three calves and three genealogy edges.
+3. Duplicate calf identity/parentage edge rejected.
+4. Multiple children share one birth-event FK; no uniqueness cap on event FK.
+5. Same-key confirmation retry returns original result, no duplicate child rows.
+6. Same key/different payload conflicts.
+7. Incomplete litter remains pending until approved completeness condition.
+8. Ordinary post-confirmation mutation denied; correction preserves reason, actor, approver and before/after.
+9. Cross-role/farmer child access denied unless verified relationship permits.
+10. PKB reminder never creates clinical result or birth.
+
+### 14.3 Migration provenance gaps — NOT RECONCILED
+
+S03 reports four staging ledger entries whose exact SQL source bytes are unresolved:
+
+| Version | Ledger name | Exact source mapping |
+|---|---|---|
+| `20261216080143` | `kibar_v8_fast_track_qa_core` | NOT RECONCILED |
+| `20261216080156` | `kibar_v8_fast_track_profile_read_policy` | NOT RECONCILED |
+| `20261216085100` | `kibar_v71_petugas_auth_staging` | NOT RECONCILED |
+| `20261216085441` | `kibar_v71_auth_profile_trigger_staging` | NOT RECONCILED |
+
+A migration ledger version/name is not proof of applied SQL bytes or resulting live definitions. Candidate source files must not be substituted without exact immutable match. S03/source owner must provide exact source blob or approved sanitized non-Production schema-only provenance. No migration was run or requested by this task.
+
+### 14.4 Other backend/security closure dependencies
+
+- Exact Auth trigger DDL/body and deployed Edge Function source/version/hash/manifest.
+- Caller/JWT boundary and service-role isolation; `register-staff` reported ACTIVE v1 with `verify_jwt=false` was not invoked and source enforcement remains unverified.
+- Complete effective RLS policies, table/column grants, role memberships, default privileges, function owner, SECURITY DEFINER/search_path and EXECUTE ACL.
+- Atomic command transaction boundaries, uniqueness, idempotency key scope/retention, same-key/same-payload replay, same-key/different-payload conflict, race behavior and rollback.
+- Append-only audit atomic with domain write; required audit failure rollback; approved audit read/redaction/retention.
+- Scheduler engine and least-privilege SYSTEM identity; S03 reports pg_cron available but not installed. Availability is not activation. Scheduler may create reminders/tasks only, never clinical result/birth/confirmation.
+- Exact QA host ↔ Supabase project ↔ Auth issuer ↔ database ↔ function target pairing, backup/restore, cleanup and rollback.
+
+## 15. S04 Owner decision register — P-01..P-20
+
+D01–D08 remain approved business semantics (Owner approval #7768546915). They do not confer permissions. P-01..P-20 below remain OPEN/TBD unless Owner supplies a later explicit decision; no values or grants are inferred.
+
+| ID | Decision domain (S04 WC04) | Main tests | Dependency owner | Current status |
+|---|---|---|---|---|
+| P-01 | IB-to-PKB reminder interval | DATA-03/09 | Owner + S04/S03 | TBD |
+| P-02 | Calendar-month vs fixed-day arithmetic and month-end rules | DATA-03/09 | Owner + S04/S03 | TBD |
+| P-03 | Business timezone and date-only vs timestamp semantics | DATA-03/09, AUTH-05 | Owner + S04/S03 | TBD |
+| P-04 | DUE/OVERDUE boundaries and grace period | DATA-03/09 | Owner + S04 | TBD |
+| P-05 | Weekend/holiday, scheduler cadence, outage catch-up | DATA-03/06/09 | Owner + S03/S04 | TBD |
+| P-06 | Newer IB supersession/coexistence with pending reminder | DATA-03/06 | Owner + S03/S04 | TBD |
+| P-07 | NEGATIF follow-up, recheck/repeat-IB task and closure | DATA-03/06/09 | Owner + S02/S04 | TBD |
+| P-08 | Role/action/scope authority for IB, PKB, birth report/confirm, correction, identity and ownership | STR-03/04/06, AUTH-06/08, DATA-03/04/08/10 | Owner + S02/S04 | TBD — no positive grants |
+| P-09 | Second-person approval / separation of duties / emergency exception | AUTH-06/08, DATA-08 | Owner + S02/S04 | TBD |
+| P-10 | IB date window, correction and same-day cycle ordering | DATA-02/06/09 | Owner + S03/S04 | TBD |
+| P-11 | External animal identifier types, issuer/scope, uniqueness and reuse | DATA-02/09/10 | Owner + S03/S04 | TBD |
+| P-12 | Legacy identity reconciliation, merge/split authority and evidence | DATA-02/04/08/10 | Owner + S02/S03/S04 | TBD |
+| P-13 | Farmer verification source, verifier, assignment, transfer, shared visibility and scope | AUTH-07/08, DATA-10, STR-06 | Owner + S02/S03/S04 | TBD |
+| P-14 | Birth chronology and unknown/missing IB linkage | DATA-04/09 | Owner + S03/S04 | TBD |
+| P-15 | Birth report completeness, partial calf count and per-calf unknown attributes | DATA-04/07/09 | Owner + S03/S04 | TBD |
+| P-16 | Late calf after confirmation and controlled genealogy correction | DATA-04/07/08 | Owner + S02/S03/S04 | TBD |
+| P-17 | D08 protected fields, correction requester/executor/approver and genealogy re-confirmation | AUTH-06/08, DATA-04/08/09 | Owner + S02/S03/S04 | TBD |
+| P-18 | Audit access, retention, tamper resistance, redaction and export | AUTH-06/08, DATA-08 | Owner + S02/S03/S04 | TBD |
+| P-19 | Idempotency key identity/scope/retention, concurrency and same-key/different-payload | DATA-06/07/09 | Owner + S03/S04 | TBD |
+| P-20 | Evidence attachment requirements, types, access, size, retention and redaction | AUTH-07/08, DATA-08 | Owner + S02/S03/S04 | TBD |
+
+## 16. Master blocker and dependency register — WC04
+
+| Blocker | Closure requirement | Dependency owner | Affected IDs | Status |
+|---|---|---|---|---|
+| B-01 UX freeze | L00 accepts S05 pages, flows, role/navigation proposals, states, viewport and screenshot scope | L00 + S05 | STR-03/04/05, DATA-01/10, DEP-05 | PENDING |
+| B-02 Role/action/scope | Signed actor × action × resource × region/ownership × account-state matrix; PETERNAK inactive by default | Owner + S02 | STR-03/04/06, AUTH-01..08, DATA-02..10 | BLOCKED |
+| B-03 SoD and clinical/birth authority | Decide PKB examiner, birth reporter/confirmer, correction requester/approver and second-person approval | Owner + S02/S04 | AUTH-06/08, DATA-03/04/08 | BLOCKED |
+| B-04 Farmer identity | Verification source, verifier, assignment/transfer, shared visibility and scope inheritance | Owner + S02/S03/S04 | AUTH-07, DATA-02/10 | BLOCKED |
+| B-05 D08 correction | Protected fields, correction path, approval and genealogy reconciliation | Owner + S02/S03/S04 | AUTH-06/08, DATA-04/08/09 | BLOCKED |
+| B-06 Operational parameters | Close P-01..P-07, P-10..P-16 and P-18..P-20 | Owner + S04 | DATA-02..09, AUTH-05/07/08 | PENDING |
+| B-07 D07 schema | Replace/reconcile single-calf QA shape with proven 1:N birth_events → birth_calves and per-calf parentage | S03 + L00 | DATA-04/07/08/09 | BLOCKED |
+| B-08 Migration provenance | Exact SQL source for four ledger versions; reconcile immutable blob and applied state | S03 + source owner | AUTH-06..08, DATA-02..10 | BLOCKED |
+| B-09 Auth provisioning | Exact trigger/function source, deployment hash, JWT/caller boundary, service-role isolation | S02 + S03 | AUTH-01..04/08, STR-06 | BLOCKED |
+| B-10 Effective authorization | RLS, grants, ACL, function owner/search_path and server-side role/scope evidence | S02 + S03 | STR-06, AUTH-06..08, DATA-02..10 | BLOCKED |
+| B-11 Environment isolation | Exact app host, Supabase ref, Auth issuer, DB and function target; prove QA excludes Production | S01 + S02 + S03 + L00 | AUTH-01..08, DATA-02..10 | BLOCKED |
+| B-12 Anonymous deployment | Independent route/assets probe and environment classification; do not repeat failed path | S01 + L00 | STR-01/02, DEP-01/02/04/05 | BLOCKED |
+| B-13 Transaction/idempotency/audit | Freeze atomic transaction, replay/race/rollback, audit and outbox contracts | S03 + S04 + L00 | DATA-06..09, AUTH-08 | PENDING |
+| B-14 Scheduler | Engine, least-privilege SYSTEM actor, timezone, cadence, catch-up, monitoring | S03 + S04 + L00 | DATA-03/06/09 | PENDING |
+| B-15 QA harness/fixtures | Deterministic fixtures, redaction, correlation IDs, evidence capture and cleanup | S06 + S02/S03/S05 | All runtime IDs | NOT READY |
+| B-16 Runtime authorization | Separate written staging-only mandate with exact target, allowed operations, time window and rollback | L00 | All runtime IDs | BLOCKED — NOT GRANTED |
+| B-17 Client acceptance target | Stable demo host/release SHA, synthetic data, role account policy and sign-off owner | L00 + S01/S05 | STR-04/05, DEP-05 | PENDING |
+| B-18 Backend contract freeze | Exact read/write schemas, canonical errors, pagination, concurrency and idempotency response | S03 + S05 + L00 | DATA-01..10, AUTH-01..08 | PENDING |
+| B-19 S05 UI-to-command mapping | Reconcile every page/form/action to approved command/read projection; no action implied by W/C proposal | S05 + S03 + S02 + L00 | STR-03/04/05, DATA-01..10 | PENDING |
+| B-20 Audit/evidence policy | Approve audit viewer, redaction, retention, evidence attachment and export | Owner + S02/S03/S04 | AUTH-08, DATA-08, P-18/P-20 | PENDING |
+
+## 17. Test gate sequence and acceptance controls
+
+No gate opens by documentation completion alone.
+
+| Gate | Entry conditions | Exit evidence | Current state |
+|---|---|---|---|
+| G0 — Contract review | S01–S06 WC03/WC04 artifacts reconciled; L00 reviews conflicts, UX and backend boundary | Approved architecture, UX, role/action/scope, API/schema and Owner parameter register | PENDING |
+| G1 — Unit | D01–D08 semantics and required P-01..P-20 values frozen; pure domain functions isolated | Reproducible unit tests for date/time, state machine, UUID, multi-calf, idempotency, validation and correction | NOT RUN |
+| G2 — Integration | Isolated QA target, exact schema/migration provenance, typed API, synthetic fixtures, backup/restore/cleanup and explicit authorization | Atomic save, read-back, reopen/relogin, duplicate retry, transaction rollback, audit and multi-calf evidence | BLOCKED |
+| G3 — Security | S02 authoritative artifacts, effective RLS/grants/ACL, Owner actor/scope/SoD policy | Positive/negative role tests, N-AUTH-01..10, anonymous denial, cross-region/farmer, stale token and direct-bypass evidence | BLOCKED |
+| G4 — E2E | G1–G3 accepted; candidate host/commit/environment pinned; S05 UX freeze | Login → authorized workflow → save → independent read-back → fresh context/relogin → audit; deployment/viewport evidence | BLOCKED |
+| G5 — Client acceptance | E2E/security/integration accepted; stable demo target and synthetic/demo dataset | Signed role-based client walkthrough, acceptance checklist and limitations register | NOT RUN |
+
+### Runtime acceptance invariants
+
+- **Login:** valid synthetic principal binds to one authoritative profile; active/approved status and role are server-derived; no role chooser or metadata privilege escalation.
+- **Authorization:** every command/read checks current actor, account state, business role, action and row/geographic/ownership scope; UI visibility is not authorization.
+- **Permanent save:** success only after server commit; stable UUID/reference; domain record and required audit commit atomically.
+- **Read-back:** independent server read returns same canonical identity and approved field values; UI toast/local state alone is insufficient.
+- **Reopen/relogin:** close original browser context, open fresh context and authenticate with approved synthetic identity; record remains durable and access remains correctly scoped.
+- **Duplicate request:** same idempotency key + same request hash returns one original logical result; same key + different hash conflicts; genuine new same-day IB remains distinct.
+- **Multi-calf:** one birth event supports N calf rows and N permanent UUIDs/parentage edges; parent/child commit is atomic; duplicate child or orphan rejected.
+- **Audit:** before/after, reason, actor, role, approver, timestamp, correlation/idempotency and rule version are preserved; ordinary mutation denied.
+- **Deployment:** immutable Git commit ↔ deployment ID ↔ intended environment ↔ frontend host/backend project pairing; anonymous route/assets independently verified.
+- **Responsive client acceptance:** S05 viewport matrix and SS-01..SS-16 executed against pinned candidate, with screenshots and interaction/DOM evidence.
+
+## 18. Status vocabulary and current S06 disposition
+
+- **VERIFIED (spec/source):** a source artifact or specification linkage has been read and matched. This never means runtime PASS.
+- **VERIFIED-IN-CONTROL-PLANE:** deployment metadata is mapped to an immutable commit; public route/runtime still may be unknown.
+- **PENDING:** an artifact/review/decision/contract is expected but not closed.
+- **BLOCKED:** a known prerequisite, access path, authorization or source artifact prevents safe execution/closure.
+- **NOT RUN:** no test execution was performed.
+- **PASS:** allowed only with reproducible runtime evidence, exact environment/commit, fixture/run IDs, assertions and retained logs/screenshots.
+- **FAIL:** allowed only after an authorized reproducible test demonstrates an acceptance violation. No failure is inferred from missing access.
+
+**Current:** documentation checkpoint created; all 29 top-level test IDs retained; S01–S05 WC04 source deltas integrated; S05 WC03 stale PENDING corrected; N-AUTH-01..10 included; D07 schema gap and four migration provenance gaps retained; P-01..P-20 remain TBD. All runtime tests remain NOT RUN or BLOCKED. No PASS/FAIL is claimed.
+
+## 19. READ-ONLY attestation and remaining work
+
+This checkpoint is documentation-only. No login, registration, form submit, transaction, SQL, migration, RPC/Edge Function invocation, Auth/RLS mutation, database/staging/Production write, operational-data access, secret/configuration change, deployment, merge or application code change was performed.
+
+**Remaining documentation work after checkpoint 1:** final consistency scan of the inherited 29-row matrix and status labels; confirm every dependency/status reference is internally consistent; verify branch/file/commit via GitHub read-back; publish a progress pulse and final evidence report. If any source detail is absent, leave it PENDING/BLOCKED rather than infer it.
