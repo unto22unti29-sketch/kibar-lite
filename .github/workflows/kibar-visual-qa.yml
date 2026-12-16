@@ -1,6 +1,9 @@
 name: KIBAR Lite Visual QA — DEMO PETUGAS
 
 on:
+  push:
+    branches:
+      - fighter/kibar-8.0-demo-dev
   workflow_dispatch:
     inputs:
       target_url:
