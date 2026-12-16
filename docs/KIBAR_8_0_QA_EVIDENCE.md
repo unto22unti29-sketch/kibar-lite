@@ -2,7 +2,7 @@
 
 Inspection date: 2026-12-16  
 Branch: `feature/kibar-8.0-integration`  
-Latest inspected commit at report creation: `67d9e8e12bd375abb335a147d0a51f4acf9a5546`  
+Latest code verification commit: `756b91ba3fd49edfa3b127f5765ecef0ccc1cb96`  
 Draft PR: [#40](https://github.com/unto22unti29-sketch/kibar-lite/pull/40)
 
 ## Verified in this pass
@@ -16,7 +16,7 @@ Draft PR: [#40](https://github.com/unto22unti29-sketch/kibar-lite/pull/40)
 - The Petugas route redirects to the integrated app with `portal=petugas`.
 - Read-only schema inspection confirms the expected domain tables and UI columns exist for `inseminations`, `pkb_records`, `birth_records`, `profiles`, `kibar_villages`, `kibar_audit_logs`, `kibar_repair_queue`, and `kibar_spam_items`.
 - Relevant domain tables have RLS policies for approved roles. The exact effective behavior still needs role-by-role E2E verification.
-- The three spam RPCs are SECURITY DEFINER and executable by authenticated users, but each function performs internal profile/role checks.\n- Current schema read confirms `animals` has the required identity fields (`created_by`, `farmer_name`, `animal_name`, `district`, `village`, `dam_type`) and `inseminations.animal_id` is a nullable FK to `animals.id`.\n- The current `animals` RLS allows approved staff to insert; read scope for PETUGAS is limited to records they created, while ADMIN/SUPERADMIN can read broadly.\n- The IB form now requires an explicit identity lookup before submission. It either verifies a selected existing `animals` row against the entered farmer/animal/location values or creates a new `animals` row, then writes its ID to `inseminations.animal_id`. This is a code/static integration change only; no live insert was run.
+- The three spam RPCs are SECURITY DEFINER and executable by authenticated users, but each function performs internal profile/role checks.\n- Current schema read confirms `animals` has the required identity fields (`created_by`, `farmer_name`, `animal_name`, `district`, `village`, `dam_type`) and `inseminations.animal_id` is a nullable FK to `animals.id`.\n- The current `animals` RLS allows approved staff to insert; read scope for PETUGAS is limited to records they created, while ADMIN/SUPERADMIN can read broadly.\n- The IB form now requires an explicit identity lookup before submission. It either verifies a selected existing `animals` row against the entered farmer/animal/location values or creates a new `animals` row, then writes its ID to `inseminations.animal_id`. This is a code/static integration change only; no live insert was run.\n- The SUPERADMIN Data Ternak page now reads canonical `animals` rows and derives linked IB/PKB/birth counts through `animal_id`. It separately reports historical IB rows that are not linked yet.\n- Removed a misleading bulk-delete action from the Data Ternak page: the previous handler deleted rows from `inseminations` by IDs presented as animals, not canonical `animals` records. No delete is offered until referential behavior and archival policy are explicitly verified.
 
 ## Confirmed gaps / risks
 
@@ -39,6 +39,6 @@ Draft PR: [#40](https://github.com/unto22unti29-sketch/kibar-lite/pull/40)
 2. Resolve and prove PKB and Kelahiran RLS behavior per role using isolated synthetic test identities/data.
 3. Review public PETUGAS registration policy and Edge Function abuse controls.
 4. Verify the IB→PKB→Kelahiran scheduler source and idempotency/catch-up behavior.
-5. Obtain isolated Vercel and Netlify previews for the exact same PR #40 commit; verify each deployment's commit SHA and URL.
+5. Vercel preview is now created and ready for commit `86e0984382e74efbe6bb67c1429c94dd7ad8b19d`; redeploy latest code commit after this evidence update. Netlify preview for this branch remains blocked/unavailable; latest account deployment was skipped for credit usage and the current PR base branch is not known to be Deploy-Preview-enabled.
 6. Run role-based browser E2E with synthetic demo accounts/data; verify persistence after reload and access isolation.
 7. Only then mark the demo ready for client use.
