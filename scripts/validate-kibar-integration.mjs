@@ -28,14 +28,16 @@ assert.ok(petugas.includes('portal=petugas'), 'Petugas portal must route into th
 const ibStart = html.indexOf("$('ibForm').onsubmit");
 const pkbStart = html.indexOf("$('pkbForm').onsubmit");
 const ibSubmit = ibStart >= 0 && pkbStart > ibStart ? html.slice(ibStart, pkbStart) : '';
-const animalLinkExists = /animal_id\s*:/.test(ibSubmit);
+const animalLinkExists = /row\\.animal_id\\s*=\\s*animalId/.test(ibSubmit)
+  && /from\\('animals'\\)\\.select/.test(ibSubmit)
+  && /from\\('animals'\\)\\.insert/.test(ibSubmit);
 
 console.log('PASS: inline JavaScript syntax');
 console.log('PASS: existing Supabase project URL and real auth/profile role verification');
 console.log('PASS: required KIBAR table integration references');
 console.log('PASS: mock adapter removed and no server-side Supabase secret in browser bundle');
 console.log('PASS: Petugas portal route');
-if (!animalLinkExists) {
-  console.warn('GAP: IB submission does not link an animals.id through inseminations.animal_id; canonical livestock identity remains an integration follow-up.');
-}
+assert.ok(animalLinkExists, 'IB submission must verify or create a canonical animals row and persist its id in inseminations.animal_id.');
+assert.ok(html.includes('Periksa ternak terdaftar'), 'IB form must expose explicit existing-animal lookup before submission.');
+console.log('PASS: IB verifies or creates a canonical animal and links animal_id');
 console.log('Static integration checks completed. No database requests or writes were performed.');
