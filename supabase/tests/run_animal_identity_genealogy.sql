@@ -2,3 +2,5 @@
 \i supabase/tests/animal_identity_genealogy_bootstrap.sql
 \i supabase/migrations/20261216100000_kibar_animal_identity_genealogy_v8.sql
 \i supabase/tests/animal_identity_genealogy_assertions.sql
+\i supabase/migrations/20261216113000_kibar_qa_animal_identity_genealogy.sql
+\i supabase/tests/qa_animal_identity_genealogy_assertions.sql
