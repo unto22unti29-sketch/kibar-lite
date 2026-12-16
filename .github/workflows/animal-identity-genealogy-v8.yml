@@ -1,0 +1,196 @@
+name: KIBAR Animal Identity Genealogy v8 Validation
+
+on:
+  push:
+    branches:
+      - feat/animal-identity-genealogy-v8
+  pull_request:
+    branches:
+      - feature/kibar-lite-v8-candidate
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extract and syntax-check inline JavaScript
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", html, flags=re.I | re.S)
+          inline = [script for script in scripts if script.strip()]
+          if not inline:
+              raise SystemExit("No inline JavaScript found")
+          Path("/tmp/kibar-inline.js").write_text("\n".join(inline), encoding="utf-8")
+          print(f"Extracted {len(inline)} inline script block(s)")
+          PY
+          node --check /tmp/kibar-inline.js
+      - name: Parse all SQL migrations
+        run: |
+          python3 -m pip install --quiet pglast
+          python3 - <<'PY'
+          from pathlib import Path
+          from pglast import parse_sql
+          files = sorted(Path("supabase/migrations").glob("*.sql"))
+          errors = []
+          for path in files:
+              try:
+                  parse_sql(path.read_text(encoding="utf-8"))
+                  print(f"PASS {path}")
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+          if errors:
+              raise SystemExit("\\n".join(errors))
+          print(f"Validated {len(files)} SQL migration(s)")
+          PY
+      - name: Verify animal identity and genealogy contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          sql = Path("supabase/migrations/20261216100000_kibar_animal_identity_genealogy_v8.sql").read_text(encoding="utf-8")
+          required = [
+              "animal_parentage",
+              "mother_animal_id",
+              "calf_animal_id",
+              "kibar_create_animal_ib",
+              "new.confirmation_status <> 'TERKONFIRMASI'",
+              "animal_parentage_not_self",
+              "on delete restrict",
+          ]
+          missing = [item for item in required if item not in sql]
+          if missing:
+              raise SystemExit("Missing genealogy safeguards: " + ", ".join(missing))
+          if "update public.inseminations" in sql.lower():
+              raise SystemExit("Unexpected bulk mutation of IB operational records")
+          print("Animal identity/genealogy contract verified")
+          PY
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: kibar_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d kibar_qa"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply genealogy migration to disposable PostgreSQL and run assertions
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d kibar_qa -v ON_ERROR_STOP=1 -f supabase/tests/run_animal_identity_genealogy.sql
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright Chromium
+        run: |
+          npm init -y
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps chromium
+      - name: Start local static server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/kibar-http.log 2>&1 &
+          echo $! >/tmp/kibar-http.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/kibar-http.log
+          exit 1
+      - name: Run browser smoke tests
+        run: npx playwright test tests/e2e/animal-identity-genealogy.spec.cjs --reporter=list
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kibar-browser-smoke-evidence
+          path: |
+            test-results/
+            playwright-report/
+            /tmp/kibar-http.log
+          if-no-files-found: ignore
+
+      - name: Verify isolated QA identity and genealogy migration
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          sql = Path("supabase/migrations/20261216113000_kibar_qa_animal_identity_genealogy.sql").read_text(encoding="utf-8").lower()
+          required = [
+              "kibar_qa_animals",
+              "kibar_qa_animal_parentage",
+              "kibar_qa_create_ib_v2",
+              "kibar_qa_confirm_birth",
+              "confirmation_status",
+              "enable row level security",
+              "revoke all on public.kibar_qa_animals",
+              "grant execute on function public.kibar_qa_confirm_birth(uuid) to authenticated",
+          ]
+          missing = [item for item in required if item not in sql]
+          if missing:
+              raise SystemExit("Missing QA safeguards: " + ", ".join(missing))
+          forbidden = ["alter table public.animals", "alter table public.inseminations", "alter table public.pkb_records", "alter table public.birth_records"]
+          found = [item for item in forbidden if item in sql]
+          if found:
+              raise SystemExit("QA migration touches operational tables: " + ", ".join(found))
+          print("Isolated QA migration contract verified")
+          PY
+
+      - name: Verify QA preview cannot expose operational write actions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          ui = Path("index.html").read_text(encoding="utf-8")
+          forbidden = [
+              'data-record-action="ib"',
+              'data-record-action="pkb"',
+              'data-spam-type=',
+              "sb.rpc('kibar_create_animal_ib'",
+              "sb.rpc('kibar_move_to_spam'",
+          ]
+          found = [item for item in forbidden if item in ui]
+          if found:
+              raise SystemExit("Operational write UI leaked into QA preview: " + ", ".join(found))
+          repeat_ib = ui.split("function showIbEditPage(item){", 1)[1].split("function showAnimalIbDetail", 1)[0]
+          if "kibar_create_animal_ib" in repeat_ib or "kibar_audit_logs" in repeat_ib:
+              raise SystemExit("Operational IB repeat handler remains in QA preview")
+          allowlist = [
+              "kibar_qa_create_ib_v2",
+              "kibar_qa_create_pkb",
+              "kibar_qa_create_birth",
+              "kibar_qa_confirm_birth",
+          ]
+          missing = [item for item in allowlist if item not in ui]
+          if missing:
+              raise SystemExit("QA RPC allowlist is incomplete: " + ", ".join(missing))
+          safety_selectors = [
+              "#deleteSelectedAnimals", "#repairQueueForm", "[data-approve]",
+              "[data-restore-spam]", "[data-delete-spam]", "[data-queue-toggle]",
+              "[data-queue-status]", "[data-queue-up]", "[data-queue-down]", "[data-queue-delete]",
+          ]
+          missing_safety = [item for item in safety_selectors if item not in ui]
+          if "qaSafetyStyle.textContent=" not in ui or missing_safety:
+              raise SystemExit("QA administrative mutation controls are not fully hidden")
+          print("QA preview operational-write boundary verified")
+          PY
