@@ -27,7 +27,7 @@ test('KIBAR Lite login page renders and remains usable on desktop and mobile vie
 test('login role selector switches between email and WhatsApp fields without submitting credentials', async ({ page }) => {
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
 
-  await expect(page.getByRole('status')).toContainText('READ-ONLY');
+  await expect(page.getByRole('status')).toContainText('MODE QA TERISOLASI');
   await expect(page.locator('#loginEmail')).toBeVisible();
   await expect(page.locator('#loginPhone')).toBeHidden();
 
@@ -42,4 +42,17 @@ test('login role selector switches between email and WhatsApp fields without sub
   await page.locator('[data-role="SUPERADMIN"]').click();
   await expect(page.locator('#loginEmail')).toBeVisible();
   await expect(page.locator('#loginPhone')).toBeHidden();
+});
+
+
+test('QA mode exposes only the approved QA write RPC allowlist', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+  const guard = await page.locator('script').allTextContents();
+  const source = guard.join('\\n');
+  expect(source).toContain('kibar_qa_create_ib_v2');
+  expect(source).toContain('kibar_qa_create_pkb');
+  expect(source).toContain('kibar_qa_create_birth');
+  expect(source).toContain('kibar_qa_confirm_birth');
+  expect(source).not.toContain("sb.from('pkb_records').insert");
+  expect(source).not.toContain("sb.from('birth_records').insert");
 });
