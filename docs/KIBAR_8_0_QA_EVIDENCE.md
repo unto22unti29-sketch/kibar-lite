@@ -63,3 +63,16 @@ No writes, migrations, policy/grant changes, account creation, or production CRU
 ## CI trigger note
 
 Commit `18e7790c8f448406f1ea0e81ca18bca8861c3b75` adds documentation only. The static QA workflow path filters include application HTML, the Petugas route, validator script and workflow file, but not `docs/**`; therefore no workflow run was expected for this documentation-only commit. Prior static QA success remains evidence for the previously tested code commit, not this documentation commit.
+
+
+## Follow-up frontend policy-payload check — 2026-12-16
+
+The integrated frontend's manual mutation handlers were inspected:
+- PKB submission sends `insemination_id: selectedPkbIb.id`, `created_by: me.id`, and `is_automatic: false`.
+- Kelahiran submission sends `insemination_id: selectedBirthLatestIb.id`, `created_by: me.id`, and `is_automatic: false`.
+- The PKB search is constrained by the active user's RLS-visible IB rows for PETUGAS; the browser does not override database ownership policy.
+- These checks establish payload shape and linkage only; they do not establish that live authenticated CRUD succeeds.
+
+The static validator now enforces those payload invariants. GitHub Actions run #26 (run ID `49812674146`) completed SUCCESS for commit `049cacef90c20ff69d788d943fbffce870e3d441`; the `Validate KIBAR 8.0 integration` step passed.
+
+No production database writes or browser login tests were performed.
