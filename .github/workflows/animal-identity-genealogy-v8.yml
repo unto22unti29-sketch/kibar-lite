@@ -184,5 +184,13 @@ jobs:
           missing = [item for item in allowlist if item not in ui]
           if missing:
               raise SystemExit("QA RPC allowlist is incomplete: " + ", ".join(missing))
+          safety_selectors = [
+              "#deleteSelectedAnimals", "#repairQueueForm", "[data-approve]",
+              "[data-restore-spam]", "[data-delete-spam]", "[data-queue-toggle]",
+              "[data-queue-status]", "[data-queue-up]", "[data-queue-down]", "[data-queue-delete]",
+          ]
+          missing_safety = [item for item in safety_selectors if item not in ui]
+          if "qaSafetyStyle.textContent=" not in ui or missing_safety:
+              raise SystemExit("QA administrative mutation controls are not fully hidden")
           print("QA preview operational-write boundary verified")
           PY
