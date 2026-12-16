@@ -543,7 +543,7 @@ body.staff-portal-body>div:first-child{display:none!important}
     try {
 const PREVIEW_READ_ONLY=true;
 const nativeFetch=window.fetch.bind(window);
-const isolatedPreview=location.hostname.endsWith('.vercel.app')||/^deploy-preview-\\d+--kibar-lite\\.netlify\\.app$/.test(location.hostname)||new URLSearchParams(location.search).get('previewMode')==='ui-only';
+const isolatedPreview=(location.hostname.endsWith('.vercel.app')&&location.hostname!=='kibar-lite-genealogy-qa.vercel.app')||/^deploy-preview-\\d+--kibar-lite\\.netlify\\.app$/.test(location.hostname)||new URLSearchParams(location.search).get('previewMode')==='ui-only';
 const previewFetch=async(input,init={})=>{
  const requestUrl=typeof input==='string'?input:(input&&input.url)||'';
  const url=new URL(requestUrl,location.href),path=url.pathname;
@@ -577,7 +577,7 @@ const previewFetch=async(input,init={})=>{
 if(new URLSearchParams(location.search).get('previewMode')==='ui-only'){
  Object.defineProperty(window,'__KIBAR_PREVIEW_TEST_FETCH__',{value:previewFetch,configurable:false,writable:false});
 }
-const sb=window.supabase.createClient('https://ulrkpktdtchsrcdoevum.supabase.co','sb_publishable_TrzcAqzeGWnmJBteiw5cNg_bXMc-A_G',{global:{fetch:previewFetch}});
+const sb=window.supabase.createClient('https://lziabmwnnpfzzleiujdz.supabase.co','sb_publishable_ztaeohUFM1zoDlj3K2TCfA_EPOkkCqc',{global:{fetch:previewFetch}});
 const previewNotice=document.createElement('div');
 previewNotice.textContent=isolatedPreview?'MODE UI-ONLY — database, login, baca, dan perubahan data dinonaktifkan untuk melindungi data operasional.':'MODE QA TERISOLASI — IB, PKB, Kelahiran hanya tersimpan di penyimpanan QA; data operasional tetap terkunci.';
 previewNotice.setAttribute('role','status');
