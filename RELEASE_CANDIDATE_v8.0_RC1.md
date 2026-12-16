@@ -1,6 +1,6 @@
 # KIBAR Lite v8.0 — Release Candidate 1
 
-**Status:** HOLD — candidate snapshot for validation; not approved for production client data entry.  
+**Status:** HOLD — RC CI checks passed; not approved for production client data entry.  
 **Candidate branch:** `release/v8.0-rc.1`  
 **Source branch:** `feat/animal-identity-genealogy-v8`  
 **Source commit:** `65ebfdc9ca6be665c1925be163f323afa5edcdca`  
@@ -19,15 +19,18 @@
 
 - PR #35 is open, Draft, and unmerged; source commit is the SHA recorded above.
 - PR #6 remains open, Draft, and unmerged at `c0aac700096b56222dc6aaeacdfd38d7fa4678df`.
-- Vercel deployment for the source commit is READY.
-- GitHub Actions run #44 was previously reported successful for JavaScript/SQL validation, PostgreSQL integration, and Playwright browser smoke coverage.
+- Vercel deployment for the source commit is READY (this is the source QA preview, not a deployment of the RC branch).
+- RC-specific GitHub Actions push run #3 (`49699563191`) passed all 3 jobs: JavaScript/SQL validation, synthetic PostgreSQL integration, and Playwright browser smoke.
+- RC-specific GitHub Actions pull-request run #4 (`49699572697`) passed all 3 jobs with the same coverage.
+- The Vercel project has no Git repository connection and no project environment variables. No deployment exists for `release/v8.0-rc.1`.
+- Source HTML hardcodes the active Supabase project URL and publishable key. The preview fetch wrapper blocks Functions and RPC calls but permits read paths; therefore the preview is not a truly isolated staging environment and must not be used for client data entry or unrestricted data browsing.
 - Supabase migration history includes the QA genealogy and permission-hardening migrations through `20261216015921`.
 - Previous operational row-count verification: 91 IB, 8 PKB, 2 Kelahiran; no operational rows were modified during that verification.
 - QA genealogy tables were previously verified empty; operational `animals` table was previously verified empty.
 
 ## Release blockers — must close before production
 
-1. **Database isolation:** the preview and QA RPCs share the active Supabase project. A frontend fetch guard is not a database security boundary. Provision a separate isolated QA/staging database or redesign and verify strict server-side isolation before client transactions.
+1. **Database isolation:** the frontend hardcodes the active Supabase project URL and publishable key. A browser-side fetch guard is not a database security boundary and some read paths remain available. Do not issue a client-facing preview against operational data. Provision a separate isolated QA/staging database or redesign and verify strict server-side isolation before any client access.
 2. **Migration provenance:** historical migrations `20261215160937`, `20261215164450`, `20261215164522`, and `20261216010601` are recorded in the active database but their complete source artifacts are not all present on the candidate branch. Reconcile from authoritative source; do not recreate by guesswork.
 3. **Operational schema migration:** `20261216100000_kibar_animal_identity_genealogy_v8.sql` has not been approved/applied to the active database. Review, test on disposable PostgreSQL, and prepare rollback before any production application.
 4. **Legacy identity mapping:** operational `animals` previously contained zero rows while legacy IB/PKB/birth records existed. Do not infer animal identity or parentage from names; provide reviewed/manual reconciliation.
@@ -40,8 +43,8 @@
 
 ## Acceptance gates
 
-- [ ] Candidate branch CI is green on the exact RC commit.
-- [ ] Isolated staging environment and synthetic dataset are ready.
+- [x] Candidate branch CI is green on the exact RC commit (push and pull-request runs, 3/3 jobs each).
+- [ ] Isolated staging environment and synthetic dataset are ready (not currently available).
 - [ ] All migrations are reproducible from tracked source files on a clean database.
 - [ ] Database/RPC authorization tests pass for each role and cross-user access.
 - [ ] IB, manual PKB, birth, corrections, audit, and idempotent scheduler pass end-to-end tests.
