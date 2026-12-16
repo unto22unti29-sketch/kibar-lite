@@ -76,3 +76,8 @@ The integrated frontend's manual mutation handlers were inspected:
 The static validator now enforces those payload invariants. GitHub Actions run #26 (run ID `49812674146`) completed SUCCESS for commit `049cacef90c20ff69d788d943fbffce870e3d441`; the `Validate KIBAR 8.0 integration` step passed.
 
 No production database writes or browser login tests were performed.
+
+
+## Security review refinement — 2026-12-16
+
+Read-only policy/constraint inspection identified a Kelahiran authorization gap: manual INSERT checks the caller's approved staff role and `created_by = auth.uid()`, but does not verify that the referenced IB belongs to that PETUGAS. The frontend's search filter is not a substitute for a database authorization check. This is now an explicit release blocker. The birth parent FK only proves the IB exists; `birth_records.insemination_id` is UNIQUE, allowing one birth row per IB. Do not attempt a live exploit test or change the policy until a reviewed isolated migration and disposable test fixture are approved.
