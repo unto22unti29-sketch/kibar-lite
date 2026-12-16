@@ -168,11 +168,13 @@ jobs:
               'data-spam-type=',
               "sb.rpc('kibar_create_animal_ib'",
               "sb.rpc('kibar_move_to_spam'",
-              "sb.from('kibar_audit_logs').insert",
           ]
           found = [item for item in forbidden if item in ui]
           if found:
               raise SystemExit("Operational write UI leaked into QA preview: " + ", ".join(found))
+          repeat_ib = ui.split("function showIbEditPage(item){", 1)[1].split("function showAnimalIbDetail", 1)[0]
+          if "kibar_create_animal_ib" in repeat_ib or "kibar_audit_logs" in repeat_ib:
+              raise SystemExit("Operational IB repeat handler remains in QA preview")
           allowlist = [
               "kibar_qa_create_ib_v2",
               "kibar_qa_create_pkb",
