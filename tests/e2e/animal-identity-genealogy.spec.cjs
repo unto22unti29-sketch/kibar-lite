@@ -84,3 +84,24 @@ test('dedicated Petugas portal redirects to WhatsApp login on tablet and mobile'
   await expect(page.locator('.auth')).toBeVisible();
   expect(pageErrors, 'uncaught Petugas portal JavaScript errors').toEqual([]);
 });
+
+test('deployed preview UI-only mode blocks every Supabase request before network access', async ({ page }) => {
+  const outgoingSupabaseRequests = [];
+  page.on('request', request => {
+    if (request.url().includes('ulrkpktdtchsrcdoevum.supabase.co')) outgoingSupabaseRequests.push(request.url());
+  });
+
+  await page.goto('http://127.0.0.1:4173/?previewMode=ui-only', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('status')).toContainText('MODE UI-ONLY');
+  const result = await page.evaluate(async () => {
+    if (typeof window.__KIBAR_PREVIEW_TEST_FETCH__ !== 'function') {
+      throw new Error('UI-only preview guard test hook was not initialized');
+    }
+    const response = await window.__KIBAR_PREVIEW_TEST_FETCH__('https://ulrkpktdtchsrcdoevum.supabase.co/rest/v1/profiles?select=id');
+    const body = await response.json();
+    return { status: response.status, message: body.message };
+  });
+  expect(result.status).toBe(403);
+  expect(result.message).toContain('UI-only');
+  expect(outgoingSupabaseRequests).toEqual([]);
+});
