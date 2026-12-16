@@ -667,3 +667,144 @@ All runtime outcomes remain NOT RUN and/or BLOCKED. No status is promoted on the
 ### 21.8 Stage 2 read-only attestation
 
 This Stage 2 integration is a documentation-only delta in the existing S06 master file and existing branch. Only the three assigned supplements S07 #7776624314, S08 #7776853028 and S09 #7785775899 were used as additional sources. No S01–S05 re-audit was performed. No database/catalog query, SQL, migration, RPC/Edge Function invocation, Auth/RLS/grant/policy mutation, operational data access, source-code change, secret/configuration change, deployment, merge, login, browser runtime test or Production/staging access was performed. The original 29 canonical Test IDs are preserved.
+
+
+---
+
+## 22. WC04 Remedial Consolidation — S02/S03/S04/S09/S10 + Parallel Engineer Run 13
+
+**Consolidation owner:** S06 — sole owner/editor of this Master Traceability Matrix.  
+**Disposition:** **PARTIAL / BLOCKED — NOT READY FOR L00 FINAL ACCEPTANCE.**  
+**Base checkpoint:** Stage 2 commit `05051951b022d3b7e9a131adccf104690b2b8760`; blob `cae1ad250d2c42a5552608979f5d2c375b1dff9e`.  
+**Scope:** remedial deltas only. This section does not repeat the WC04 audit from the beginning and does not reopen prior S01–S05 work. It supersedes older status descriptions in §§20–21 only where this later remedial evidence explicitly updates the evidence classification or current-state disposition. Historical snapshots remain historical evidence.
+
+### 22.1 Evidence Source Register
+
+| Source | Exact reference / identity | Evidence class and use |
+|---|---|---|
+| Current S06 Master Matrix before remedial consolidation | Branch `docs/s06-wc04-master-traceability`; blob `cae1ad250d2c42a5552608979f5d2c375b1dff9e` | VERIFIED — exact base artifact fetched before update. |
+| S10 Final Integration Audit | Issue #7786570811; branch `docs/s10-wc04-final-integration-audit`; commit `c2f9235d20936f3c16d2dbbd6711b7314cfc1b31`; blob `3ac1bddb149dc39a8b392eca897c30d3d6b7d04b` | VERIFIED — exact report fetched. Confirms 29-ID mapping, D07 gap, four unreconciled pairs, v11 source conflict, provenance issue and runtime gate. |
+| S03 Remedial Evidence | Issue #7786975037 | VERIFIED — issue evidence reviewed. Reports 0/4 exact ledger/source matches, exact candidate files and blobs, D07 source candidates single-calf-shaped, and v11 source-level conflict. No separate S03 artifact commit/blob was identified in the supplied comment. |
+| S04 Business Rule Conflict Review | Issue #7786973610 | VERIFIED — issue evidence reviewed. Confirms D01/D02 conflict at source level; recommends BLOCKED; does not authorize migration or data action. |
+| S04 Owner Decision Register | Branch `docs/s04-owner-decision-register-wc04`; commit `bdb7644c4a0b7374f3306dc19147b4c047259c45`; blob `5cd57836990f99828c2f9ce92f50e608d1a73114` | VERIFIED — exact register fetched. D01–D08 semantics retained; P-01…P-20 remain TBD. |
+| S02 Authentication Remedial Report | Issue #7787051381; branch `docs/s02-auth-remedial-evidence-wc04`; commit `3c0424772333b5f82f216f463ce439a54edf6a89`; blob `f47c03b805d5036ee88d34d487f27a9c6f2c3340` | VERIFIED — exact report fetched. Current staging state UNKNOWN; Auth/RLS/grants/RPC/Edge evidence BLOCKED; N-AUTH execution NOT RUN. |
+| S09 Independent Security Cross-Check | Issue #7787074149; branch `docs/s09-security-evidence-cross-check-wc04-remedial`; commit `8f480933ca5cfa8f828026a59b1089d2988f5ab3`; blob `9283aa14574a87f02a87765a5a9f0d28ebcb1823` | VERIFIED — exact report fetched. Independently corroborates S02; no staging security assurance or sign-off. |
+| Parallel Engineer Run 13 | Issue #7786729640 | VERIFIED — issue evidence reviewed. Confirms Production target provenance correction, source-only staging ref in isolated branch, and no runtime/security status promotion. |
+| Exact v11 source | Branch `demo/v8-staging-reconciliation`; path `supabase/migrations/20261208170500_kibar_reproduction_automation_v11.sql`; containing-tree commit `b0b70c8c6f7038da067743d915689e6d2734cb54`; blob `5341273a53de01142b85316461839af45b11bd77` | VERIFIED-IN-SOURCE — exact file fetched. Contains IB + 4 calendar months due calculation and automatic PKB POSITIF insert. Not evidence of installation or execution. |
+| Isolated branch root frontend source | Branch `demo/v8-staging-reconciliation`; `index.html`; containing-tree commit `b0b70c8c6f7038da067743d915689e6d2734cb54`; blob `a12e31803c769853df5d1274e8344cd4a670f268` | VERIFIED-IN-SOURCE — exact file fetched; references staging project ref `lziabmwnnpfzzleiujdz`. Does not prove deployed host/build/Auth/database/Edge Function alignment. |
+| Production-target security review source | `STAGING_AUTH_RLS_FUNCTION_SECURITY_REVIEW.md`; blob `06ba8b40219efe0a1198e53f1602b3f390a4c42f` | VERIFIED — its own target line names Production project `ulrkpktdtchsrcdoevum`. Its reported catalog/trigger observations are historical Production-target evidence only, not staging evidence or independently verified current Production behavior. |
+
+**Evidence vocabulary for this remedial overlay:** VERIFIED = exact document/source identity or statement was fetched and checked; PARTIAL = evidence is limited to historical metadata or source configuration and does not establish the full acceptance claim; BLOCKED = required authoritative evidence/decision/prerequisite is absent; NOT RUN = no runtime test occurred; RESOLVED = closure supported by authoritative evidence; ACCEPTED RISK = explicit authorized risk acceptance. No finding in this remedial consolidation qualifies as RESOLVED or ACCEPTED RISK.
+
+### 22.2 Remedial Change Summary
+
+1. **D01/D02 — v11 automatic clinical POSITIF conflict added.** The exact v11 source calculates due eligibility at `ib_date + interval '4 months'` and inserts a `pkb_records` row with `status = POSITIF`, `is_automatic = true`, and `exam_date = v_due`. This is not merely a reminder/task. It directly conflicts with Owner-approved D01 (reminder only; no inferred clinical result) and D02 (POSITIF/NEGATIF only after actual examination by an authorized examiner against the exact IB cycle). Later supersession by a manual PKB row does not cure the automatic clinical insert. **Source behavior: VERIFIED-IN-SOURCE / NON-CONFORMANT. Migration application, activation and data impact: UNKNOWN. Disposition: BLOCKED.** No Owner rule is changed; no P-01 interval is selected.
+2. **D07 — one birth event to many offspring remains unsatisfied in inspected source candidates.** S03 inspected three source candidates: blobs `06c827009ab4f7016a749db13420a51b766b3ff0`, `7c8e564ae782f385d5c8ef08980e2b54ce350b9f`, and `ac068643c71543e52878bc8f5c2c559f31180502`. Each retains a single-calf field and/or UNIQUE birth-event parentage FK; they do not implement Owner-required 1:N offspring membership. Required target remains one birth-event parent plus N child offspring records, each with its own permanent UUID and genealogy edge. **Inspected source candidates: VERIFIED as single-calf-shaped; D07 conformance: BLOCKED / NOT SATISFIED; current deployed/staging schema: UNKNOWN.**
+3. **Migration reconciliation — four ledger/source pairs remain 0/4 exact matches.** S03 reports each expected exact path returned 404 and exact commit search returned no match:
+   - `20261216080143 / kibar_v8_fast_track_qa_core` — expected `supabase/migrations/20261216080143_kibar_v8_fast_track_qa_core.sql`.
+   - `20261216080156 / kibar_v8_fast_track_profile_read_policy` — expected `supabase/migrations/20261216080156_kibar_v8_fast_track_profile_read_policy.sql`.
+   - `20261216085100 / kibar_v71_petugas_auth_staging` — expected `supabase/migrations/20261216085100_kibar_v71_petugas_auth_staging.sql`.
+   - `20261216085441 / kibar_v71_auth_profile_trigger_staging` — expected `supabase/migrations/20261216085441_kibar_v71_auth_profile_trigger_staging.sql`.
+   The related candidate `20261216150000_kibar_v8_fast_track_qa_core.sql` (blob `ac068643c71543e52878bc8f5c2c559f31180502`) is explicitly NOT an exact match and must not be substituted. **Disposition: BLOCKED — NOT RECONCILED (0/4).**
+4. **Security provenance corrected.** `STAGING_AUTH_RLS_FUNCTION_SECURITY_REVIEW.md` explicitly names Production ref `ulrkpktdtchsrcdoevum`. Its reported 15-table/26-policy/function ACL/Auth-trigger observations are not staging evidence. The reported `requested_role` trigger behavior is a historical Production-target source risk only; it is not independently verified as current deployed Production behavior and must not be attributed to staging.
+5. **Staging security/current state set to UNKNOWN.** Historical S03 Run 4 evidence reportedly described seven public QA tables, RLS enabled, and four ledger rows for `lziabmwnnpfzzleiujdz`. A separate dated 2026-12-16 reconciliation snapshot reports zero public tables and empty migration history for the same ref. Run 5 staging connector access was denied; Run 6 did not recheck; no authorized current recheck resolves the conflict. Do not silently prefer either snapshot. Current staging schema/ledger, effective Auth trigger/profile provisioning, RLS/policies, table/column/default grants, RPC/SECURITY DEFINER owner/search_path/EXECUTE ACL, Edge Function source/hash/caller boundary, and frontend-host/backend target alignment are **UNKNOWN or BLOCKED**.
+6. **Run 13 frontend provenance correction recorded.** Exact isolated-branch root `index.html` blob `a12e31803c769853df5d1274e8344cd4a670f268` references staging ref `lziabmwnnpfzzleiujdz`: VERIFIED-IN-SOURCE only. The earlier RC1 Production wiring is a historical source finding. The root HTML source ref does not prove that the preview host uses this commit, nor that deployed Auth issuer, database, Edge Functions and secrets align to staging. Deployed isolation remains BLOCKED / NOT VERIFIED.
+7. **Authentication cross-check incorporated.** S02 and independent S09 agree that current staging security is UNKNOWN; effective Auth/RLS/grants/column privileges/RPC/SECURITY DEFINER/Edge Function enforcement is BLOCKED; `register-staff ACTIVE v1 / verify_jwt=false` is PARTIAL historical metadata only, not proof of a safe caller boundary. N-AUTH-01…08 and N-AUTH-10 remain BLOCKED / NOT RUN; N-AUTH-09 is PARTIAL only for the documented inactive-PETERNAK baseline, while runtime denial remains NOT RUN.
+8. **Runtime gate retained.** All runtime acceptance/security tests remain NOT RUN and/or BLOCKED. Runtime authorization remains NOT GRANTED. No security sign-off, runtime PASS, release PASS or client-ready status is issued.
+
+### 22.3 Owner decision preservation
+
+**D01–D08 remain exactly as Owner-approved in Issue #38 comment #7768546915.** The v11 source conflict is classified as non-conforming source evidence; it does not amend or reinterpret Owner decisions.
+
+- D01: automation may create/maintain PKB due/overdue reminder only; it must not infer or create clinical POSITIF/NEGATIF.
+- D02: clinical POSITIF/NEGATIF exists only after actual examination by an authorized examiner against the exact IB cycle; corrections preserve history.
+- D03: administrative follow-up is distinct from actual birth event.
+- D04: permanent animal identity is UUID; external identifier is optional.
+- D05: farmer ownership uses verified profile/relationship, not name matching.
+- D06: each IB is a separate cycle, including repeated/same-day IB.
+- D07: one birth event may contain multiple calves; each calf has its own permanent UUID/attributes and genealogy link.
+- D08: confirmed birth is locked; correction uses an authorized audited procedure.
+
+**P-01 through P-20 remain TBD / not decided by Owner.** No interval, timezone, overdue/grace rule, weekend/catch-up behavior, supersession, NEGATIF follow-up, role/action/scope, separation-of-duties, IB date/cycle ordering, external ID policy, legacy identity reconciliation, farmer verification/transfer, birth chronology, partial litter, late calf, correction approval, audit retention/access, idempotency contract, or evidence attachment policy is selected by S06. P-08/P-09/P-13/P-17 are explicitly still Owner TBD in S02/S09.
+
+### 22.4 Canonical 29 Test ID remedial status overlay
+
+The 29 canonical IDs in §2 remain the only top-level S06 Test IDs. This overlay adds no new Test IDs and removes/renames none. “Evidence disposition” below is a documentation-level assessment; every runtime status remains NOT RUN.
+
+| Test ID | Evidence disposition | Runtime | Remedial note |
+|---|---|---|---|
+| STR-01 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| STR-02 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| STR-03 | PARTIAL | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| STR-04 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| STR-05 | PARTIAL | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| STR-06 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| AUTH-01 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| AUTH-02 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| AUTH-03 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| AUTH-04 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| AUTH-05 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| AUTH-06 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| AUTH-07 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| AUTH-08 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| DATA-01 | PARTIAL | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| DATA-02 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| DATA-03 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| DATA-04 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| DATA-05 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| DATA-06 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| DATA-07 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| DATA-08 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| DATA-09 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| DATA-10 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| DEP-01 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| DEP-02 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| DEP-03 | PARTIAL | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| DEP-04 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+| DEP-05 | BLOCKED | NOT RUN | See existing row in §20 and remedial evidence references in §22. |
+
+- STR-03 and STR-05 are PARTIAL only because requirement mappings exist; Owner role/viewport freeze and runtime evidence remain absent.
+- DATA-01 is PARTIAL only because the contract gap is identified; request/response, error, pagination and idempotency contract remains unfrozen.
+- DEP-03 is PARTIAL only for source/control-plane provenance. The previous control-plane linkage is not public reachability, environment isolation, security assurance or runtime PASS.
+- N-AUTH-01…N-AUTH-10 remain mapped to existing canonical IDs. N-AUTH-09 is PARTIAL for the cited inactive-PETERNAK policy baseline only; all ten are NOT RUN (0/10 executed), with no runtime PASS or denial evidence.
+
+### 22.5 Residual Blocker Register
+
+| Blocker | Status | Evidence / impact | Required owner / closure evidence |
+|---|---|---|---|
+| BR-01 v11 D01/D02 source conflict | BLOCKED | Exact source blob `5341273a53de01142b85316461839af45b11bd77` writes automatic clinical POSITIF; deployment/application unknown. | L00/Owner records migration-lineage disposition; S03/source owner provides exact source and target-bound application evidence. No data repair without separate authority. |
+| BR-02 D07 1:N source conformance | BLOCKED | Three inspected candidates are single-calf-shaped; current deployed schema unknown. | S03 supplies conformant normalized 1:N source/schema provenance; Owner confirms any policy details not already fixed by D07. |
+| BR-03 Four migration source mappings | BLOCKED | 0/4 exact version/name/path/commit/blob matches. Similar candidate rejected as substitute. | S03/source owner provides immutable exact SQL identities or formally records unrecoverable source and Owner/L00 approves recovery path. |
+| BR-04 Staging snapshot conflict/current state | BLOCKED / UNKNOWN | Historical seven-table/four-ledger report conflicts with dated empty-schema/empty-ledger snapshot; no authorized recheck. | Authorized evidence owner provides current target-bound staging identity and timestamped sanitized catalog/ledger evidence under a separate mandate. |
+| BR-05 Production/staging provenance | BLOCKED | Production-target review was titled as staging; Run 13/S02/S09 correct classification. Isolated root HTML staging ref is source-only. | S01/S03/L00 supply immutable build/host/project/Auth/DB/Edge alignment and runtime isolation evidence when separately authorized. |
+| BR-06 Effective Auth/RLS/grants | BLOCKED | Current staging trigger/profile, RLS, table/column/default grants and role attributes unknown. | S02/S03 supply complete target-bound source and effective catalog evidence; Owner signs role/action/resource/scope matrix. |
+| BR-07 RPC/SECURITY DEFINER/Edge Function | BLOCKED | Complete staging inventory, source hashes, owner/security mode/search_path/EXECUTE ACL and caller/JWT boundary absent. | S02/S03 supply exact deployed source/version/hash and effective ACL/caller contract; no invocation under this documentation mandate. |
+| BR-08 N-AUTH execution/security sign-off | BLOCKED / NOT RUN | 10/10 mapped; 0/10 executed. N-AUTH-09 policy baseline PARTIAL only. | Separate L00 scoped runtime authorization after staging isolation and all prerequisites close. |
+| BR-09 Owner decisions P-01…P-20 | BLOCKED / TBD | No new Owner decision supplied; all remain TBD. | Owner issues explicit decisions; S04 updates register; S06 revises acceptance vectors only from those decisions. |
+| BR-10 Runtime acceptance and client readiness | BLOCKED / NOT RUN | No runtime acceptance evidence; authorization NOT GRANTED. | L00 separately approves a scoped isolated-staging test only after environment/security/business blockers close. |
+
+### 22.6 Final Disposition Matrix
+
+| Finding | Disposition | What is verified / not verified |
+|---|---|---|
+| Exact remedial reports and source identities | VERIFIED | Repository documents/comments and exact source blobs fetched; not deployed-state proof. |
+| D01/D02 v11 conflict | VERIFIED-IN-SOURCE; BLOCKED | Source writes automatic POSITIF; migration application and data impact UNKNOWN. |
+| D07 one-birth-to-many-offspring | BLOCKED | Inspected source candidates fail 1:N; deployed/current staging conformance UNKNOWN. |
+| Four migration ledger/source pairs | BLOCKED | 0/4 exact matches; no candidate substitution. |
+| Production-vs-staging document provenance | VERIFIED | Target line names Production; reported observations excluded from staging assurance. |
+| Isolated branch frontend staging ref | PARTIAL | Root source references staging; deployed host/backend alignment unverified. |
+| Current staging security state | BLOCKED / UNKNOWN | Effective Auth/RLS/grants/RPC/Edge Function not established. |
+| 29 canonical ID traceability | VERIFIED | All 29 retained; this is mapping/documentation only. |
+| N-AUTH-01…10 mapping | VERIFIED | All ten retained; execution 0/10, NOT RUN. |
+| Runtime authorization | BLOCKED | NOT GRANTED. |
+| Runtime acceptance/security tests | NOT RUN / BLOCKED | No test executed; no PASS. |
+| RESOLVED findings | None | No authoritative closure evidence supports RESOLVED. |
+| ACCEPTED RISK | None | No explicit authorized Owner/L00 risk acceptance is recorded in the supplied remedial sources. |
+
+### 22.7 READ-ONLY Attestation and L00 Handoff
+
+This consolidation read the specified Issue #38 comments and fetched the referenced GitHub documentation/source files. The only intended repository mutation is this documentation-only append to the existing S06 Master Matrix branch. No database/catalog query, SQL, migration, Production/staging login/access, operational data read/write, Auth/RLS/grant/policy mutation, RPC/Edge Function invocation, secret/configuration change, application source edit, deployment, merge, or runtime test was performed. No operational data impact is asserted.
+
+**S06 recommendation to L00:** review the updated Master Matrix, remedial change summary, source register and blocker register. Keep the WC04 integration gate **BLOCKED** until the named evidence/Owner decisions close. Do not declare WC04 complete, issue integration/security/runtime PASS, grant runtime authorization, or label the client demo ready on the basis of documentation completeness alone.
+
+**End of WC04 Remedial Consolidation — pending L00 review.**
