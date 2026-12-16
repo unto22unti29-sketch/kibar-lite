@@ -410,21 +410,15 @@ body.staff-portal-body>div:first-child{display:none!important}
  <div id="repairQueueList" class="kb-empty">Memuat antrian revisi…</div>
 </section>
 <section id="page-animals" class="panel hide">
- <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>🐄 DATA TERNAK</h2><p class="muted">Khusus SUPERADMIN. Menghapus indukan akan menghapus permanen seluruh riwayat IB, PKB, dan kelahiran yang terhubung.</p></div><button class="approve" id="refreshAnimals">↻ Muat ulang</button></div>
- <div class="notice error"><b>PERHATIAN:</b> Penghapusan tidak dapat dipulihkan. Pastikan data yang dipilih benar.</div>
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>🐄 DATA TERNAK</h2><p class="muted">Master identitas ternak dan ringkasan riwayat reproduksi. Penghapusan ditahan sampai relasi dan aturan arsip permanen diverifikasi.</p></div><button class="approve" id="refreshAnimals">↻ Muat ulang</button></div>
+ <div class="notice" id="animalRegistryInfo">Memuat ringkasan identitas ternak…</div>
  <label class="field"><span>Cari nama ternak / peternak</span><input id="animalAdminSearch" placeholder="Ketik nama ternak atau peternak…"></label>
  <div class="formgrid">
   <label class="field"><span>Filter kecamatan</span><select id="animalAdminDistrict"><option value="">Semua kecamatan</option></select></label>
   <label class="field"><span>Filter desa</span><select id="animalAdminVillage" disabled><option value="">Semua desa</option></select></label>
  </div>
- <div class="kb-toolbar"><button id="animalAdminFilter" class="approve">Terapkan Filter</button><button id="animalSelectAll">Pilih semua hasil</button><button id="animalClearSelection">Kosongkan pilihan</button></div>
- <div id="animalSelectionInfo" class="notice">0 ternak dipilih.</div>
+ <div class="kb-toolbar"><button id="animalAdminFilter" class="approve">Terapkan Filter</button></div>
  <div id="animalAdminList" class="kb-empty">Memuat data ternak…</div>
- <div class="panel" style="margin-top:14px;background:#fff8f8;border-color:#f1caca">
-  <b style="color:#a32323">HAPUS PERMANEN TERNAK TERPILIH</b>
-  <p class="muted">Centang satu atau beberapa ternak, lalu konfirmasi jumlahnya sebelum penghapusan.</p>
-  <button id="deleteSelectedAnimals" class="approve" style="background:#b42323;width:100%">HAPUS 0 TERNAK PERMANEN</button>
- </div>
 </section>
 <section id="page-ib" class="panel hide ib-screen">
  <div class="ib-hero">
@@ -826,7 +820,7 @@ async function loadRecords(){
  box.querySelectorAll('[data-edit-record-type]').forEach(btn=>btn.onclick=()=>{const kind=btn.dataset.editRecordType,id=btn.dataset.editRecordId,list=kind==='pkb_record'?pkbBy:birthBy,record=list.find(x=>x.id===id);if(record)openReproductionEditModal(kind,record)});
  box.querySelectorAll('[data-spam-type]').forEach(btn=>btn.onclick=async()=>{if(!confirm('Pindahkan data ini ke spam? Data akan dihapus permanen setelah 7 hari!'))return;btn.disabled=true;const {error}=await sb.rpc('kibar_move_to_spam',{p_entity_type:btn.dataset.spamType,p_entity_id:btn.dataset.spamId});if(error){alert('Gagal memindahkan: '+error.message);btn.disabled=false;return}alert('Data masuk Spam. Masa pemulihan 7 hari dimulai sekarang.');loadRecords();loadSpamBadge()});
 }
-let animalAdminRows=[],animalSelectedIds=new Set(),animalFiltersReady=false;
+let animalAdminRows=[],animalFiltersReady=false;
 async function setupAnimalAdminFilters(){
  if(animalFiltersReady)return;animalFiltersReady=true;
  const names=['Bancar','Bangilan','Grabagan','Jatirogo','Jenu','Kenduruan','Kerek','Merakurak','Montong','Palang','Parengan','Plumpang','Rengel','Semanding','Senori','Singgahan','Soko','Tambakboyo','Tuban','Widang'];
@@ -836,52 +830,36 @@ async function setupAnimalAdminFilters(){
 async function loadAnimals(){
  if(me?.role!=='SUPERADMIN'){$('animalAdminList').textContent='Akses hanya untuk SUPERADMIN.';return}
  await setupAnimalAdminFilters();
- const box=$('animalAdminList');box.textContent='Memuat data ternak…';
- const [ir,pr,br]=await Promise.all([
-  sb.from('inseminations').select('id,animal_name,farmer_name,ib_date,district,village,dam_type,created_by').order('ib_date',{ascending:false}).limit(5000),
+ const box=$('animalAdminList');box.textContent='Memuat master ternak…';
+ const [ar,ir,pr,br]=await Promise.all([
+  sb.from('animals').select('id,animal_name,farmer_name,district,village,dam_type,created_at').order('created_at',{ascending:false}).limit(5000),
+  sb.from('inseminations').select('id,animal_id,ib_date').order('ib_date',{ascending:false}).limit(10000),
   sb.from('pkb_records').select('id,insemination_id').limit(10000),
   sb.from('birth_records').select('id,insemination_id').limit(10000)
  ]);
- const err=ir.error||pr.error||br.error;if(err){box.textContent='Gagal memuat data: '+err.message;return}
- const pc={},bc={};(pr.data||[]).forEach(x=>pc[x.insemination_id]=(pc[x.insemination_id]||0)+1);(br.data||[]).forEach(x=>bc[x.insemination_id]=(bc[x.insemination_id]||0)+1);
- animalAdminRows=(ir.data||[]).map(x=>({...x,pkbCount:pc[x.id]||0,birthCount:bc[x.id]||0}));
+ const err=ar.error||ir.error||pr.error||br.error;if(err){box.textContent='Gagal memuat data: '+err.message;return}
+ const ibByAnimal={},pkbByIb={},birthByIb={};
+ (ir.data||[]).forEach(x=>{if(x.animal_id){(ibByAnimal[x.animal_id]??=[]).push(x)}});
+ (pr.data||[]).forEach(x=>pkbByIb[x.insemination_id]=(pkbByIb[x.insemination_id]||0)+1);
+ (br.data||[]).forEach(x=>birthByIb[x.insemination_id]=(birthByIb[x.insemination_id]||0)+1);
+ const legacy=(ir.data||[]).filter(x=>!x.animal_id).length;
+ animalAdminRows=(ar.data||[]).map(animal=>{
+  const ibs=ibByAnimal[animal.id]||[];
+  return {...animal,ibCount:ibs.length,pkbCount:ibs.reduce((n,x)=>n+(pkbByIb[x.id]||0),0),birthCount:ibs.reduce((n,x)=>n+(birthByIb[x.id]||0),0),latestIb:ibs[0]?.ib_date||null};
+ });
+ $('animalRegistryInfo').textContent=animalAdminRows.length+' identitas ternak terdaftar · '+legacy+' catatan IB lama belum terhubung ke master ternak. Data lama tetap dipertahankan.';
  renderAnimalAdminList();
 }
 function renderAnimalAdminList(){
  const q=$('animalAdminSearch').value.trim().toLocaleLowerCase('id'),d=$('animalAdminDistrict').value,v=$('animalAdminVillage').value;
  const rows=animalAdminRows.filter(x=>(!d||x.district===d)&&(!v||x.village===v)&&(!q||String(x.animal_name||'').toLocaleLowerCase('id').includes(q)||String(x.farmer_name||'').toLocaleLowerCase('id').includes(q)));
- $('animalSelectionInfo').textContent=animalSelectedIds.size+' ternak dipilih · '+rows.length+' hasil filter.';
- $('deleteSelectedAnimals').textContent='HAPUS '+animalSelectedIds.size+' TERNAK PERMANEN';
- if(!rows.length){$('animalAdminList').innerHTML='<div class="kb-empty">Tidak ada data ternak yang cocok.</div>';return}
- $('animalAdminList').innerHTML=rows.map(x=>'<article class="tile" style="margin:9px 0"><label style="display:flex;align-items:flex-start;gap:10px"><input type="checkbox" data-animal-select="'+x.id+'" '+(animalSelectedIds.has(x.id)?'checked':'')+' style="width:22px;height:22px;flex:none"><span><b>'+esc(x.animal_name)+'</b><small style="display:block">'+esc(x.farmer_name)+' · '+esc(x.village)+', '+esc(x.district)+'</small><small style="display:block">IB: '+esc(x.ib_date)+' · PKB: '+x.pkbCount+' · Kelahiran: '+x.birthCount+'</small></span></label></article>').join('');
- $('animalAdminList').querySelectorAll('[data-animal-select]').forEach(c=>c.onchange=()=>{if(c.checked)animalSelectedIds.add(c.dataset.animalSelect);else animalSelectedIds.delete(c.dataset.animalSelect);renderAnimalAdminList()});
+ if(!rows.length){$('animalAdminList').innerHTML='<div class="kb-empty">Tidak ada identitas ternak yang cocok.</div>';return}
+ $('animalAdminList').innerHTML=rows.map(x=>'<article class="tile" style="margin:9px 0"><b>'+esc(x.animal_name)+'</b><small style="display:block">'+esc(x.farmer_name)+' · '+esc(x.village)+', '+esc(x.district)+'</small><small style="display:block">Jenis: '+esc(x.dam_type||'Belum dicatat')+' · IB: '+x.ibCount+' · PKB: '+x.pkbCount+' · Kelahiran: '+x.birthCount+'</small><small style="display:block">IB terakhir: '+esc(x.latestIb||'Belum ada')+'</small></article>').join('');
 }
 $('animalAdminFilter').onclick=renderAnimalAdminList;
 $('animalAdminSearch').oninput=renderAnimalAdminList;
 $('animalAdminVillage').onchange=renderAnimalAdminList;
-$('animalSelectAll').onclick=()=>{const q=$('animalAdminSearch').value.trim().toLocaleLowerCase('id'),d=$('animalAdminDistrict').value,v=$('animalAdminVillage').value;animalAdminRows.filter(x=>(!d||x.district===d)&&(!v||x.village===v)&&(!q||String(x.animal_name||'').toLocaleLowerCase('id').includes(q)||String(x.farmer_name||'').toLocaleLowerCase('id').includes(q))).forEach(x=>animalSelectedIds.add(x.id));renderAnimalAdminList()};
-$('animalClearSelection').onclick=()=>{animalSelectedIds.clear();renderAnimalAdminList()};
 $('refreshAnimals').onclick=loadAnimals;
-$('deleteSelectedAnimals').onclick=async()=>{
- if(me?.role!=='SUPERADMIN')return alert('Aksi hanya tersedia untuk SUPERADMIN.');
- const ids=[...animalSelectedIds];if(!ids.length)return alert('Pilih minimal satu ternak.');
- const chosen=animalAdminRows.filter(x=>ids.includes(x.id));
- const totalPkb=chosen.reduce((n,x)=>n+x.pkbCount,0),totalBirth=chosen.reduce((n,x)=>n+x.birthCount,0);
- const ok=confirm('KONFIRMASI HAPUS PERMANEN\n\nTernak: '+chosen.length+'\nRiwayat PKB terkait: '+totalPkb+'\nData kelahiran terkait: '+totalBirth+'\n\nSemua data IB, PKB, dan kelahiran dari ternak terpilih akan dihapus permanen. Lanjutkan?');
- if(!ok)return;
- const typed=prompt('Ketik HAPUS untuk mengonfirmasi penghapusan permanen '+chosen.length+' ternak:');
- if(typed!=='HAPUS')return alert('Penghapusan dibatalkan. Teks konfirmasi tidak cocok.');
- const btn=$('deleteSelectedAnimals');btn.disabled=true;btn.textContent='Menghapus data…';
- try{
-  const {data,error}=await sb.from('inseminations').delete().in('id',ids).select('id');
-  if(error)throw error;
-  const removed=(data||[]).length;
-  if(removed!==ids.length)throw new Error('Hanya '+removed+' dari '+ids.length+' ternak terhapus. Periksa kebijakan akses dan muat ulang data.');
-  animalSelectedIds.clear();alert('Berhasil menghapus '+removed+' ternak beserta seluruh riwayat IB, PKB, dan kelahiran yang terhubung.');
-  await loadAnimals();
- }catch(e){alert('Penghapusan gagal: '+(e?.message||e));}
- finally{btn.disabled=false;renderAnimalAdminList()}
-};
 async function loadSpamBadge(){const {count,error}=await sb.from('kibar_spam_items').select('id',{count:'exact',head:true}).is('restored_at',null);if(!error)$('spamBadge').textContent=count||0;}
 async function loadSpam(){const box=$('spamList');box.textContent='Memuat Spam…';const {data,error}=await sb.from('kibar_spam_items').select('*').is('restored_at',null).order('moved_at',{ascending:false}).limit(500);if(error){box.textContent='Gagal memuat Spam: '+error.message;return}if(!data?.length){box.innerHTML='<div class="kb-empty">Spam kosong. Belum ada data yang dipindahkan.</div>';loadSpamBadge();return}box.innerHTML=data.map(item=>{const p=item.payload||{},r=p.insemination||p.pkb_record||p.birth_record||{},label=item.entity_type==='insemination'?'Data IB':item.entity_type==='pkb_record'?'Data PKB':'Data Kelahiran',detail=item.entity_type==='insemination'?(r.animal_name+' · '+r.farmer_name+' · '+r.district):item.entity_type==='pkb_record'?'PKB · '+r.exam_date:'Kelahiran · '+r.birth_date,days=Math.max(0,Math.ceil((new Date(item.expires_at)-Date.now())/86400000));return '<article class="tile" style="margin:10px 0"><b>'+label+'</b><p>'+esc(detail)+'</p><small>Dipindahkan: '+new Date(item.moved_at).toLocaleString('id-ID')+' · Sisa pemulihan: '+days+' hari</small><div class="kb-toolbar"><button class="approve" data-restore-spam="'+item.id+'">↶ Pulihkan data</button><button class="danger" data-delete-spam="' +item.id+ '">HAPUS PERMANEN</button></div></article>'}).join('');box.querySelectorAll('[data-restore-spam]').forEach(btn=>btn.onclick=async()=>{if(!confirm('Pulihkan data ini ke tabel asal?'))return;btn.disabled=true;const {error}=await sb.rpc('kibar_restore_from_spam',{p_spam_id:btn.dataset.restoreSpam});if(error){alert('Gagal memulihkan: '+error.message);btn.disabled=false;return}alert('Data berhasil dipulihkan.');loadSpam();loadSpamBadge()});box.querySelectorAll('[data-delete-spam]').forEach(btn=>btn.onclick=async()=>{if(!confirm('HAPUS PERMANEN? Data dan seluruh arsip terkait tidak dapat dipulihkan lagi.'))return;btn.disabled=true;const {error}=await sb.rpc('kibar_delete_spam_permanently',{p_spam_id:btn.dataset.deleteSpam});if(error){alert('Gagal menghapus permanen: '+error.message);btn.disabled=false;return}alert('Data Spam berhasil dihapus permanen.');loadSpam();loadSpamBadge()});loadSpamBadge()}
 $('refreshSpam').onclick=loadSpam;
