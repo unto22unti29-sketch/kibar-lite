@@ -156,3 +156,31 @@ jobs:
               raise SystemExit("QA migration touches operational tables: " + ", ".join(found))
           print("Isolated QA migration contract verified")
           PY
+
+      - name: Verify QA preview cannot expose operational write actions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          ui = Path("index.html").read_text(encoding="utf-8")
+          forbidden = [
+              'data-record-action="ib"',
+              'data-record-action="pkb"',
+              'data-spam-type=',
+              "sb.rpc('kibar_create_animal_ib'",
+              "sb.rpc('kibar_move_to_spam'",
+              "sb.from('kibar_audit_logs').insert",
+          ]
+          found = [item for item in forbidden if item in ui]
+          if found:
+              raise SystemExit("Operational write UI leaked into QA preview: " + ", ".join(found))
+          allowlist = [
+              "kibar_qa_create_ib_v2",
+              "kibar_qa_create_pkb",
+              "kibar_qa_create_birth",
+              "kibar_qa_confirm_birth",
+          ]
+          missing = [item for item in allowlist if item not in ui]
+          if missing:
+              raise SystemExit("QA RPC allowlist is incomplete: " + ", ".join(missing))
+          print("QA preview operational-write boundary verified")
+          PY
