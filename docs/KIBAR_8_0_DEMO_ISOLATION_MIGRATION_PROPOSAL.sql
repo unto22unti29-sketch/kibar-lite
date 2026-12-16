@@ -67,12 +67,13 @@ create table if not exists kibar_demo.pkb_records (
 create table if not exists kibar_demo.birth_records (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null,
-  ib_id uuid not null unique,
+  ib_id uuid not null,
   created_by uuid not null references auth.users(id),
   birth_date date not null,
   calf_sex text not null check (calf_sex in ('JANTAN','BETINA')),
   payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
+  unique (tenant_id, ib_id),
   foreign key (tenant_id, ib_id)
     references kibar_demo.ib_records(tenant_id, id) on delete restrict,
   foreign key (tenant_id, created_by)
