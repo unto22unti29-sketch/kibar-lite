@@ -61,3 +61,10 @@ A client demo is not ready until all are verified against staging:
 - No service-role key is present in browser assets or public environment variables.
 
 Until all gates pass, do not label any UI-only or mock preview as a transactional client demo.
+
+## Application wiring blocker discovered during source audit
+
+- RC1 `index.html` initializes the Supabase client with a literal production project URL and a literal production publishable key. The value is intentionally not reproduced in this document.
+- The RC1 app therefore must not be deployed as a transactional demo until this hard-coded production target is removed from the demo branch and replaced with a build-time staging-only configuration.
+- The Vercel project `kibar-lite` currently has SSO protection enabled for deployment URLs. A client-facing deployment needs a separately isolated project/configuration with public preview access, not a change to the existing protected project.
+- The staging project's security advisor currently returns no findings because its public schema is empty. This is not a completed security review.
