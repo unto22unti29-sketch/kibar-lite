@@ -3,7 +3,7 @@
 **Artifact:** `KIBAR80_WC04_MASTER_TRACEABILITY_MATRIX.md`  
 **Owner:** S06 — Integration & Quality Assurance Engineer  
 **Work cycle:** WC04 — Master Traceability Reconciliation  
-**Status:** CHECKPOINT 1 — WC03 baseline retained; WC04 S01–S05 deltas appended; Owner contract freeze and source closure remain pending.  
+**Status:** RECOVERY CHECKPOINT — existing 29-ID master retained; S07/S08/S09 crosswalks integrated; runtime remains NOT RUN/BLOCKED.  
 **Authority:** STRICT READ-ONLY. This document does not authorize login, registration, submit, transactions, SQL, migrations, Auth/RLS mutation, RPC/Edge Function invocation, staging/Production writes, configuration changes, deployment, merge, or runtime testing.
 
 ## 1. Purpose and interpretation
@@ -465,3 +465,71 @@ No gate opens by documentation completion alone.
 This checkpoint is documentation-only. No login, registration, form submit, transaction, SQL, migration, RPC/Edge Function invocation, Auth/RLS mutation, database/staging/Production write, operational-data access, secret/configuration change, deployment, merge or application code change was performed.
 
 **Remaining documentation work after checkpoint 1:** final consistency scan of the inherited 29-row matrix and status labels; confirm every dependency/status reference is internally consistent; verify branch/file/commit via GitHub read-back; publish a progress pulse and final evidence report. If any source detail is absent, leave it PENDING/BLOCKED rather than infer it.
+
+## 20. WC04 recovery checkpoint — S07/S08/S09 integration (Stage 1)
+
+**Scope:** this checkpoint integrates only the three supporting crosswalk deliverables named below into the existing S06 master. It does not repeat or re-audit S01–S05. The canonical 29 Test IDs in Section 2 remain unchanged; this section supplies the requested owner/evidence/status/blocker/next-action index.
+
+| Supporting deliverable | Immutable reference | Verified artifact identity |
+|---|---|---|
+| S07 Frontend QA Crosswalk | Issue #7775902177 | `docs/KIBAR80_FRONTEND_QA_CROSSWALK_WC04.md`; branch `docs/s07-frontend-qa-crosswalk-wc04`; commit `82a8500fbf29fcfc55126ff02e94ea7d4f126821`; blob `0298831c9994983b182e0045b2220dd1fe3e9ab6` |
+| S08 Backend & Data QA Crosswalk | Issue #7775363105 | `docs/KIBAR80_BACKEND_DATA_QA_CROSSWALK_WC04.md`; branch `docs/s08-backend-data-qa-crosswalk-wc04`; commit `9dae7889e9c170c80743c909d9b5cf44e315b9ef`; blob `4f1263000c76ba3aa6df331a6b74f04c94cfeefb` |
+| S09 Security & Access QA Crosswalk | Issue #7775319934 | `docs/KIBAR80_SECURITY_ACCESS_QA_CROSSWALK_WC04.md`; branch `docs/s09-security-access-qa-crosswalk-wc04`; commit `5e7b464d491026ca0012ef2af9db143dac4f796c`; blob `d88a139a6a3aed22b57ff0aa3ff7be51132975a5` |
+
+### 20.1 Evidence classification and status interpretation
+
+- **SOURCE-VERIFIED:** exact content fetched from an identified GitHub artifact/commit/blob. Applies to the S07/S08/S09 crosswalk documents and their stated mappings, not to deployed behavior.
+- **RUNTIME-VERIFIED:** reproducible observation from an authorized runtime target. No runtime test is established by this recovery checkpoint.
+- **HISTORICAL-EVIDENCE:** prior run/snapshot or issue-reported evidence whose current runtime applicability is not established.
+- **INFERENCE:** a reasoned target or risk interpretation, not a source or runtime fact.
+- **UNKNOWN:** available evidence cannot establish current presence, absence, or behavior.
+- **BLOCKED:** a prerequisite or authorization is missing; it is not a test failure.
+- **NOT RUN:** no authorized runtime execution has occurred. `VERIFIED-IN-CONTROL-PLANE` is retained only for DEP-03 metadata and is not `RUNTIME-VERIFIED`.
+
+### 20.2 Per-test consolidated owner, acceptance, evidence, status and next action
+
+| Test ID | Acceptance criteria | Accountable owner(s) | Evidence reference | Current status | Blocker | Next action |
+|---|---|---|---|---|---|---|
+| STR-01 | AC-1, AC-4 | S06; S07 #7775902177; S09 #7775319934 | S06 integration; S07 frontend; S01 route dependency | BLOCKED / NOT RUN | Anonymous route/asset probe unavailable; runtime not executed. | Provide approved independent anonymous probe and exact target environment; then capture route/asset trace. |
+| STR-02 | AC-1, AC-4 | S06; S07 #7775902177; S09 #7775319934 | S06 integration; S07 frontend; S01 route dependency | BLOCKED / NOT RUN | Petugas route/asset runtime evidence unavailable. | Provide independent anonymous Petugas route and asset evidence. |
+| STR-03 | AC-1, AC-2 | S06; S07 #7775902177; S09 #7775319934 | S06 integration; S07 frontend; S09 security | PENDING / NOT RUN | Owner role × action × scope freeze remains open; P-08 unresolved. | L00/Owner sign role/action/scope matrix; reconcile navigation against approved grants. |
+| STR-04 | AC-1, AC-2 | S06; S07 #7775902177; S09 #7775319934 | S06 integration; S07 frontend; S09 security | BLOCKED / NOT RUN | Synthetic identities, approved role matrix and isolated target unavailable. | Approve synthetic accounts and role matrix; execute fresh-context role isolation only under separate authorization. |
+| STR-05 | AC-1 | S06; S07 #7775902177; S09 #7775319934 | S06 integration; S07 frontend; S09 security | PENDING / NOT RUN | Viewport/role freeze and browser runtime evidence not approved/available. | L00 freeze viewport/role scope; run responsive screenshots and interaction checks after route access is approved. |
+| STR-06 | AC-2 | S06; S07 #7775902177; S09 #7775319934 | S06 integration; S09 security; S03 backend dependency | BLOCKED / NOT RUN | Effective RLS/grants/ACL/function provenance and signed role/scope matrix incomplete. | S02/S03 provide authoritative effective authorization evidence; Owner closes P-08/P-09/P-13/P-17; then negative tests. |
+| AUTH-01 | AC-2 | S06; S09 #7775319934; S08 #7775363105 | S06 integration; S09 security; S02 auth dependency | BLOCKED / NOT RUN | Exact Auth trigger/profile contract and isolated synthetic account not verified. | Provide immutable trigger/profile source and authorized isolated identity fixture. |
+| AUTH-02 | AC-2 | S06; S09 #7775319934 | S06 integration; S09 security; S02 auth dependency | BLOCKED / NOT RUN | Owner identifier normalization/collision policy and authoritative Auth/profile source unresolved. | Freeze normalization/collision rules and provide synthetic collision vectors. |
+| AUTH-03 | AC-2 | S06; S09 #7775319934; S08 #7775363105 | S06 integration; S09 security; S02/S03 auth dependency | BLOCKED / NOT RUN | Provisioning source/hash, caller/JWT boundary, trigger and approval/scope contract unverified. | Provide exact deployed provisioning source and trusted caller contract; approve staging-only fixture. |
+| AUTH-04 | AC-2 | S06; S09 #7775319934 | S06 integration; S09 security; S02 auth dependency | BLOCKED / NOT RUN | Negative fixtures and authoritative fail-closed account-state evidence unavailable. | Prepare synthetic invalid/unapproved cases and capture sanitized no-session assertions under authorization. |
+| AUTH-05 | AC-2 | S06; S09 #7775319934; S08 #7775363105 | S06 integration; S09 security; S02/S03 dependency | BLOCKED / NOT RUN | Revocation/session semantics and trusted profile lifecycle not verified. | Freeze session/revocation policy; provide isolated session lifecycle evidence. |
+| AUTH-06 | AC-2, AC-3 | S06; S09 #7775319934; S08 #7775363105 | S06 integration; S09 security; S02/S03/S04 dependency | BLOCKED / NOT RUN | P-08/P-09/P-17 open; effective grants/RLS/function ACL and audit evidence incomplete. | Owner signs actor/action/SoD rules; S02/S03 supply authoritative ACL/RLS/function evidence before positive/negative cases. |
+| AUTH-07 | AC-2, AC-3 | S06; S09 #7775319934; S08 #7775363105 | S06 integration; S09 security; S03/S04 dependency | BLOCKED / NOT RUN | P-13 verification/assignment/transfer rules and effective ownership scope not established. | Owner resolves P-13; S03/S02 evidence verified ownership relation and scoped denial. |
+| AUTH-08 | AC-2, AC-3 | S06; S09 #7775319934; S08 #7775363105 | S06 integration; S09 security; S02/S03/S04 dependency | BLOCKED / NOT RUN | Auth trigger, function/Edge source and caller trust boundary incomplete; P-08/P-09/P-17/P-18 open. | Provide immutable trigger/function/Edge evidence and Owner approval/SoD/audit decisions; then run authorized negative cases. |
+| DATA-01 | AC-3 | S06; S07 #7775902177; S08 #7775363105; S09 #7775319934 | S06 integration; S07 frontend; S08 backend; S09 security | PENDING / NOT RUN | Typed request/response, read projection, error, pagination and idempotency contracts not frozen. | S03/S05 reconcile page-to-command contract; L00 approves canonical boundary; security allowlist mapped. |
+| DATA-02 | AC-3 | S06; S07 #7775902177; S08 #7775363105; S09 #7775319934 | S06 integration; S08 backend; S07 frontend; S09 security | BLOCKED / NOT RUN | UUID/ownership, same-day IB and idempotency semantics incomplete; staging provenance unresolved. | Freeze identity/IB rules and exact schema provenance; validate using isolated synthetic fixtures after authorization. |
+| DATA-03 | AC-3 | S06; S07 #7775902177; S08 #7775363105; S09 #7775319934 | S06 integration; S08 backend; S07 frontend; S09 security | BLOCKED / NOT RUN | Reminder/examination separation, P-01..P-07 and examiner authority remain unresolved. | Owner resolves due/calendar/timezone/NEGATIF parameters and P-08; S03 freezes scheduler/reminder contract. |
+| DATA-04 | AC-3 | S06; S07 #7775902177; S08 #7775363105; S09 #7775319934 | S06 integration; S08 backend; S07 frontend; S09 security | BLOCKED / NOT RUN | D07 1:N not satisfied by documented QA shape; P-14..P-17 and actor/confirmation rules open. | S03 proves 1:N schema and exact provenance; Owner freezes partial-litter/confirmation/correction policy. |
+| DATA-05 | AC-3 | S06; S07 #7775902177; S08 #7775363105; S09 #7775319934 | S06 integration; S08 backend; S07 frontend; S09 security | BLOCKED / NOT RUN | Isolated QA target, approved synthetic identity and independent read API unavailable. | Authorize isolated QA harness; capture committed UUID and independent fresh-context read-back. |
+| DATA-06 | AC-3 | S06; S07 #7775902177; S08 #7775363105; S09 #7775319934 | S06 integration; S08 backend; S07 frontend; S09 security | BLOCKED / NOT RUN | P-05/P-06/P-07/P-10/P-19 and key scope/concurrency contract unresolved. | Owner/S03 freeze idempotency and repeat-event rules; test replay vs new IB with synthetic fixtures. |
+| DATA-07 | AC-3 | S06; S07 #7775902177; S08 #7775363105; S09 #7775319934 | S06 integration; S08 backend; S07 frontend; S09 security | BLOCKED / NOT RUN | D07 1:N schema not evidenced; failure injection not authorized; atomicity unknown. | Prove parent-child schema and transaction contract; obtain separate disposable-staging failure-injection authorization. |
+| DATA-08 | AC-2, AC-3 | S06; S07 #7775902177; S08 #7775363105; S09 #7775319934 | S06 integration; S09 security; S08 backend; S04 dependency | BLOCKED / NOT RUN | P-08/P-09/P-17/P-18 and audit/correction schema/effective ACL unresolved. | Owner freezes correction/SoD/audit policy; S02/S03 provide append-only audit and authorization evidence. |
+| DATA-09 | AC-3 | S06; S07 #7775902177; S08 #7775363105; S09 #7775319934 | S06 integration; S08 backend; S07 frontend; S09 security | BLOCKED / NOT RUN | Canonical validation/error catalogue, date/status rules and exact migration provenance incomplete. | Freeze validation vocabulary and reconcile schema/migration source; then execute negative integrity cases in isolated QA. |
+| DATA-10 | AC-2, AC-3 | S06; S07 #7775902177; S08 #7775363105; S09 #7775319934 | S06 integration; S08 backend; S07 frontend; S09 security | BLOCKED / NOT RUN | P-13 ownership/scope and trusted read/pagination contract unresolved. | Owner resolves ownership/scope; S02/S03 prove scoped read model and cross-principal denial. |
+| DEP-01 | AC-4 | S06; S07 #7775902177; S08 #7775363105; S09 #7775319934 | S06 integration; S07 frontend; S01 route dependency | BLOCKED / NOT RUN | Independent anonymous probe and target environment classification unavailable. | Provide approved independent public-only probe and record immutable target provenance. |
+| DEP-02 | AC-4 | S06; S07 #7775902177; S08 #7775363105; S09 #7775319934 | S06 integration; S07 frontend; S09 security | BLOCKED / NOT RUN | Petugas route/assets and secret-free public surface not independently verified. | Capture route/asset manifest and public-source security inspection via approved anonymous path. |
+| DEP-03 | AC-4 | S06; S01 source evidence; S07 #7775902177; S09 #7775319934 | S06 integration; S01 provenance; S09 security | VERIFIED-IN-CONTROL-PLANE; public reachability NOT VERIFIED | Deployment metadata maps to immutable commit; this is not public route or security runtime proof. | Keep control-plane evidence scoped; obtain Owner target-environment confirmation and independent anonymous probe. |
+| DEP-04 | AC-4 | S06; S07 #7775902177; S09 #7775319934 | S06 integration; S07 frontend; S09 security | BLOCKED / NOT RUN | Independent public-only probe path not approved/available; repeated failed path prohibited. | Use a distinct approved network/browser probe; gather three timestamped observations without protected access. |
+| DEP-05 | AC-1, AC-4 | S06; S07 #7775902177; S08 #7775363105; S09 #7775319934 | S06 integration; S07 frontend; S08 backend; S09 security | BLOCKED / NOT RUN | Client demo isolation, synthetic data, pinned release and viewport evidence not established. | L00 confirms demo target and environment isolation; then run responsive client acceptance under separate authorization. |
+
+### 20.3 Crosswalk conclusions retained
+
+- **Frontend (S07): SOURCE-VERIFIED.** Page/workflow/form/state, responsive viewport and screenshot evidence mappings are linked to the existing 29 IDs. These are specifications and evidence requirements, not visual/runtime passes.
+- **Backend/data (S08): SOURCE-VERIFIED.** D01–D08 backend/data acceptance, persistence/read-back lifecycle, idempotency/audit/correction, migration provenance and D07 cardinality gaps are mapped. Backend readiness remains PARTIAL / BLOCKED / NOT VERIFIED.
+- **Security/access (S09): SOURCE-VERIFIED.** AC-2/AC-3 security mapping, actor/action/resource/scope boundaries and N-AUTH-01…10 are attached to existing STR/AUTH/DATA IDs. Effective RLS/grants/ACL, Auth trigger, RPC/SECURITY DEFINER, Edge Function and scheduler evidence remain incomplete; security sign-off is BLOCKED.
+- **D07:** documented QA schema shape remains single-calf constrained; the 1:N target is a requirement/proposal, not verified deployed schema.
+- **Migration provenance:** four staging ledger/source pairs remain NOT RECONCILED; historical inventory is not current runtime truth.
+- **Owner policy:** P-08/P-09/P-13/P-17 remain open; P-01…P-20 remain TBD unless separately owner-approved. PETERNAK remains inactive pending explicit decision.
+- **Runtime:** all runtime acceptance tests remain NOT RUN and/or BLOCKED. No all-green, runtime PASS, persistence PASS, security PASS, migration closure, or client-readiness claim is made.
+
+### 20.4 Recovery checkpoint attestation
+
+This update is documentation-only on the existing S06 branch and existing master file. No S01–S05 re-audit was performed. No login, operational search, submit, SQL, migration, RPC/Edge Function invocation, database/Auth/RLS mutation, source-code change, configuration/secret change, deployment, or merge was performed. The S07/S08/S09 crosswalks remain separate source artifacts; no second master matrix was created.
