@@ -17,7 +17,7 @@ assert.ok(html.includes('sb.auth.signInWithPassword('), 'Real Supabase password 
 assert.ok(html.includes("sb.from('profiles').select('*').eq('id',data.user.id).maybeSingle()"), 'Login must resolve the authenticated user profile from the database.');
 assert.ok(html.includes('if(p.role!==role)'), 'Selected login role must be checked against the authenticated profile role.');
 
-for (const table of ['profiles', 'inseminations', 'pkb_records', 'birth_records', 'kibar_villages', 'kibar_audit_logs', 'kibar_repair_queue', 'kibar_spam_items']) {
+for (const table of ['profiles', 'animals', 'inseminations', 'pkb_records', 'birth_records', 'kibar_villages', 'kibar_audit_logs', 'kibar_repair_queue', 'kibar_spam_items']) {
   assert.ok(html.includes("from('" + table + "')") || html.includes('from("' + table + '")'), 'Missing integration reference for public.' + table);
 }
 
