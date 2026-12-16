@@ -42,3 +42,24 @@ Draft PR: [#40](https://github.com/unto22unti29-sketch/kibar-lite/pull/40)
 5. Vercel preview is now created and ready for commit `86e0984382e74efbe6bb67c1429c94dd7ad8b19d`; redeploy latest code commit after this evidence update. Netlify preview for this branch remains blocked/unavailable; latest account deployment was skipped for credit usage and the current PR base branch is not known to be Deploy-Preview-enabled.
 6. Run role-based browser E2E with synthetic demo accounts/data; verify persistence after reload and access isolation.
 7. Only then mark the demo ready for client use.
+
+
+## Follow-up database inspection — 2026-12-16
+
+Additional read-only inspection is documented in [Demo Isolation & RLS Investigation](KIBAR_8_0_DEMO_ISOLATION_RLS_DESIGN.md).
+
+Verified:
+- Five `kibar_qa_*` tables exist, all with RLS enabled and no RLS policies.
+- Their table ACLs show table access for `postgres` and `service_role`; no direct `authenticated` or `anon` grants were observed.
+- Authenticated EXECUTE is granted on the inspected QA SECURITY DEFINER RPCs; anonymous EXECUTE is false.
+- The inspected QA RPCs check `auth.uid()`, approved staff role and creator ownership for PETUGAS, and write only to QA tables.
+- PKB INSERT policy requires `created_by = auth.uid()`, an approved staff role, and an eligible referenced IB: for PETUGAS, the parent IB must have the same `created_by`. This is a confirmed restriction and a strong candidate for the earlier PKB denial.
+- Manual Kelahiran INSERT requires `created_by = auth.uid()` and an approved staff role. `birth_records.insemination_id` is NOT NULL.
+- The exact statement/SQLSTATE from the earlier combined PKB/Kelahiran failure is not present in the current evidence, so the Kelahiran cause remains unresolved.
+- The existing QA subsystem is suitable for controlled engineering tests through its RPC boundary, but it is not approved or proven as a client-demo tenant.
+
+No writes, migrations, policy/grant changes, account creation, or production CRUD tests were performed.
+
+## CI trigger note
+
+Commit `18e7790c8f448406f1ea0e81ca18bca8861c3b75` adds documentation only. The static QA workflow path filters include application HTML, the Petugas route, validator script and workflow file, but not `docs/**`; therefore no workflow run was expected for this documentation-only commit. Prior static QA success remains evidence for the previously tested code commit, not this documentation commit.
