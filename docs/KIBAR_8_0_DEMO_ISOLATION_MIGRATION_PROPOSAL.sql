@@ -29,6 +29,7 @@ create table if not exists kibar_demo.animals (
   village text not null,
   dam_type text,
   created_at timestamptz not null default now(),
+  unique (tenant_id, id),
   foreign key (tenant_id, created_by)
     references kibar_demo.memberships(tenant_id, user_id)
 );
@@ -36,11 +37,14 @@ create table if not exists kibar_demo.animals (
 create table if not exists kibar_demo.ib_records (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null,
-  animal_id uuid not null references kibar_demo.animals(id),
+  animal_id uuid not null,
   created_by uuid not null references auth.users(id),
   ib_date date not null,
   payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
+  unique (tenant_id, id),
+  foreign key (tenant_id, animal_id)
+    references kibar_demo.animals(tenant_id, id),
   foreign key (tenant_id, created_by)
     references kibar_demo.memberships(tenant_id, user_id)
 );
@@ -48,12 +52,14 @@ create table if not exists kibar_demo.ib_records (
 create table if not exists kibar_demo.pkb_records (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null,
-  ib_id uuid not null references kibar_demo.ib_records(id) on delete restrict,
+  ib_id uuid not null,
   created_by uuid not null references auth.users(id),
   exam_date date not null,
   status text not null check (status in ('POSITIF','NEGATIF')),
   payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
+  foreign key (tenant_id, ib_id)
+    references kibar_demo.ib_records(tenant_id, id) on delete restrict,
   foreign key (tenant_id, created_by)
     references kibar_demo.memberships(tenant_id, user_id)
 );
@@ -61,12 +67,14 @@ create table if not exists kibar_demo.pkb_records (
 create table if not exists kibar_demo.birth_records (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null,
-  ib_id uuid not null unique references kibar_demo.ib_records(id) on delete restrict,
+  ib_id uuid not null unique,
   created_by uuid not null references auth.users(id),
   birth_date date not null,
   calf_sex text not null check (calf_sex in ('JANTAN','BETINA')),
   payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
+  foreign key (tenant_id, ib_id)
+    references kibar_demo.ib_records(tenant_id, id) on delete restrict,
   foreign key (tenant_id, created_by)
     references kibar_demo.memberships(tenant_id, user_id)
 );
