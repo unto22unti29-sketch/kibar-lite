@@ -104,3 +104,20 @@ Use an isolated authenticated test identity and synthetic parent IB record in th
 ## 6. Explicit non-actions
 
 No Supabase migration or SQL write was run. No RLS policy or grant was changed. No Auth user or profile was created. No QA or operational record was inserted, updated or deleted. No Edge Function or scheduler was deployed. PR #6 and `main` remain protected.
+
+
+## Follow-up design decisions — 2026-12-16
+
+The migration proposal is stored under `docs/`, deliberately outside `supabase/migrations/`, and has not been applied. It proposes a separate `kibar_demo` schema with membership-to-tenant mapping and demo-only animal, IB, PKB and birth tables. Composite tenant-scoped foreign keys prevent an IB/PKB/birth row from referencing a parent row belonging to another tenant. Direct `anon`/`authenticated` table access is revoked; browser access is intended only through narrowly scoped public RPCs that derive tenant and role from `auth.uid()`. The proposal does not yet create those RPCs or demo accounts; these remain required before any activation.
+
+## Refined operational RLS findings
+
+- PKB INSERT requires `created_by = auth.uid()`, an APPROVED staff profile, and a parent IB visible to the policy. For PETUGAS the parent IB must have the same `created_by`; ADMIN/SUPERADMIN take the separate privileged branch.
+- PKB SELECT for PETUGAS is limited to rows where `pkb_records.created_by = auth.uid()`. The PKB form's search query relies on RLS for this restriction; it does not client-side widen the scope.
+- Manual Kelahiran INSERT checks `created_by = auth.uid()` and an APPROVED staff role. It does not independently assert parent-IB creator ownership in its INSERT policy; the current Kelahiran search code filters PETUGAS IB results to `created_by = me.id`, and the parent FK enforces existence, not authorization. This is a defense-in-depth gap: a direct API caller who obtains another IB UUID could attempt a birth insert for that IB. Do not exploit or test against live data; before client release, the Kelahiran INSERT policy/RPC should enforce parent-IB ownership as part of a separately approved security migration.
+- `birth_records.insemination_id` is UNIQUE, so the schema permits at most one birth row per IB. The UI must handle duplicate attempts as a clear validation state, not imply success.
+- IB and PKB manual payloads set `created_by` to the signed-in profile. Kelahiran does likewise. These checks validate payload shape only, not live database success.
+
+## Additional release blocker
+
+The Kelahiran INSERT policy's missing parent-IB ownership condition is now a confirmed policy design gap for PETUGAS. The front-end search filter alone is not a security boundary. The fix must be reviewed and tested using the isolated demo domain or a disposable isolated fixture before any operational policy is changed.
