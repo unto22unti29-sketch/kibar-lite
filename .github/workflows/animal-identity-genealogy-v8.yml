@@ -131,3 +131,28 @@ jobs:
             playwright-report/
             /tmp/kibar-http.log
           if-no-files-found: ignore
+
+      - name: Verify isolated QA identity and genealogy migration
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          sql = Path("supabase/migrations/20261216113000_kibar_qa_animal_identity_genealogy.sql").read_text(encoding="utf-8").lower()
+          required = [
+              "kibar_qa_animals",
+              "kibar_qa_animal_parentage",
+              "kibar_qa_create_ib_v2",
+              "kibar_qa_confirm_birth",
+              "confirmation_status",
+              "enable row level security",
+              "revoke all on public.kibar_qa_animals",
+              "grant execute on function public.kibar_qa_confirm_birth(uuid) to authenticated",
+          ]
+          missing = [item for item in required if item not in sql]
+          if missing:
+              raise SystemExit("Missing QA safeguards: " + ", ".join(missing))
+          forbidden = ["alter table public.animals", "alter table public.inseminations", "alter table public.pkb_records", "alter table public.birth_records"]
+          found = [item for item in forbidden if item in sql]
+          if found:
+              raise SystemExit("QA migration touches operational tables: " + ", ".join(found))
+          print("Isolated QA migration contract verified")
+          PY
