@@ -533,3 +533,137 @@ This checkpoint is documentation-only. No login, registration, form submit, tran
 ### 20.4 Recovery checkpoint attestation
 
 This update is documentation-only on the existing S06 branch and existing master file. No S01–S05 re-audit was performed. No login, operational search, submit, SQL, migration, RPC/Edge Function invocation, database/Auth/RLS mutation, source-code change, configuration/secret change, deployment, or merge was performed. The S07/S08/S09 crosswalks remain separate source artifacts; no second master matrix was created.
+
+
+---
+
+## 21. WC04 Stage 2 — Evidence Supplement Integration (S07/S08/S09)
+
+**Checkpoint type:** Evidence supplement integration; documentation-only.  
+**Canonical owner:** S06 — Integration & QA.  
+**Base checkpoint verified before update:** branch `docs/s06-wc04-master-traceability`; blob `4d09152c886f12687350f6169dbb87df025ee92b`.  
+**Scope restriction:** only S07 #7776624314, S08 #7776853028 and S09 #7785775899 are integrated in this Stage 2 appendix. This section does not reopen or repeat the S01–S05 audits.
+
+### 21.1 Immutable source register
+
+| Source | Issue comment | Branch | Commit SHA | Read-back blob SHA | Disposition |
+|---|---|---|---|---|---|
+| S07 Frontend Evidence Supplement WC04 | #7776624314 | `docs/s07-frontend-qa-crosswalk-wc04` | `92b28967b215875a40f8a1adda1c06757f40972c` | `616b72c89a4e7a7b79040f1580202eae80f2668b` | SOURCE-DOCUMENT read-back verified; frontend runtime BLOCKED / NOT RUN. |
+| S08 Backend/Data Evidence Supplement WC04 | #7776853028 | `docs/s08-backend-data-qa-crosswalk-wc04` | `cf585aeaad69e92a117e9e0364fac0eac4687836` | `e247ce87748dbf8d17cebdee110fe65f8f721b7c` | SOURCE-DOCUMENT read-back verified; backend/runtime closure BLOCKED / NOT VERIFIED. |
+| S09 Security Evidence Supplement WC04 | #7785775899 | `docs/s09-security-evidence-supplement-wc04` | `c6159dffc4d55cfa49f9bf6d9693df82e4452d4d` | `b3117b50c3d3b7e01fc23a7a307e3d4a18ce798d` | SOURCE-DOCUMENT read-back verified; security sign-off BLOCKED; runtime authorization NOT GRANTED. |
+
+The three supplement files were fetched from their exact reported branches and paths. Their blob SHAs matched the immutable identities reported in the Issue #38 delivery comments. This verifies the repository artifacts, not the truth/currentness of every underlying environment claim.
+
+### 21.2 S07 frontend evidence delta
+
+- S07 confirms the original 29 canonical S06 Test IDs remain traceable; FE-01…FE-20, interaction-level detail, the complete 11-state/recovery matrix, exact viewport dimensions and screenshot metadata remain supporting specification detail, not new master test IDs.
+- STR-05 retains UX-01…UX-10 and SS-01…SS-16; DEP-05 remains tied to approved responsive/client-demo evidence.
+- No frontend browser route, viewport, flow, screenshot, console or network evidence was collected in this supplement.
+- Environment isolation B-11 remains BLOCKED, QA harness B-15 remains NOT READY, and runtime authorization B-16 remains NOT GRANTED.
+- **Disposition:** frontend documentation traceability is present; visual and interaction runtime acceptance remains BLOCKED / NOT RUN. No frontend PASS or defect finding is asserted.
+
+### 21.3 S08 backend/data evidence delta
+
+- DATA-01 remains **PENDING** for contract integration/freeze; it is not a runtime pass.
+- DATA-02…DATA-10 remain **BLOCKED**; no status promotion is supported.
+- D07 (one birth event to many calves) remains **NOT SATISFIED** by the documented single-calf QA schema shape. DATA-04 remains BLOCKED; DATA-07 atomicity remains NOT RUN.
+- The four reported staging ledger/source pairs remain **NOT RECONCILED**:
+  - `20261216080143 / kibar_v8_fast_track_qa_core`
+  - `20261216080156 / kibar_v8_fast_track_profile_read_policy`
+  - `20261216085100 / kibar_v71_petugas_auth_staging`
+  - `20261216085441 / kibar_v71_auth_profile_trigger_staging`
+- Persistence/save, independent read-back, reload, fresh-context reopen/cross-session, idempotency, atomicity and audit/correction execution remain **NOT RUN / NOT VERIFIED**.
+- Keep S06 DATA-07 (atomicity acceptance test) distinct from Owner business rule D07 (multi-calf birth event).
+- Do not interpret repository file inventory as current staging migration ledger evidence.
+
+### 21.4 S09 security relevance mapping — exactly the existing 29 IDs
+
+**Legend:** DIRECT = explicit security/authorization acceptance concern; INDIRECT = relevant security boundary/exposure condition, but not a direct authorization test. This is a traceability classification only and does not change any acceptance status.
+
+| Existing S06 Test ID | S09 relevance |
+|---|---|
+| STR-01 | INDIRECT |
+| STR-02 | INDIRECT |
+| STR-03 | DIRECT |
+| STR-04 | DIRECT |
+| STR-05 | INDIRECT |
+| STR-06 | DIRECT |
+| AUTH-01 | DIRECT |
+| AUTH-02 | DIRECT |
+| AUTH-03 | DIRECT |
+| AUTH-04 | DIRECT |
+| AUTH-05 | DIRECT |
+| AUTH-06 | DIRECT |
+| AUTH-07 | DIRECT |
+| AUTH-08 | DIRECT |
+| DATA-01 | INDIRECT |
+| DATA-02 | DIRECT |
+| DATA-03 | DIRECT |
+| DATA-04 | DIRECT |
+| DATA-05 | DIRECT |
+| DATA-06 | INDIRECT |
+| DATA-07 | DIRECT |
+| DATA-08 | DIRECT |
+| DATA-09 | DIRECT |
+| DATA-10 | DIRECT |
+| DEP-01 | INDIRECT |
+| DEP-02 | DIRECT |
+| DEP-03 | INDIRECT |
+| DEP-04 | INDIRECT |
+| DEP-05 | DIRECT |
+
+**Integrity result:** 29/29 existing IDs classified; no ID added, removed, renamed or renumbered. The S09 mapping does not create new test rows. N-AUTH-01…N-AUTH-10 remain negative subcases mapped to existing S06 IDs (AUTH-08; AUTH-08/STR-06; AUTH-03/04/08; AUTH-08/AUTH-05; AUTH-05; AUTH-06/STR-06; AUTH-06/AUTH-08; AUTH-07/DATA-10/STR-06; STR-04/AUTH-07; AUTH-06/AUTH-08/DATA-08 respectively).
+
+### 21.5 Material S09 evidence-provenance finding — Production vs staging
+
+**CRITICAL EVIDENCE-QUALITY FINDING — preserve without upgrading to a live vulnerability claim.**
+
+S09 fetched and identified the document `STAGING_AUTH_RLS_FUNCTION_SECURITY_REVIEW.md`, blob `06ba8b40219efe0a1198e53f1602b3f390a4c42f`. Although its filename/title presents it as a staging security review, its own target line explicitly says:
+
+- Target inspected: **Production Supabase `ulrkpktdtchsrcdoevum`**.
+- The report describes a historical read-only catalog inspection and reports 15 public tables with RLS enabled, 26 policies, 18 catalogued functions, and a Production Auth-trigger concern.
+- The report states that Production `public.kibar_handle_new_user()` reads user-editable `raw_user_meta_data.requested_role` and auto-approves PETUGAS.
+- These are **reported historical Production-target source-document observations**, not staging assurance, not independently re-run by S09, and not proof of current deployed behavior. Exact trigger DDL/body, owner/security mode, target mapping, immutable source/deployment hash and capture provenance still require authoritative reconciliation.
+- The reported trigger behavior is a **CRITICAL REPORTED SOURCE RISK**. Do not state that a current Production exploit or current live vulnerability has been independently verified. Do not copy this trigger design into staging based on this report.
+
+S09 also fetched `STAGING_MIGRATION_RECONCILIATION.md`, blob `585c850edff6dafaaad947ea811b93a77d93a5fc`. That document reports a dated 2026-12-16 staging snapshot for project `lziabmwnnpfzzleiujdz` with zero public tables and empty migration history, and reports that the reference frontend source hard-coded a Production Supabase target. This is a **reported historical staging snapshot/source finding**, not current staging truth. It does not authorize connecting to or testing that project.
+
+**UNRESOLVED — staging state conflict requiring S03/L00 evidence reconciliation:**
+
+- Earlier S03 WC04 material records four staging migration-ledger entries (listed in §21.3).
+- The S09-referenced migration reconciliation document reports zero public tables and empty migration history for its 2026-12-16 staging snapshot.
+- The available documentation does not establish whether these statements refer to different capture times, different staging targets, different data sources, or a stale/inaccurate report. S06 does not choose between them.
+- Therefore current staging schema, migration ledger, effective Auth/RLS/grants/triggers/functions and application-to-backend target alignment remain **UNKNOWN**. The four ledger/source pairs remain NOT RECONCILED. No staging security assurance is inferred.
+
+**Additional environment blocker:** the migration reconciliation report says the reference frontend source had a literal Production Supabase URL/publishable key. The exact current frontend build/configuration and deployed target are not independently established by this Stage 2 integration. Treat this as a reported source-wiring risk requiring exact commit/blob and build-target reconciliation; do not connect or run the frontend until isolated staging host/project/Auth/database/function alignment is proven.
+
+### 21.6 S09 residual risks and security interpretation
+
+- **RR-01 — CRITICAL:** reported Production Auth trigger trusts user-editable `requested_role` and auto-approves PETUGAS; current source/deployment mapping is not attached. Affected: AUTH-01/03/04/08 and N-AUTH-01/03.
+- **RR-02 — CRITICAL:** reference frontend source reportedly contains a literal Production Supabase target while a historical staging snapshot is reported empty. Affected: DEP-01/02/05, STR-01/02, AUTH-01…08 and DATA-01…10.
+- RR-03…RR-14 remain as defined in the S09 supplement; no risk is closed by this matrix integration.
+- P-08/P-09/P-13/P-17 remain unresolved Owner permission decisions. D01–D08 business semantics do not grant operational permissions.
+- Effective RLS, FORCE state, policies, role memberships, table/column/default grants, function ownership/search_path/EXECUTE ACL, Auth trigger, RPC/SECURITY DEFINER and Edge Function behavior remain UNKNOWN/BLOCKED until authoritative evidence for the approved isolated target is supplied.
+- **DEP-03 qualification:** VERIFIED is limited to deployment/control-plane provenance linkage. It is not public reachability, environment-isolation, Auth, RLS, RPC, data-security or overall release PASS.
+
+### 21.7 Consolidated status and unresolved items
+
+| Area | Stage 2 disposition |
+|---|---|
+| S07 artifact integration | SOURCE-DOCUMENT VERIFIED; frontend runtime BLOCKED / NOT RUN |
+| S08 artifact integration | SOURCE-DOCUMENT VERIFIED; DATA-01 PENDING; DATA-02…DATA-10 BLOCKED |
+| S09 artifact integration | SOURCE-DOCUMENT VERIFIED; 29/29 security relevance mapped; N-AUTH-01…10 retained |
+| Production-vs-staging provenance | CRITICAL evidence-quality issue recorded; no current live-state conclusion |
+| Staging empty-snapshot vs four-ledger-entry reports | UNRESOLVED; S03/L00 reconciliation required |
+| D07 multi-calf conformance | NOT SATISFIED by documented QA shape |
+| Four staging ledger/source pairs | NOT RECONCILED |
+| Owner permission decisions P-08/P-09/P-13/P-17 | OPEN |
+| Runtime authorization | NOT GRANTED |
+| Runtime acceptance/security tests | NOT RUN / BLOCKED |
+| Security sign-off / runtime PASS / client readiness | NOT ISSUED / NOT ESTABLISHED |
+
+All runtime outcomes remain NOT RUN and/or BLOCKED. No status is promoted on the basis of source-document presence, deployment READY metadata, policy counts or historical snapshots. DEP-03 remains provenance-only as explicitly qualified above.
+
+### 21.8 Stage 2 read-only attestation
+
+This Stage 2 integration is a documentation-only delta in the existing S06 master file and existing branch. Only the three assigned supplements S07 #7776624314, S08 #7776853028 and S09 #7785775899 were used as additional sources. No S01–S05 re-audit was performed. No database/catalog query, SQL, migration, RPC/Edge Function invocation, Auth/RLS/grant/policy mutation, operational data access, source-code change, secret/configuration change, deployment, merge, login, browser runtime test or Production/staging access was performed. The original 29 canonical Test IDs are preserved.
