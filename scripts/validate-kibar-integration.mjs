@@ -28,9 +28,9 @@ assert.ok(petugas.includes('portal=petugas'), 'Petugas portal must route into th
 const ibStart = html.indexOf("$('ibForm').onsubmit");
 const pkbStart = html.indexOf("$('pkbForm').onsubmit");
 const ibSubmit = ibStart >= 0 && pkbStart > ibStart ? html.slice(ibStart, pkbStart) : '';
-const animalLinkExists = /row\\.animal_id\\s*=\\s*animalId/.test(ibSubmit)
-  && /from\\('animals'\\)\\.select/.test(ibSubmit)
-  && /from\\('animals'\\)\\.insert/.test(ibSubmit);
+const animalLinkExists = ibSubmit.includes('row.animal_id=animalId')
+  && ibSubmit.includes("sb.from('animals').select")
+  && ibSubmit.includes("sb.from('animals').insert");
 
 console.log('PASS: inline JavaScript syntax');
 console.log('PASS: existing Supabase project URL and real auth/profile role verification');
