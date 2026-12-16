@@ -164,7 +164,7 @@ declare v_uid uuid:=auth.uid(); v_role public.kibar_role:=public.kibar_qa_actor_
 begin
  if v_role is null then raise exception 'Akses ditolak.' using errcode='42501'; end if;
  if jsonb_typeof(p_payload)<>'object' or nullif(trim(p_payload->>'exam_date'),'') is null
- or p_payload->>'status' not in ('POSITIF','NEGATIF') then raise exception 'Payload PKB tidak valid.' using errcode='22023'; end if;
+ or coalesce(p_payload->>'status','') not in ('POSITIF','NEGATIF') then raise exception 'Payload PKB tidak valid.' using errcode='22023'; end if;
  if not exists(select 1 from public.kibar_qa_ib_records q where q.id=p_qa_ib_id
    and (v_role in ('ADMIN'::public.kibar_role,'SUPERADMIN'::public.kibar_role) or q.created_by=v_uid))
  then raise exception 'Data IB QA tidak ditemukan atau tidak dapat diakses.' using errcode='42501'; end if;
@@ -193,7 +193,7 @@ declare v_uid uuid:=auth.uid(); v_role public.kibar_role:=public.kibar_qa_actor_
 begin
  if v_role is null then raise exception 'Akses ditolak.' using errcode='42501'; end if;
  if jsonb_typeof(p_payload)<>'object' or nullif(trim(p_payload->>'birth_date'),'') is null
- or nullif(trim(p_payload->>'calf_name'),'') is null or p_payload->>'calf_sex' not in ('JANTAN','BETINA')
+ or nullif(trim(p_payload->>'calf_name'),'') is null or coalesce(p_payload->>'calf_sex','') not in ('JANTAN','BETINA')
  then raise exception 'Payload Kelahiran tidak valid.' using errcode='22023'; end if;
  if not exists(select 1 from public.kibar_qa_ib_records q where q.id=p_qa_ib_id
    and (v_role in ('ADMIN'::public.kibar_role,'SUPERADMIN'::public.kibar_role) or q.created_by=v_uid))
