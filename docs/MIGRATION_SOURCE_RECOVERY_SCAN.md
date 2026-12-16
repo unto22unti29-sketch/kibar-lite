@@ -72,3 +72,21 @@ GitHub commit search was also repeated for each of the six exact missing migrati
 No additional exact source was recovered. The clean-install blocker remains: eleven foundational production versions (per the existing catalog audit) plus six later versions are not represented by the seven-file RC1 chain. No schema has been fabricated, no database was queried or changed in this scan, and no migration was applied.
 
 Next viable recovery input is an owner-approved **schema-only export** or exact original migration blobs/PR references. Any export must exclude operational rows, Auth users, secrets, and storage objects. Once obtained, compare definitions and security grants locally, then build and test a deterministic staging-only migration chain.
+
+
+## PR-level migration provenance cross-check (run 4)
+
+To avoid relying only on branch-name scans, pull-request changed-file inventories were inspected for PRs #26, #25, #27, #28, #30, #33, #34, and #35. The targeted v8 QA/genealogy PRs do not contain the six missing exact migration sources:
+
+- PR #35 changed only these migration SQL files: `20261216014301_restrict_anon_sensitive_rpcs.sql`, `20261216100000_kibar_animal_identity_genealogy_v8.sql`, and `20261216113000_kibar_qa_animal_identity_genealogy.sql`. Its other changed files are application, workflow, and test files.
+- PR #34 contains only `20261215143559_kibar_permanent_animal_identity.sql` under `supabase/migrations`; its QA behavior in `simulasi/mock-supabase.js` is mock code, not a database migration.
+- PRs #25 and #26 concern backup/restore workflows and contain no migration SQL.
+- PRs #27, #28, #30, and #33 contain UI/workflow/test assets and no migration SQL.
+
+Exact-name PR searches for `kibar_qa_pkb_birth_chain`, `kibar_qa_birth_list_rpc`, `lock_down_backup_and_qa_snapshot_rls`, and `harden_public_function_default_execute_privileges` returned no matching pull requests.
+
+This narrows the recovery result: the missing artifacts are not merely absent from the current RC1 branch; they are also absent from the changed-file inventories of the examined v8 and QA-related PRs. This does not exclude deleted refs, forks, inaccessible repositories, or external archives.
+
+### Safety and next dependency
+
+No backup artifact containing operational data was downloaded or restored. No database was queried or changed. No SQL was fabricated. Next authoritative input remains the exact original migration blobs or a schema-only/catalog export that excludes rows, Auth users, secrets, and storage objects. Supabase's current migration guidance distinguishes migration source files from the remote migration history and warns that history repair only edits tracking records; it does not execute SQL. See the official [migration deployment guide](https://supabase.com/docs/guides/deployment/database-migrations) and [CLI migration reference](https://supabase.com/docs/reference/cli/supabase-issues).
