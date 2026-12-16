@@ -541,13 +541,15 @@ body.staff-portal-body>div:first-child{display:none!important}
   function startKibar(){
     if(!window.supabase||typeof window.supabase.createClient!=='function'){showSdkError();return;}
     try {
-const PREVIEW_READ_ONLY=false;
+const PREVIEW_READ_ONLY=true;
 const nativeFetch=window.fetch.bind(window);
+const isolatedPreview=location.hostname.endsWith('.vercel.app')||/^deploy-preview-\\d+--kibar-lite\\.netlify\\.app$/.test(location.hostname)||new URLSearchParams(location.search).get('previewMode')==='ui-only';
 const previewFetch=async(input,init={})=>{
  const requestUrl=typeof input==='string'?input:(input&&input.url)||'';
  const url=new URL(requestUrl,location.href),path=url.pathname;
  const method=String(init.method||(input&&input.method)||'GET').toUpperCase();
- const deny=()=>Promise.resolve(new Response(JSON.stringify({message:'KIBAR Lite 8.0 Preview bersifat read-only. Perubahan data dinonaktifkan.'}),{status:403,headers:{'Content-Type':'application/json'}}));
+ const deny=()=>Promise.resolve(new Response(JSON.stringify({message:'KIBAR Lite RC Preview ini UI-only. Koneksi database, autentikasi, baca, dan tulis data dinonaktifkan.'}),{status:403,headers:{'Content-Type':'application/json'}}));
+ if(isolatedPreview)return deny();
  if(path.startsWith('/rest/v1/')){
   if(!['GET','HEAD'].includes(method)){
    const qaRpc=['kibar_qa_create_ib_v2','kibar_qa_create_pkb','kibar_qa_create_birth','kibar_qa_confirm_birth'];
@@ -574,7 +576,7 @@ const previewFetch=async(input,init={})=>{
 };
 const sb=window.supabase.createClient('https://ulrkpktdtchsrcdoevum.supabase.co','sb_publishable_TrzcAqzeGWnmJBteiw5cNg_bXMc-A_G',{global:{fetch:previewFetch}});
 const previewNotice=document.createElement('div');
-previewNotice.textContent='MODE QA TERISOLASI — IB, PKB, Kelahiran hanya tersimpan di penyimpanan QA; data operasional tetap terkunci.';
+previewNotice.textContent=isolatedPreview?'MODE UI-ONLY — database, login, baca, dan perubahan data dinonaktifkan untuk melindungi data operasional.':'MODE QA TERISOLASI — IB, PKB, Kelahiran hanya tersimpan di penyimpanan QA; data operasional tetap terkunci.';
 previewNotice.setAttribute('role','status');
 previewNotice.style.cssText='position:sticky;top:0;z-index:99999;padding:10px 14px;background:#fff2cc;color:#704b00;border-bottom:1px solid #e5c46b;text-align:center;font:700 12px/1.45 system-ui;box-shadow:0 2px 8px #17365d18';
 document.body.prepend(previewNotice);
