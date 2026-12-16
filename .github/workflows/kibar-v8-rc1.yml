@@ -1,0 +1,132 @@
+name: KIBAR Lite v8.0 RC1 Validation
+
+on:
+  push:
+    branches:
+      - release/v8.0-rc.1
+  pull_request:
+    branches:
+      - feat/animal-identity-genealogy-v8
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extract and syntax-check inline JavaScript
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>(.*?)</script>", html, flags=re.I | re.S)
+          inline = [script for script in scripts if script.strip()]
+          if not inline:
+              raise SystemExit("No inline JavaScript found")
+          Path("/tmp/kibar-inline.js").write_text("\\n".join(inline), encoding="utf-8")
+          print(f"Extracted {len(inline)} inline script block(s)")
+          PY
+          node --check /tmp/kibar-inline.js
+      - name: Parse all SQL migrations
+        run: |
+          python3 -m pip install --quiet pglast
+          python3 - <<'PY'
+          from pathlib import Path
+          from pglast import parse_sql
+          files = sorted(Path("supabase/migrations").glob("*.sql"))
+          errors = []
+          for path in files:
+              try:
+                  parse_sql(path.read_text(encoding="utf-8"))
+                  print(f"PASS {path}")
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+          if errors:
+              raise SystemExit("\\n".join(errors))
+          print(f"Validated {len(files)} SQL migration(s)")
+          PY
+      - name: Verify genealogy and QA migration safeguards
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          checks = {
+              "supabase/migrations/20261216100000_kibar_animal_identity_genealogy_v8.sql": [
+                  "animal_parentage", "mother_animal_id", "calf_animal_id",
+                  "kibar_create_animal_ib", "animal_parentage_not_self", "on delete restrict"
+              ],
+              "supabase/migrations/20261216113000_kibar_qa_animal_identity_genealogy.sql": [
+                  "kibar_qa_animals", "kibar_qa_animal_parentage",
+                  "kibar_qa_create_ib_v2", "kibar_qa_confirm_birth",
+                  "enable row level security", "revoke all on public.kibar_qa_animals"
+              ],
+          }
+          for filename, required in checks.items():
+              sql = Path(filename).read_text(encoding="utf-8").lower()
+              missing = [term for term in required if term.lower() not in sql]
+              if missing:
+                  raise SystemExit(f"{filename}: missing safeguards: {missing}")
+              print(f"PASS {filename}")
+          PY
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: kibar_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d kibar_qa"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply migrations and execute synthetic genealogy assertions
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d kibar_qa -v ON_ERROR_STOP=1 -f supabase/tests/run_animal_identity_genealogy.sql
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright Chromium
+        run: |
+          npm init -y
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps chromium
+      - name: Start static server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/kibar-http.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/kibar-http.log
+          exit 1
+      - name: Run responsive and QA-boundary browser tests
+        run: npx playwright test tests/e2e/animal-identity-genealogy.spec.cjs --reporter=list
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kibar-v8-rc1-browser-evidence
+          path: |
+            test-results/
+            playwright-report/
+            /tmp/kibar-http.log
+          if-no-files-found: ignore
