@@ -73,3 +73,25 @@ create table public.birth_records (
   sex_overridden boolean not null default false
 );
 grant usage on schema public, auth to authenticated;
+
+-- Isolated QA persistence fixtures for the QA-only genealogy migration.
+create table public.kibar_qa_ib_records (
+ id uuid primary key default gen_random_uuid(),
+ created_by uuid not null references public.profiles(id) on delete restrict,
+ payload jsonb not null,
+ created_at timestamptz not null default now()
+);
+create table public.kibar_qa_pkb_records (
+ id uuid primary key default gen_random_uuid(),
+ qa_ib_id uuid not null references public.kibar_qa_ib_records(id) on delete restrict,
+ created_by uuid not null references public.profiles(id) on delete restrict,
+ payload jsonb not null,
+ created_at timestamptz not null default now()
+);
+create table public.kibar_qa_birth_records (
+ id uuid primary key default gen_random_uuid(),
+ qa_ib_id uuid not null references public.kibar_qa_ib_records(id) on delete restrict,
+ created_by uuid not null references public.profiles(id) on delete restrict,
+ payload jsonb not null,
+ created_at timestamptz not null default now()
+);
