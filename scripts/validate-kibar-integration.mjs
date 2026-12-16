@@ -37,6 +37,19 @@ console.log('PASS: existing Supabase project URL and real auth/profile role veri
 console.log('PASS: required KIBAR table integration references');
 console.log('PASS: mock adapter removed and no server-side Supabase secret in browser bundle');
 console.log('PASS: Petugas portal route');
+const pkbStart = html.indexOf("$('pkbForm').onsubmit");
+const birthStart = html.indexOf("$('birthForm').onsubmit");
+const pkbSubmit = pkbStart >= 0 && birthStart > pkbStart ? html.slice(pkbStart, birthStart) : '';
+const birthSubmit = birthStart >= 0 ? html.slice(birthStart, html.indexOf('function showSuccessToast', birthStart) > birthStart ? html.indexOf('function showSuccessToast', birthStart) : undefined) : '';
+
+assert.ok(pkbSubmit.includes('insemination_id:selectedPkbIb.id'), 'Manual PKB must link to the explicitly selected IB record.');
+assert.ok(pkbSubmit.includes('created_by:me.id'), 'Manual PKB must set created_by to the authenticated profile ID for the INSERT policy.');
+assert.ok(pkbSubmit.includes('is_automatic:false'), 'Manual PKB must be explicitly marked as non-automatic.');
+assert.ok(birthSubmit.includes('insemination_id:selectedBirthLatestIb.id'), 'Manual birth must link to the selected latest IB record.');
+assert.ok(birthSubmit.includes('created_by:me.id'), 'Manual birth must set created_by to the authenticated profile ID for the INSERT policy.');
+assert.ok(birthSubmit.includes('is_automatic:false'), 'Manual birth must be explicitly marked as non-automatic.');
+
+console.log('PASS: manual PKB and birth payloads include owner and required parent IB linkage');
 assert.ok(animalLinkExists, 'IB submission must verify or create a canonical animals row and persist its id in inseminations.animal_id.');
 assert.ok(html.includes('Periksa ternak terdaftar'), 'IB form must expose explicit existing-animal lookup before submission.');
 assert.ok(html.includes("sb.from('animals').select('id,animal_name,farmer_name,district,village,dam_type,created_at')"), 'SUPERADMIN livestock registry must read canonical animals records.');
