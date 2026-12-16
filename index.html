@@ -574,6 +574,9 @@ const previewFetch=async(input,init={})=>{
  }
  return nativeFetch(input,init);
 };
+if(new URLSearchParams(location.search).get('previewMode')==='ui-only'){
+ Object.defineProperty(window,'__KIBAR_PREVIEW_TEST_FETCH__',{value:previewFetch,configurable:false,writable:false});
+}
 const sb=window.supabase.createClient('https://ulrkpktdtchsrcdoevum.supabase.co','sb_publishable_TrzcAqzeGWnmJBteiw5cNg_bXMc-A_G',{global:{fetch:previewFetch}});
 const previewNotice=document.createElement('div');
 previewNotice.textContent=isolatedPreview?'MODE UI-ONLY — database, login, baca, dan perubahan data dinonaktifkan untuk melindungi data operasional.':'MODE QA TERISOLASI — IB, PKB, Kelahiran hanya tersimpan di penyimpanan QA; data operasional tetap terkunci.';
