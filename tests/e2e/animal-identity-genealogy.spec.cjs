@@ -86,15 +86,20 @@ test('dedicated Petugas portal redirects to WhatsApp login on tablet and mobile'
 });
 
 test('deployed preview UI-only mode blocks every Supabase request before network access', async ({ page }) => {
-  await page.goto('http://127.0.0.1:4173/?previewMode=ui-only', { waitUntil: 'networkidle' });
-  await expect(page.getByRole('status')).toContainText('MODE UI-ONLY');
   const outgoingSupabaseRequests = [];
   page.on('request', request => {
     if (request.url().includes('ulrkpktdtchsrcdoevum.supabase.co')) outgoingSupabaseRequests.push(request.url());
   });
+
+  await page.goto('http://127.0.0.1:4173/?previewMode=ui-only', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('status')).toContainText('MODE UI-ONLY');
   const result = await page.evaluate(async () => {
-    const response = await sb.from('profiles').select('id');
-    return { status: response.error?.status, message: response.error?.message };
+    if (typeof window.__KIBAR_PREVIEW_TEST_FETCH__ !== 'function') {
+      throw new Error('UI-only preview guard test hook was not initialized');
+    }
+    const response = await window.__KIBAR_PREVIEW_TEST_FETCH__('https://ulrkpktdtchsrcdoevum.supabase.co/rest/v1/profiles?select=id');
+    const body = await response.json();
+    return { status: response.status, message: body.message };
   });
   expect(result.status).toBe(403);
   expect(result.message).toContain('UI-only');
