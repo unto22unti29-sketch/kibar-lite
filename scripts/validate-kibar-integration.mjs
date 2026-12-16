@@ -48,6 +48,11 @@ assert.ok(pkbSubmit.includes('is_automatic:false'), 'Manual PKB must be explicit
 assert.ok(birthSubmit.includes('insemination_id:selectedBirthLatestIb.id'), 'Manual birth must link to the selected latest IB record.');
 assert.ok(birthSubmit.includes('created_by:me.id'), 'Manual birth must set created_by to the authenticated profile ID for the INSERT policy.');
 assert.ok(birthSubmit.includes('is_automatic:false'), 'Manual birth must be explicitly marked as non-automatic.');
+const birthSearchStart = html.indexOf('function searchBirthIb()');
+const birthSearchEnd = html.indexOf("$('birthSearchButton').onclick", birthSearchStart);
+const birthSearch = birthSearchStart >= 0 && birthSearchEnd > birthSearchStart ? html.slice(birthSearchStart, birthSearchEnd) : '';
+assert.ok(birthSearch.includes("query.eq('created_by',me.id)"), 'Petugas birth search must scope candidate IB rows to the signed-in creator; this is UI defense-in-depth, not a substitute for RLS.');
+assert.ok(birthSubmit.includes("insemination_id:selectedBirthLatestIb.id"), 'Birth insert must use the selected latest IB record.');
 
 console.log('PASS: manual PKB and birth payloads include owner and required parent IB linkage');
 assert.ok(animalLinkExists, 'IB submission must verify or create a canonical animals row and persist its id in inseminations.animal_id.');
