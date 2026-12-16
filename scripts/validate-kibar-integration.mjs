@@ -39,5 +39,7 @@ console.log('PASS: mock adapter removed and no server-side Supabase secret in br
 console.log('PASS: Petugas portal route');
 assert.ok(animalLinkExists, 'IB submission must verify or create a canonical animals row and persist its id in inseminations.animal_id.');
 assert.ok(html.includes('Periksa ternak terdaftar'), 'IB form must expose explicit existing-animal lookup before submission.');
+assert.ok(html.includes("sb.from('animals').select('id,animal_name,farmer_name,district,village,dam_type,created_at')"), 'SUPERADMIN livestock registry must read canonical animals records.');
+assert.doesNotMatch(html, /deleteSelectedAnimals|animalSelectAll|sb\\.from\\('inseminations'\\)\\.delete\\(\\)\\.in\\('id',ids\\)/, 'Livestock registry must not mislabel or execute bulk IB deletion as animal deletion.');
 console.log('PASS: IB verifies or creates a canonical animal and links animal_id');
 console.log('Static integration checks completed. No database requests or writes were performed.');
