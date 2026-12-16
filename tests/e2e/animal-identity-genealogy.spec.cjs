@@ -93,8 +93,9 @@ test('deployed preview UI-only mode blocks every Supabase request before network
     if (request.url().includes('ulrkpktdtchsrcdoevum.supabase.co')) outgoingSupabaseRequests.push(request.url());
   });
   const result = await page.evaluate(async () => {
-    const response = await sb.from('profiles').select('id');
-    return { status: response.error?.status, message: response.error?.message };
+    const response = await window.__KIBAR_PREVIEW_TEST_FETCH__('https://ulrkpktdtchsrcdoevum.supabase.co/rest/v1/profiles?select=id');
+    const body = await response.json();
+    return { status: response.status, message: body.message };
   });
   expect(result.status).toBe(403);
   expect(result.message).toContain('UI-only');
