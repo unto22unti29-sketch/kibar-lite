@@ -15,10 +15,21 @@ test('KIBAR Lite login page renders and remains usable on desktop and mobile vie
   const desktopScreenshot = await page.screenshot({ fullPage: true });
   expect(desktopScreenshot.length).toBeGreaterThan(1000);
 
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.locator('.auth')).toBeVisible();
+  await expect(page.locator('.auth input').first()).toBeVisible();
+  const tabletLandscapeScreenshot = await page.screenshot({ fullPage: true });
+  expect(tabletLandscapeScreenshot.length).toBeGreaterThan(1000);
+
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(page.locator('.auth')).toBeVisible();
+  await expect(page.locator('.auth input').first()).toBeVisible();
+  const tabletPortraitScreenshot = await page.screenshot({ fullPage: true });
+  expect(tabletPortraitScreenshot.length).toBeGreaterThan(1000);
+
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('.auth')).toBeVisible();
   await expect(page.locator('.auth input').first()).toBeVisible();
-
   const mobileScreenshot = await page.screenshot({ fullPage: true });
   expect(mobileScreenshot.length).toBeGreaterThan(1000);
   expect(pageErrors, 'uncaught browser JavaScript errors').toEqual([]);
@@ -55,4 +66,21 @@ test('QA mode exposes only the approved QA write RPC allowlist', async ({ page }
   expect(source).toContain('kibar_qa_confirm_birth');
   expect(source).not.toContain("sb.from('pkb_records').insert");
   expect(source).not.toContain("sb.from('birth_records').insert");
+});
+
+
+test('dedicated Petugas portal redirects to WhatsApp login on tablet and mobile', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('http://127.0.0.1:4173/petugas/', { waitUntil: 'networkidle' });
+  await expect(page).toHaveURL(/portal=petugas/);
+  await expect(page.locator('#loginPhone')).toBeVisible();
+  await expect(page.locator('#loginEmail')).toBeHidden();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('#loginPhone')).toBeVisible();
+  await expect(page.locator('.auth')).toBeVisible();
+  expect(pageErrors, 'uncaught Petugas portal JavaScript errors').toEqual([]);
 });
