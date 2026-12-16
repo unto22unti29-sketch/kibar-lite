@@ -50,3 +50,25 @@ The earlier RC1 audit also records that the first eleven foundational production
 5. Only then configure staging-only frontend credentials and controlled synthetic accounts.
 
 This record must not be interpreted as approval to run production SQL on staging without review.
+
+
+## Expanded repository-wide branch and commit scan (run 3)
+
+The scan was expanded beyond the four original v8 branches. GitHub branch refs were enumerated and the following additional candidate refs were inspected by their immutable commit trees:
+
+- `fix/ib-qa-isolated-save-20261215` (`9c9b55e7ab2b923e041f5b67b0896eeea43896fa`): five migration files; includes only the related `20261215090000_kibar_qa_ib_isolated_storage.sql`, not the exact production version.
+- `feat/animal-identity-genealogy-v8` (`65ebfdc9ca6be665c1925be163f323afa5edcdca`): seven migration files; same seven-file chain as RC1.
+- `feature/kibar-lite-v8-candidate` (`e03e8c9f26e6fecf939b3fb297f35e19c3494034`): four migration files.
+- `release/v8.0-rc.1` (`d0f85ba731ef51548ef874139c41bd80833f4f6a`): seven migration files.
+- `demo/v8-staging-reconciliation` (`8911686b549ff8d1f67034849e907a58b917bcd8`): same seven migration files; audit documents only add evidence, not SQL.
+- Recovery/rehearsal candidate refs `ops/kibar-local-restore-rehearsal`, `fix/restore-rehearsal-public-schema`, and `fix/restore-rehearsal-supabase-auth-stubs` were checked by recursive Git tree; they contain workflow definitions but no migration SQL files.
+- `fix/reproduction-migration-v11-safe` contains only the three December 8 reproduction migrations; it does not supply the missing December 15–16 files.
+- `fix/restore-auth-fk-and-clean-dump` contains Edge Function sources and workflow files, but no migration SQL files.
+
+GitHub commit search was also repeated for each of the six exact missing migration version/name pairs and selected migration names. All nine searches returned zero matching commits in this repository. This is repository-search evidence, not proof that no source exists in unlisted forks, deleted refs, private archives, or external backups.
+
+### Result and safe next dependency
+
+No additional exact source was recovered. The clean-install blocker remains: eleven foundational production versions (per the existing catalog audit) plus six later versions are not represented by the seven-file RC1 chain. No schema has been fabricated, no database was queried or changed in this scan, and no migration was applied.
+
+Next viable recovery input is an owner-approved **schema-only export** or exact original migration blobs/PR references. Any export must exclude operational rows, Auth users, secrets, and storage objects. Once obtained, compare definitions and security grants locally, then build and test a deterministic staging-only migration chain.
