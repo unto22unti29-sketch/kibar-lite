@@ -1,0 +1,44 @@
+name: PR SQL Static QA
+
+on:
+  pull_request:
+    branches:
+      - codex/kibar-mandiri-8.0-history-safe-delete
+    paths:
+      - "supabase/migrations/**/*.sql"
+      - "supabase/rollback/**/*.sql"
+      - ".github/workflows/pr-sql-static-qa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parse-sql:
+    name: Parse migration and rollback SQL
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL SQL parser
+        run: python -m pip install --disable-pip-version-check pglast
+      - name: Parse correction migration and rollback
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from pglast import parse_sql
+
+          files = [
+              Path("supabase/migrations/20261217195000_kibar_reproduction_correction_rpc.sql"),
+              Path("supabase/rollback/20261217195000_rollback_reproduction_correction_rpc.sql"),
+          ]
+          for path in files:
+              if not path.is_file():
+                  raise SystemExit(f"Required SQL file missing: {path}")
+              parse_sql(path.read_text(encoding="utf-8"))
+              print(f"SQL parse OK: {path}")
+          PY
