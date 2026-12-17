@@ -726,7 +726,7 @@ body.staff-portal-body>div:first-child{display:none!important}
 </section>
 <section id="page-ib" class="panel hide ib-screen">
  <div class="ib-hero">
-  <div class="ib-hero-title"><b>Input IB</b><span class="ib-home" aria-hidden="true">⌂</span></div>
+  <div class="ib-hero-title"><b>Input IB</b><span id="ibAnimalIdBadge" style="margin-left:auto;margin-right:12px;font-size:11px;font-weight:700;letter-spacing:.2px;color:#fff;opacity:.95;text-align:right">Animal ID<br><span id="ibAnimalIdValue">Menyiapkan…</span></span><span class="ib-home" aria-hidden="true">⌂</span></div>
  </div>
 <div class="kibar-page-banner"><div class="copy"><div class="brandline"><span class="mark">K</span><span>KIBAR LITE<br><small>Kinerja Inseminasi Buatan dan Administrasi Reproduksi</small></span></div><h2>INPUT INSEMINASI BUATAN</h2><p>Pencatatan layanan IB ternak</p></div></div>
  <form id="ibForm" class="ib-form" autocomplete="off">
@@ -735,7 +735,7 @@ body.staff-portal-body>div:first-child{display:none!important}
   <label class="ib-field"><span class="ib-icon">⌂</span><b>Desa</b><select id="ibVillage" required><option value="">Pilih Desa</option></select></label>
   <label class="ib-field"><span class="ib-icon">●</span><b>Nama Peternak</b><input id="ibFarmer" type="text" placeholder="Tulis Nama Peternak" required></label>
   <label class="ib-field"><span class="ib-icon">🐄</span><b>Nama Ternak</b><input id="ibAnimal" type="text" placeholder="Tulis Nama Ternak" required></label>
-  <details class="ib-field animal-registry-tools"><summary><b>Identitas ternak terdaftar (opsional)</b><span aria-hidden="true">⌄</span></summary><div class="animal-registry-content"><button type="button" id="findExistingAnimal" class="approve" style="margin:8px 0">Periksa ternak terdaftar</button><select id="ibAnimalRegistry" aria-label="Pilih ternak terdaftar" disabled><option value="">Periksa data ternak terlebih dahulu</option></select><small id="ibAnimalRegistryMsg" class="muted">Pilih ternak yang sudah ada jika cocok. Jika tidak ditemukan, sistem akan mendaftarkan identitas ternak baru.</small></div></details>
+  
   <label class="ib-field"><span class="ib-icon ib-male">♂</span><b>Jenis Indukan</b><select id="ibDamType" required><option value="">Pilih Jenis Indukan</option><option>LIMOUSIN</option><option>SIMENTAL</option><option>PO</option><option>BRAHMAN</option><option>ANGUS</option><option>KAMBING</option></select></label>
   <label class="ib-field"><span class="ib-icon">▦◷</span><b>Umur Ternak</b><select id="ibAge" required><option value="">Pilih Umur (Tahun)</option><option value="1">1 Tahun</option><option value="2">2 Tahun</option><option value="3">3 Tahun</option><option value="4">4 Tahun</option><option value="5">5 Tahun</option><option value="6">6 Tahun</option><option value="7">7 Tahun</option><option value="8">8 Tahun</option><option value="9">9 Tahun</option><option value="10">10 Tahun</option><option value="11">11 Tahun</option><option value="12">12 Tahun</option><option value="13">13 Tahun</option><option value="14">14 Tahun</option><option value="15">15 Tahun</option><option value="16">16 Tahun</option><option value="17">17 Tahun</option><option value="18">18 Tahun</option><option value="19">19 Tahun</option><option value="20">20 Tahun</option></select></label>
   <label class="ib-field"><span class="ib-icon">♉</span><b>Bull</b><div class="smart-wrap"><input id="ibBull" name="ib_bull_identifier" type="text" inputmode="text" placeholder="Tulis atau pilih Bull" autocomplete="off" autocapitalize="off" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="ibBullSuggestions" data-lpignore="true" data-1p-ignore="true"><div id="ibBullSuggestions" class="smart-options hide" role="listbox"></div></div></label>
@@ -894,57 +894,65 @@ async function loadOperationalOptions(){
  ibBatchSuggestions=[...new Set(rows.map(x=>(x.batch||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}));
  pkbIbCache=rows.filter(x=>me.role!=='PETERNAK'||x.farmer_profile_id===me.id);
 }
-let ibAnimalLookupState='idle';
-let ibAnimalLookupRows=[];
-function resetIbAnimalLookup(){
- ibAnimalLookupState='idle';ibAnimalLookupRows=[];selectedIbAnimalId=null;
- const select=$('ibAnimalRegistry');if(select){select.innerHTML='<option value="">Periksa data ternak terlebih dahulu</option>';select.disabled=true}
- const msg=$('ibAnimalRegistryMsg');if(msg)msg.textContent='Pilih ternak yang sudah ada jika cocok. Jika tidak ditemukan, sistem akan mendaftarkan identitas ternak baru.';
-}
 let selectedIbAnimalId=null;
-['ibDistrict','ibVillage','ibFarmer','ibAnimal'].forEach(id=>$(id).addEventListener('input',resetIbAnimalLookup));
-['ibDistrict','ibVillage'].forEach(id=>$(id).addEventListener('change',resetIbAnimalLookup));
-$('findExistingAnimal').onclick=async()=>{
- const criteria={district:$('ibDistrict').value.trim(),village:$('ibVillage').value.trim(),farmer_name:$('ibFarmer').value.trim(),animal_name:$('ibAnimal').value.trim()};
- if(Object.values(criteria).some(v=>!v)){opMsg('ibMsg','Lengkapi kecamatan, desa, nama peternak, dan nama ternak sebelum memeriksa data.',true);return}
- const button=$('findExistingAnimal'),select=$('ibAnimalRegistry'),msg=$('ibAnimalRegistryMsg');button.disabled=true;button.textContent='Memeriksa…';select.disabled=true;select.innerHTML='<option value="">Memeriksa data ternak…</option>';
- try{
-  const {data,error}=await sb.from('animals').select('id,dam_type,created_at').eq('district',criteria.district).eq('village',criteria.village).ilike('farmer_name',criteria.farmer_name).ilike('animal_name',criteria.animal_name).order('created_at',{ascending:false}).limit(20);
-  if(error)throw error;
-  ibAnimalLookupRows=data||[];
-  if(ibAnimalLookupRows.length){
-   ibAnimalLookupState='matched';select.innerHTML='<option value="">Pilih ternak yang sesuai</option>';
-   ibAnimalLookupRows.forEach((animal,index)=>select.add(new Option('Data '+(index+1)+' · '+(animal.dam_type||'Jenis belum dicatat')+' · '+new Date(animal.created_at).toLocaleDateString('id-ID'),animal.id)));
-   select.disabled=false;msg.textContent=ibAnimalLookupRows.length+' identitas cocok ditemukan. Pilih satu identitas yang benar agar riwayat tidak terpecah.';
-  }else{
-   ibAnimalLookupState='new';select.innerHTML='<option value="">Belum ada identitas yang cocok — akan dibuat baru</option>';select.disabled=true;
-   msg.textContent='Tidak ditemukan identitas dengan kombinasi data ini pada akses akun Anda. Saat IB disimpan, identitas ternak baru akan dibuat.';
-  }
- }catch(error){ibAnimalLookupState='error';msg.textContent='Pemeriksaan gagal: '+error.message;opMsg('ibMsg','Tidak dapat memeriksa identitas ternak. IB belum dapat disimpan.',true)}
- finally{button.disabled=false;button.textContent='Periksa ternak terdaftar'}
-};
-async function updateIbSequence(animalId){const output=$('ibSequence'),hint=$('ibSequenceHint');if(!output)return;output.value='1 kali';if(!animalId){if(hint)hint.textContent='Ternak baru: inseminasi pertama.';return}output.value='Memuat…';const {count,error}=await sb.from('inseminations').select('id',{count:'exact',head:true}).eq('animal_id',animalId);if(error){output.value='1 kali';if(hint)hint.textContent='Riwayat belum dapat dibaca; periksa koneksi sebelum menyimpan.';opMsg('ibMsg','Gagal membaca riwayat inseminasi: '+error.message,true);return}output.value=((count||0)+1)+' kali';if(hint)hint.textContent=(count||0)===0?'Inseminasi pertama untuk ternak ini.':'Riwayat '+count+' kali tersimpan; ini inseminasi berikutnya.'}
-$('ibAnimalRegistry').onchange=()=>{selectedIbAnimalId=$('ibAnimalRegistry').value||null;updateIbSequence(selectedIbAnimalId)};
+let pendingIbAnimalId=null;
+let ibAnimalResolveState='idle';
+function newIbAnimalId(){
+ const id=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));
+ pendingIbAnimalId=id;
+ const el=$('ibAnimalIdValue');if(el)el.textContent=id;
+ return id;
+}
+function resetIbAnimalIdentity(){
+ selectedIbAnimalId=null;ibAnimalResolveState='idle';newIbAnimalId();
+ const output=$('ibSequence');if(output)output.value='1 kali';
+ const hint=$('ibSequenceHint');if(hint)hint.textContent='Otomatis mengikuti riwayat inseminasi ternak.';
+}
+function currentIbAnimalCriteria(){
+ return {district:$('ibDistrict').value.trim(),village:$('ibVillage').value.trim(),farmer_name:$('ibFarmer').value.trim(),animal_name:$('ibAnimal').value.trim()};
+}
+async function resolveIbAnimalIdentity(row){
+ const {data,error}=await sb.from('animals').select('id,dam_type').eq('district',row.district).eq('village',row.village).ilike('farmer_name',row.farmer_name).ilike('animal_name',row.animal_name).limit(3);
+ if(error)throw new Error('Identitas ternak gagal diperiksa: '+error.message);
+ const matches=(data||[]).filter(a=>!a.dam_type||!row.dam_type||String(a.dam_type).toLowerCase()===String(row.dam_type).toLowerCase());
+ if(matches.length>1)throw new Error('Ditemukan lebih dari satu identitas dengan data yang sama. Perlu rekonsiliasi oleh Admin agar riwayat tidak tertaut ke ternak yang keliru.');
+ if(matches.length===1)return matches[0].id;
+ const id=pendingIbAnimalId||newIbAnimalId();
+ const {data:created,error:createError}=await sb.from('animals').insert({id,created_by:me.id,farmer_profile_id:null,farmer_name:row.farmer_name,animal_name:row.animal_name,district:row.district,village:row.village,dam_type:row.dam_type}).select('id').single();
+ if(createError)throw new Error('Gagal membuat identitas ternak otomatis: '+createError.message);
+ return created.id;
+}
+async function updateIbSequence(animalId){
+ const output=$('ibSequence'),hint=$('ibSequenceHint');if(!output)return;
+ output.value='Memuat…';
+ const {count,error}=await sb.from('inseminations').select('id',{count:'exact',head:true}).eq('animal_id',animalId);
+ if(error){output.value='—';if(hint)hint.textContent='Riwayat inseminasi belum dapat dibaca.';throw error}
+ output.value=((count||0)+1)+' kali';
+ if(hint)hint.textContent=(count||0)===0?'Inseminasi pertama untuk ternak ini.':'Riwayat '+count+' kali tersimpan; ini inseminasi berikutnya.';
+}
+['ibDistrict','ibVillage','ibFarmer','ibAnimal'].forEach(id=>$(id).addEventListener('input',()=>{selectedIbAnimalId=null;ibAnimalResolveState='idle';if(id==='ibFarmer'||id==='ibAnimal')newIbAnimalId()}));
+['ibDistrict','ibVillage'].forEach(id=>$(id).addEventListener('change',()=>{selectedIbAnimalId=null;ibAnimalResolveState='idle'}));
 $('ibForm').onsubmit=async e=>{
  e.preventDefault();if(!['SUPERADMIN','ADMIN','PETUGAS'].includes(me.role))return;
  const row={created_by:me.id,farmer_profile_id:null,ib_date:$('ibDate').value,district:$('ibDistrict').value.trim(),village:$('ibVillage').value.trim(),farmer_name:$('ibFarmer').value.trim(),animal_name:$('ibAnimal').value.trim(),dam_type:$('ibDamType').value.trim(),dam_age_years:$('ibAge').value?Number($('ibAge').value):null,bull:$('ibBull').value.trim()||null,batch:$('ibBatch').value.trim()||null};
  if(!row.ib_date||!row.district||!row.village||!row.farmer_name||!row.animal_name||!row.dam_type||!row.dam_age_years)return opMsg('ibMsg','Lengkapi semua isian wajib.',true);
- if(ibAnimalLookupState==='idle'||ibAnimalLookupState==='error')return opMsg('ibMsg','Periksa identitas ternak terlebih dahulu sebelum menyimpan IB.',true);
- let animalId=selectedIbAnimalId;
- if(ibAnimalLookupState==='matched'){
-  if(!animalId)return opMsg('ibMsg','Pilih identitas ternak yang sesuai, atau periksa ulang data.',true);
-  const {data:verified,error:verifyError}=await sb.from('animals').select('id').eq('id',animalId).eq('district',row.district).eq('village',row.village).ilike('farmer_name',row.farmer_name).ilike('animal_name',row.animal_name).maybeSingle();
-  if(verifyError||!verified)return opMsg('ibMsg','Identitas ternak tidak dapat diverifikasi pada sesi ini. Periksa ulang pilihan.',true);
- }else{
-  const {data:animal,error:animalError}=await sb.from('animals').insert({created_by:me.id,farmer_profile_id:null,farmer_name:row.farmer_name,animal_name:row.animal_name,district:row.district,village:row.village,dam_type:row.dam_type}).select('id').single();
-  if(animalError)return opMsg('ibMsg','Gagal mendaftarkan identitas ternak: '+animalError.message,true);
-  animalId=animal.id;
- }
- row.animal_id=animalId;
- await updateIbSequence(animalId);const {error}=await sb.from('inseminations').insert(row);
- if(error)return opMsg('ibMsg','Identitas ternak tersimpan, tetapi IB gagal disimpan: '+error.message+'. Periksa kembali sebelum mencoba agar tidak membuat identitas ganda.',true);
- addIbSuggestion('bull',row.bull);addIbSuggestion('batch',row.batch);$('ibForm').reset();resetIbAnimalLookup();$('ibBullSuggestions').classList.add('hide');$('ibBatchSuggestions').classList.add('hide');$('ibBull').setAttribute('aria-expanded','false');$('ibBatch').setAttribute('aria-expanded','false');$('ibMsg').className='notice hide';showSuccessToast('Data IB berhasil disimpan dan terhubung ke identitas ternak.');loadOperationalOptions()
+ const submit=e.submitter||$('ibForm').querySelector('[type="submit"]');if(submit){submit.disabled=true;submit.dataset.originalText=submit.textContent;submit.textContent='Menyimpan…'}
+ try{
+  const animalId=await resolveIbAnimalIdentity(row);
+  row.animal_id=animalId;
+  const {error}=await sb.from('inseminations').insert(row);
+  if(error)throw new Error('Identitas ternak sudah tersedia, tetapi IB gagal disimpan: '+error.message);
+  selectedIbAnimalId=animalId;
+  showSuccessToast('Data IB berhasil disimpan. Animal ID: '+animalId);
+  addIbSuggestion('bull',row.bull);addIbSuggestion('batch',row.batch);
+  $('ibForm').reset();resetIbAnimalIdentity();
+  $('ibBullSuggestions').classList.add('hide');$('ibBatchSuggestions').classList.add('hide');
+  $('ibBull').setAttribute('aria-expanded','false');$('ibBatch').setAttribute('aria-expanded','false');
+  $('ibMsg').className='notice hide';loadOperationalOptions();
+ }catch(error){opMsg('ibMsg',error.message||'Gagal menyimpan IB.',true)}
+ finally{if(submit){submit.disabled=false;submit.textContent=submit.dataset.originalText||'Konfirmasi IB'}}
 };
+newIbAnimalId();
 let selectedPkbIb=null,pkbIbCache=[];
 const pkbDistrictNames=['Bancar','Bangilan','Grabagan','Jatirogo','Jenu','Kenduruan','Kerek','Merakurak','Montong','Palang','Parengan','Plumpang','Rengel','Semanding','Senori','Singgahan','Soko','Tambakboyo','Tuban','Widang'];
 function pkbMonthsBetween(from,to){const a=new Date(from+'T00:00:00'),b=new Date(to+'T00:00:00');if(Number.isNaN(a.getTime())||Number.isNaN(b.getTime())||b<a)return null;return Math.max(0,Math.round((b-a)/86400000/30.4375))}
