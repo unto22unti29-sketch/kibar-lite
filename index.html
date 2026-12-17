@@ -891,7 +891,7 @@ async function loadIbHistory(){
   return true;
  }catch(error){count.textContent='Gagal memuat riwayat IB';box.textContent='Tidak dapat memuat data: '+(error?.message||'Kesalahan tidak diketahui');return false;}
 }
-async function loadDashboard()
+async function loadDashboard(){
  const activity=$('recentActivity');
  try{
   const isFarmer=me?.role==='PETERNAK',isOfficer=me?.role==='PETUGAS';
