@@ -818,6 +818,77 @@ This addendum is a documentation traceability supplement only. It does not super
 
 **No status promotion:** all 29 canonical Test IDs and N-AUTH-01…10 remain unchanged; N-AUTH execution remains 0/10; D01–D08 remain Owner-approved; P-01…P-20 remain TBD; four migration pairs remain 0/4; D07 remains NOT SATISFIED in inspected source candidates; current staging/security state remains UNKNOWN/BLOCKED; runtime acceptance/security tests remain NOT RUN/BLOCKED; runtime authorization remains NOT GRANTED. No finding is newly marked RESOLVED or ACCEPTED RISK. WC04 remains PARTIAL / BLOCKED and NOT COMPLETE.
 
+
+
+## 23. K80-WC04-RESUME-20261217 — Resume Integration Delta (S01–S10)
+
+**Purpose and boundary.** This is the next documentation-only integration section under the single S06-owned Master Matrix. It records the 2026-12-17 resume dispatch, new supporting issue reports, and exact artifact read-backs. It does not replace §§1–22, create a parallel matrix, change Owner decisions, or imply implementation/runtime acceptance.
+
+### 23.1 Canonical checkpoint identity and resume dispatch
+
+| Item | Exact identity | Disposition |
+|---|---|---|
+| L00 resume dispatch | Issue #7795821534 — K80-WC04-RESUME-20261217 | VERIFIED — dispatch read directly; strict repository/documentation-only boundary and S06 ownership retained. |
+| S06 ACK | Issue #7796001685 | VERIFIED — S06 role, active branch, commit and scope recorded. |
+| Current S06 branch | `docs/s06-wc04-master-traceability` | VERIFIED at pre-update read-back. |
+| Current S06 commit before this delta | `6302cd2cf246cee07c699cbf443ee3e9e2bdbeb0` | VERIFIED branch HEAD before this documentation append. |
+| Current matrix path/blob before this delta | `docs/KIBAR80_WC04_MASTER_TRACEABILITY_MATRIX.md`; blob `85533f56412920f715a3b72293791b5f3342445c` | VERIFIED exact-path fetch. This is the parent checkpoint for §23. |
+
+### 23.2 Resume evidence source register
+
+| Source | Exact reference / artifact identity | Evidence class and use |
+|---|---|---|
+| S01 Architecture resume delta | Issue #7795984418; existing artifact `docs/KIBAR80_ARCHITECTURE_INTEGRATION_REVIEW_WC04.md`; branch `docs/s01-architecture-integration-review-wc04`; commit `5d7a338f602aaeca3c39920afe04d2b06fae87c0`; blob `f8637521a779438a631bf1c6e0e32920d0abfc52` | VERIFIED exact source-document read-back and issue report. Specification-level review only. KIBAR 7.1 GOLD STANDARD comparison remains BLOCKED because the cited legacy/reference revision `1afec92eca0878a9a9cc16353babbc360757c4f3` is not Owner-designated as the client-validated baseline and no approved validation provenance is supplied. |
+| S04 Owner Decision Register | Existing artifact `docs/KIBAR80_OWNER_DECISION_REGISTER_WC04.md`; branch `docs/s04-owner-decision-register-wc04`; commit `bdb7644c4a0b7374f3306dc19147b4c047259c45`; blob `5cd57836990f99828c2f9ce92f50e608d1a73114` | VERIFIED exact source-document read-back. D01–D08 remain Owner-approved; P-01…P-20 remain TBD. New dispatch S04 ACKs #7795989954/#7795996395 indicate decision brief is in progress; no final resume decision brief had been located at this checkpoint. |
+| S05 Frontend↔Backend Contract Review | Existing artifact `docs/KIBAR80_FRONTEND_BACKEND_CONTRACT_REVIEW_WC04.md`; branch `docs/s05-frontend-backend-contract-review-wc04`; commit `c7cd10d1d013b6c01e40d448dc4068361d53e055`; blob `68e3704204f540f07a377b08240e6a5b0127462a` | VERIFIED exact source-document read-back. Source/design contract only; browser/runtime behavior remains NOT RUN/BLOCKED. |
+| S07 Frontend QA resume review | Issue #7795950722; existing crosswalk branch `docs/s07-frontend-qa-crosswalk-wc04`, commit `82a8500fbf29fcfc55126ff02e94ea7d4f126821`, blob `0298831c9994983b182e0045b2220dd1fe3e9ab6`; supplement commit `92b28967b215875a40f8a1adda1c06757f40972c`, blob `616b72c89a4e7a7b79040f1580202eae80f2668b` | VERIFIED as issue-comment evidence and prior immutable artifact identities. S07 disposition NO NEW DELTA; existing FE-01…FE-20, form/action detail, UI states and viewport/screenshot requirements remain supporting detail. No new canonical Test ID; runtime NOT RUN/BLOCKED. |
+| S08 Backend/Data resume delta | Issue #7795969055; file `docs/KIBAR80_BACKEND_DATA_RESUME_DELTA_WC04_20261217.md`; branch `docs/s08-backend-data-qa-crosswalk-wc04`; commit `f585ff699d955052018085cc2c54c1a190dc5db0`; blob `f1a10d1d20d8e68752bfe52d6f94caf79ab1d35d` | VERIFIED exact file fetch at the named branch/path/blob. New explicit source-level D01/D02 conflict attribution to exact v11 path/blob; no migration-application or data-impact claim. DATA-01 PENDING; DATA-02…DATA-10 BLOCKED; D07 NOT SATISFIED in inspected candidates; migration lineage remains 0/4; persistence lifecycle NOT RUN/NOT VERIFIED. |
+| S09 Security resume delta | Issue #7795949897 | VERIFIED as Issue-comment evidence. Exact repository path for a separate new S09 resume artifact was not located in the inspected candidate path; no artifact commit/blob is claimed for this delta. S09 confirms current S06 identity `6302cd2...` / `85533f...`, RR-01 Production-target provenance, RR-02 source-only staging ref, no new target-bound staging evidence, and no security sign-off. |
+| S09 supporting security evidence | Prior supplement #7785775899; prior independent cross-check #7787074149; existing S09 cross-check artifact branch `docs/s09-security-evidence-cross-check-wc04-remedial`; commit `8f480933ca5cfa8f828026a59b1089d2988f5ab3`; blob `9283aa14574a87f02a87765a5a9f0d28ebcb1823` | VERIFIED historical source-document read-back and references. Use with the resume issue comment; no staging assurance. |
+| S10 independent resume crosswalk | Issue #7795949538 | VERIFIED as issue-comment evidence. S10 independently confirms current S06 identity, supporting artifact identities for S01/S04/S05/S07/S08/S09, 29 canonical IDs and evidence boundaries; notes S02 path/blob binding still needs independent confirmation in that audit, and S04/S02 further delta may follow. |
+| Run 12 exact v11 source evidence | Issue #7785172552; exact source `supabase/migrations/20261208170500_kibar_reproduction_automation_v11.sql`; branch `demo/v8-staging-reconciliation`; containing-tree commit `b0b70c8c6f7038da067743d915689e6d2734cb54`; blob `5341273a53de01142b85316461839af45b11bd77` | VERIFIED source identity as previously fetched and retained. S08 resume delta #7795969055 re-anchors the same source semantics. This is not applied migration evidence. |
+| S03 migration/D07 report and L00 review | S03 report #7790860761; L00 review #7790886072 | VERIFIED as historical issue-comment evidence; 0/4 expected migration paths absent in inspected refs, three D07 source candidates single-calf-shaped; current staging schema/ledger UNKNOWN. No status promotion. |
+| CSP preview browser blocker | S06 report #7793001569; S03 report #7792989474 | VERIFIED as historical functional-test blocker reports. Browser access failed before app content loaded; this does not establish dashboard rendering, functional correctness or LSS polling. Runtime remains NOT RUN/BLOCKED. |
+
+### 23.3 Integrated findings and canonical test disposition
+
+1. **Architecture / KIBAR 7.1 baseline:** S01 confirms inspected 8.0 design documents are directionally consistent on trust boundaries, server-derived role/scope, transactional/idempotent/audited writes, reminder vs clinical result, follow-up vs birth and D07 1:N. This is specification consistency only. The cited legacy revision `1afec92...` is not proven to be the Owner-approved/client-validated KIBAR 7.1 GOLD STANDARD. Mark comparison BLOCKED pending immutable Owner-designated 7.1 repo/ref/commit/blob plus evidence of validated build/runtime provenance. No substitution by inference.
+2. **D01/D02 exact v11 source conflict:** S08 #7795969055 explicitly binds exact v11 path/blob `5341273a53de01142b85316461839af45b11bd77` and reports automatic PKB POSITIF at IB + four calendar months. This remains VERIFIED-IN-SOURCE / NON-CONFORMANT with D01 reminder-only and D02 manual examination authority. Migration application, activation, generated rows and data impact remain UNKNOWN. S04/L00/Owner decision brief remains a pending dependency; do not change D01–D08.
+3. **D07:** the three already inspected source candidates remain single-calf-shaped and do not evidence one birth event to N individually identified offspring. D07 remains NOT SATISFIED at inspected-source level; current deployed/staging schema remains UNKNOWN. Do not reinterpret the D07 business rule.
+4. **Migration lineage:** all four staging ledger ↔ exact source pairs remain 0/4 exact matches and NOT RECONCILED. No new exact original locator is supplied by S08. Later timestamp/similar-name candidates remain invalid substitutes.
+5. **RR-01 Production provenance:** `STAGING_AUTH_RLS_FUNCTION_SECURITY_REVIEW.md` explicitly names Production project `ulrkpktdtchsrcdoevum`; its reported trigger/catalog observations are historical Production-target observations only. The reported `requested_role` / PETUGAS approval behavior is a reported source risk, not a verified current vulnerability and not staging evidence.
+6. **RR-02 staging-source vs deployment:** isolated branch source `demo/v8-staging-reconciliation` contains a staging ref string (source-only). It does not prove deployed preview host/build, Auth issuer, database, Edge Functions, or credentials align to the same staging project. Historical staging snapshots conflict; current staging identity/schema/ledger/security remain UNKNOWN/BLOCKED.
+7. **Security / N-AUTH:** no new authoritative target-bound staging policy, grants, trigger, RPC/SECURITY DEFINER ACL, Edge Function deployed hash/caller/JWT boundary, or signed actor/action/resource/scope package was supplied by S09 resume. Staging security sign-off remains BLOCKED. N-AUTH-01…10 remain subcases, 0/10 executed; N-AUTH-09 is PARTIAL only for documented inactive-PETERNAK policy baseline, runtime denial NOT RUN.
+8. **Frontend:** S07 reports NO NEW DELTA. Existing surface/form/state/viewport evidence remains traceable via S07 artifacts; screenshot/browser/runtime acceptance remains NOT RUN/BLOCKED. No UI Test ID is added.
+9. **Dashboard/CSP:** prior browser access was blocked before application content loaded. Deployment READY is not functional/browser proof; cards, links and polling remain NOT VERIFIED.
+10. **Owner parameters and architecture decisions:** P-01…P-20 remain TBD. Proposed RPC-first/API facade, environment topology and other architecture choices remain recommendations/decision requests, not Owner decisions. S04 resume decision brief was not yet found at this checkpoint.
+
+| Canonical ID family | Count / current status | Resume delta disposition |
+|---|---:|---|
+| STR-01…STR-06 | 6 | Retain prior §22 overlay. Architecture, provenance, preview/browser and trust-boundary dependencies remain BLOCKED/PARTIAL as previously recorded; no runtime result promoted. |
+| AUTH-01…AUTH-08 | 8 | Retain prior §22 overlay. N-AUTH mappings and RR-01/RR-02 provenance remain; current effective staging enforcement UNKNOWN/BLOCKED; NOT RUN. |
+| DATA-01…DATA-10 | 10 | DATA-01 PENDING; DATA-02…DATA-10 BLOCKED. S08 confirms no status promotion; D07 gap and 0/4 lineage remain. |
+| DEP-01…DEP-05 | 5 | Retain prior §22 overlay. DEP-03 is control-plane/source provenance only; public reachability/browser and environment isolation remain BLOCKED/NOT VERIFIED. |
+
+**Integrity invariant:** exactly 29 canonical Test IDs remain the only top-level S06 IDs. N-AUTH-01…10 remain mapped negative subcases and do not create additional top-level IDs. D01–D08 are unchanged. P-01…P-20 remain TBD. Runtime acceptance, security, persistence, browser and dashboard functional tests remain NOT RUN/BLOCKED; runtime authorization remains NOT GRANTED. No technical finding is newly marked RESOLVED or ACCEPTED RISK.
+
+### 23.4 Open blockers, evidence owners and required closure material
+
+| Blocker | Current disposition | Required evidence / decision |
+|---|---|---|
+| BR-11 — KIBAR 7.1 GOLD STANDARD identity | BLOCKED | Owner/L00 designates immutable 7.1 repository/ref/commit/blob and approved evidence that it represents the client-validated build. |
+| BR-12 — D01/D02 v11 disposition | BLOCKED | S04 formal decision brief and explicit L00/Owner disposition; exact migration application/data impact remain UNKNOWN. |
+| BR-13 — four migration ledger/source pairs | BLOCKED, 0/4 | Immutable original SQL path/version/name/commit/blob or formally approved recovery-governance decision; no timestamp substitution. |
+| BR-14 — D07 1:N source/schema | BLOCKED / NOT SATISFIED at inspected-source level | Exact conformant source/schema evidence for a parent birth event with N child offspring and per-offspring permanent UUID/genealogy; current staging schema remains UNKNOWN. |
+| BR-15 — RR-01/RR-02 staging security provenance | BLOCKED / UNKNOWN | Target-bound current staging Auth/RLS/grants/trigger/RPC/Edge evidence and deployed host/build/Auth/database/function alignment; Production evidence excluded. |
+| BR-16 — browser/CSP functional acceptance | BLOCKED / NOT RUN | A permitted, accessible browser path and approved isolated target; screenshot and live card/link/polling evidence. No retry through the same denied path is inferred. |
+| BR-17 — Owner decisions P-01…P-20 | TBD | Explicit Owner decisions in their respective groups; staff recommendations are not approval. |
+
+### 23.5 Read-only attestation and checkpoint handoff
+
+This resume integration uses Issue #38 comments, existing GitHub document/source artifacts and exact branch/path read-backs only. No login, operational search, submit, SQL, migration execution, database/Supabase access, Auth/RLS/grant/policy mutation, RPC/Edge Function invocation, secret inspection, configuration or application-code edit, deployment, merge, or Production/staging access was performed. This section does not authorize any subsequent runtime activity.
+
+**Handoff:** S06 remains the sole Master Matrix owner. S04 final decision brief, any S02 resume evidence map, and exact source locators not yet found remain dependencies for a subsequent checkpoint. S10 should independently review this exact checkpoint after post-publication read-back. Overall disposition remains **WC04 PARTIAL / BLOCKED — NOT COMPLETE**.
 ### 22.7 READ-ONLY Attestation and L00 Handoff
 
 This consolidation read the specified Issue #38 comments and fetched the referenced GitHub documentation/source files. The only intended repository mutation is this documentation-only append to the existing S06 Master Matrix branch. No database/catalog query, SQL, migration, Production/staging login/access, operational data read/write, Auth/RLS/grant/policy mutation, RPC/Edge Function invocation, secret/configuration change, application source edit, deployment, merge, or runtime test was performed. No operational data impact is asserted.
