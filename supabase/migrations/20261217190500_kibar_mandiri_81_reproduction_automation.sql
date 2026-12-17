@@ -158,6 +158,8 @@ declare
   r record;
   v_due date;
 begin
+  -- Serialize concurrent cron/catch-up executions before checking idempotency.
+  perform pg_advisory_xact_lock(hashtext('kibar-reproduction-automation'));
   perform set_config('kibar.automation_running','on',true);
 
   for r in
