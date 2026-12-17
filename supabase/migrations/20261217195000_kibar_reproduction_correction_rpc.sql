@@ -24,7 +24,6 @@ begin
       and lower(trim(newer.farmer_name))=lower(trim(v_old->>'farmer_name'))
       and lower(trim(newer.district))=lower(trim(v_old->>'district'))
       and lower(trim(newer.village))=lower(trim(v_old->>'village'))
-      and coalesce(lower(trim(newer.dam_type)),'')=coalesce(lower(trim(v_old->>'dam_type')),'')
       and (newer.ib_date,newer.created_at,newer.id) >
           ((v_old->>'ib_date')::date,(v_old->>'created_at')::timestamptz,p_entity_id)
   ) then raise exception 'Koreksi hanya diizinkan untuk catatan IB terbaru pada identitas ternak ini.'; end if;
@@ -46,6 +45,9 @@ begin
   if exists(select 1 from public.pkb_records p where p.insemination_id=p_entity_id and p.status='POSITIF'::public.kibar_pkb_status and coalesce(p.is_superseded,false)=false) then
    insert into public.kibar_birth_followups(insemination_id,expected_birth_date,is_superseded) values(p_entity_id,v_birth_due,false)
    on conflict(insemination_id) do update set expected_birth_date=excluded.expected_birth_date,is_superseded=false;
+  elsif exists(select 1 from public.pkb_records p where p.insemination_id=p_entity_id and p.status='NEGATIF'::public.kibar_pkb_status and coalesce(p.is_superseded,false)=false) then
+   -- A manual negative PKB is authoritative: do not leave an active expected-birth follow-up.
+   update public.kibar_birth_followups set expected_birth_date=v_birth_due,is_superseded=true where insemination_id=p_entity_id;
   else
    update public.kibar_birth_followups set expected_birth_date=v_birth_due,is_superseded=false where insemination_id=p_entity_id;
   end if;
