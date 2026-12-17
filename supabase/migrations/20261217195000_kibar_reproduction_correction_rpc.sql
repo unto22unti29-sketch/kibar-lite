@@ -27,16 +27,43 @@ begin
       and (newer.ib_date,newer.created_at,newer.id) >
           ((v_old->>'ib_date')::date,(v_old->>'created_at')::timestamptz,p_entity_id)
   ) then raise exception 'Koreksi hanya diizinkan untuk catatan IB terbaru pada identitas ternak ini.'; end if;
+  if exists (
+    select 1 from public.inseminations other_ib
+    where other_ib.id<>p_entity_id
+      and lower(trim(other_ib.animal_name))=lower(trim(v_old->>'animal_name'))
+      and lower(trim(other_ib.farmer_name))=lower(trim(v_old->>'farmer_name'))
+      and lower(trim(other_ib.district))=lower(trim(v_old->>'district'))
+      and lower(trim(other_ib.village))=lower(trim(v_old->>'village'))
+      and (other_ib.ib_date,other_ib.created_at,other_ib.id) >
+          ((p_changes->>'ib_date')::date,(v_old->>'created_at')::timestamptz,p_entity_id)
+  ) then raise exception 'Tanggal koreksi akan membuat IB ini lebih lama daripada IB lain pada identitas ternak yang sama.'; end if;
   update public.inseminations i set ib_date=(p_changes->>'ib_date')::date,bull=trim(p_changes->>'bull'),batch=trim(p_changes->>'batch')
    where i.id=p_entity_id returning to_jsonb(i) into v_new;
   v_pkb_due:=((p_changes->>'ib_date')::date+interval '4 months')::date;
   v_birth_due:=((p_changes->>'ib_date')::date+interval '9 months'+interval '12 days')::date;
+  -- This corrected IB becomes the newest event. Supersede older automatic outcomes
+  -- for the same animal identity, while retaining manual PKB records as authoritative.
+  perform set_config('kibar.automation_running','on',true);
+  update public.pkb_records p set is_superseded=true
+   where p.is_automatic=true and coalesce(p.is_superseded,false)=false
+     and exists(select 1 from public.inseminations older
+       where older.id=p.insemination_id and older.id<>p_entity_id
+         and lower(trim(older.animal_name))=lower(trim(v_old->>'animal_name'))
+         and lower(trim(older.farmer_name))=lower(trim(v_old->>'farmer_name'))
+         and lower(trim(older.district))=lower(trim(v_old->>'district'))
+         and lower(trim(older.village))=lower(trim(v_old->>'village'))
+         and older.ib_date<(p_changes->>'ib_date')::date);
+  update public.kibar_birth_followups f set is_superseded=true
+   where f.is_superseded=false
+     and exists(select 1 from public.inseminations older
+       where older.id=f.insemination_id and older.id<>p_entity_id
+         and lower(trim(older.animal_name))=lower(trim(v_old->>'animal_name'))
+         and lower(trim(older.farmer_name))=lower(trim(v_old->>'farmer_name'))
+         and lower(trim(older.district))=lower(trim(v_old->>'district'))
+         and lower(trim(older.village))=lower(trim(v_old->>'village'))
+         and older.ib_date<(p_changes->>'ib_date')::date);
   if not exists(select 1 from public.pkb_records p where p.insemination_id=p_entity_id and p.is_automatic=false and coalesce(p.is_superseded,false)=false) then
-   -- Mark this system-maintained supersession as automation so the existing audit trigger
-   -- does not misclassify an automatic PKB as a staff manual override.
-   perform set_config('kibar.automation_running','on',true);
    update public.pkb_records p set is_superseded=true where p.insemination_id=p_entity_id and p.is_automatic=true and coalesce(p.is_superseded,false)=false;
-   perform set_config('kibar.automation_running','off',true);
    if v_pkb_due<=v_today then
     insert into public.pkb_records(insemination_id,created_by,exam_date,status,pregnancy_age_months,is_automatic)
     values(p_entity_id,v_owner,v_pkb_due,'POSITIF'::public.kibar_pkb_status,4,true) on conflict do nothing;
@@ -49,8 +76,10 @@ begin
    -- A manual negative PKB is authoritative: do not leave an active expected-birth follow-up.
    update public.kibar_birth_followups set expected_birth_date=v_birth_due,is_superseded=true where insemination_id=p_entity_id;
   else
-   update public.kibar_birth_followups set expected_birth_date=v_birth_due,is_superseded=false where insemination_id=p_entity_id;
+   -- No active positive PKB means the expected-birth task must remain inactive.
+   update public.kibar_birth_followups set expected_birth_date=v_birth_due,is_superseded=true where insemination_id=p_entity_id;
   end if;
+  perform set_config('kibar.automation_running','off',true);
   insert into public.kibar_audit_logs(actor_id,entity_type,entity_id,action,old_values,new_values,source)
    values(v_uid,'insemination',p_entity_id,'CORRECTION',v_old,jsonb_build_object('record',v_new,'reason',v_reason,'pkb_due',v_pkb_due,'expected_birth_date',v_birth_due),'USER');
 
