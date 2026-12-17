@@ -894,7 +894,7 @@ async function loadDashboard(){
   }
   return true;
  }catch(error){
-  if(activity)activity.textContent='Data belum berhasil dimuat: '+(error?.message||'Terjadi kesalahan jaringan.');
+  if(activity)activity.textContent='Data terbaru belum dapat ditampilkan. Silakan segarkan (refresh) halaman untuk memunculkan data terbaru.';
   return false;
  }
 }
