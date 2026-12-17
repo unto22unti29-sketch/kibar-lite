@@ -9,7 +9,7 @@ declare
 begin
  if v_uid is null then raise exception 'Sesi login tidak valid.'; end if;
  select role::text into v_role from public.profiles where id=v_uid and approval_status::text='APPROVED';
- if v_role not in ('PETUGAS','ADMIN','SUPERADMIN') then raise exception 'Akses koreksi ditolak.'; end if;
+ if v_role is null or v_role not in ('PETUGAS','ADMIN','SUPERADMIN') then raise exception 'Akses koreksi ditolak.'; end if;
  if jsonb_typeof(p_changes)<>'object' then raise exception 'Payload koreksi tidak valid.'; end if;
 
  if p_entity_type='insemination' then
@@ -48,8 +48,7 @@ begin
    pregnancy_age_months=case when p_changes->>'status'='POSITIF' then greatest(0,coalesce((p_changes->>'pregnancy_age_months')::int,0)) else 0 end,
    is_manual_override=true,updated_by=v_uid,updated_at=now(),correction_reason=v_reason
    where p.id=p_entity_id returning to_jsonb(p) into v_new;
-  insert into public.kibar_audit_logs(actor_id,entity_type,entity_id,action,old_values,new_values,source)
-   values(v_uid,'pkb_record',p_entity_id,'CORRECTION',v_old,jsonb_build_object('record',v_new,'reason',v_reason),'USER');
+  -- Existing BEFORE UPDATE audit trigger records this correction and its reason.
 
  elsif p_entity_type='birth_record' then
   select to_jsonb(b),b.created_by into v_old,v_owner from public.birth_records b where b.id=p_entity_id for update;
@@ -62,8 +61,7 @@ begin
    calf_age_days=greatest(0,coalesce((p_changes->>'calf_age_days')::int,0)),birth_condition=nullif(trim(p_changes->>'birth_condition'),''),
    is_manual_override=true,updated_by=v_uid,updated_at=now(),correction_reason=v_reason
    where b.id=p_entity_id returning to_jsonb(b) into v_new;
-  insert into public.kibar_audit_logs(actor_id,entity_type,entity_id,action,old_values,new_values,source)
-   values(v_uid,'birth_record',p_entity_id,'CORRECTION',v_old,jsonb_build_object('record',v_new,'reason',v_reason),'USER');
+  -- Existing BEFORE UPDATE audit trigger records this correction and its reason.
  else raise exception 'Jenis catatan tidak dikenal.';
  end if;
  return jsonb_build_object('success',true,'entity_type',p_entity_type,'entity_id',p_entity_id,'record',v_new);
