@@ -491,6 +491,50 @@ body.staff-portal-body>div:first-child{display:none!important}
   #page-home .kb-quick .kb-action{min-height:100px}
   .content{margin:12px auto}
 }
+
+/* KIBAR MANDIRI 8.0 — Login Umum mengikuti referensi tablet portrait */
+@media (min-width:601px) and (max-width:1100px) and (orientation:portrait){
+  #auth{display:flex;flex-direction:column;min-height:100dvh;background:#f3f7fc}
+  #auth>.brand{
+    flex:0 0 auto;min-height:440px;height:32.5dvh;max-height:500px;
+    padding:34px 34px 72px;justify-content:flex-start;align-items:flex-start;
+    background:linear-gradient(150deg,#063a78 0%,#0877d5 58%,#5fc2ee 100%);
+  }
+  #auth>.brand:after{inset:auto -8% -96px -8%;height:165px;z-index:0}
+  #auth>.brand>*{position:relative;z-index:1}
+  #auth>.brand .kb-logo{width:80px;height:80px;flex:0 0 auto}
+  #auth>.brand .kb-logo svg{width:56px;height:56px}
+  #auth>.brand h1{font-size:clamp(48px,6.2vw,62px);letter-spacing:-1.8px;margin:22px 0 20px}
+  #auth>.brand .kb-tag{font-size:clamp(17px,2vw,21px);line-height:1.45;margin:0;max-width:100%}
+  #auth>.brand p:last-child{font-size:clamp(17px,2vw,21px);margin-top:28px}
+  #auth>.side{display:block;width:100%;padding:24px 8.4% 36px}
+  #auth .card{width:100%;max-width:820px;margin:0 auto;padding:30px;border-radius:26px}
+  #auth .tabs{padding:7px;border-radius:18px;margin-bottom:30px}
+  #auth .tabs button{min-height:72px;padding:16px;font-size:clamp(17px,2vw,21px);border-radius:14px}
+  #auth #loginPane h2{font-size:clamp(28px,3vw,34px);margin:0 0 10px}
+  #auth #loginPane>.muted{font-size:clamp(17px,2vw,21px);margin:0 0 26px}
+  #auth .roles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin:22px 0 26px}
+  #auth .role{min-height:70px;padding:14px 10px;border-radius:17px;font-size:clamp(16px,1.9vw,20px)}
+  #auth .field{margin:16px 0}
+  #auth .field span{font-size:16px;margin-bottom:10px}
+  #auth .field input,#auth .field select{min-height:72px;padding:16px 18px;border-radius:19px;font-size:18px}
+  #auth .primary{min-height:74px;margin-top:12px;border-radius:18px;font-size:21px}
+  #auth .notice{font-size:15px}
+}
+@media (max-width:600px) and (orientation:portrait){
+  #auth{display:flex;flex-direction:column;min-height:100dvh}
+  #auth>.brand{min-height:300px;height:auto;padding:26px 24px 58px;justify-content:flex-start}
+  #auth>.brand:after{inset:auto -8% -75px -8%;height:125px}
+  #auth>.brand .kb-logo{width:62px;height:62px}
+  #auth>.brand h1{font-size:42px;margin:18px 0 12px}
+  #auth>.brand .kb-tag{font-size:14px}
+  #auth>.brand p:last-child{font-size:15px;margin-top:18px}
+  #auth>.side{display:block;width:100%;padding:18px 16px 28px}
+  #auth .card{width:100%;padding:20px;border-radius:22px}
+  #auth .tabs button{min-height:54px}
+  #auth .field input,#auth .field select{min-height:54px;font-size:16px}
+  #auth .primary{min-height:56px}
+}
 </style></head><body><main id="auth" class="auth"><section class="brand"><div class="kb-logo" aria-label="Logo Paguyuban Intan Berseri"><svg viewBox="0 0 64 64" width="48" height="48" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="27"/><path d="M40 13c-12 3-19 12-19 24 0 7 4 12 10 12 7 0 11-6 11-12 0-5-3-8-7-8-4 0-7 3-7 7"/><path d="M20 44l-5 8m13-5-2 8"/></svg></div><h1>KIBAR <span style="color:#ffd52e">LITE</span></h1><p class="kb-tag">Kinerja Inseminasi Buatan dan Administrasi Reproduksi Kabupaten Tuban</p><p>Satu Data, Satu Langkah, Untuk Peternakan Tuban.</p></section><section class="side"><div class="card"><div class="tabs"><button id="tabIn" class="active">Masuk</button><button id="tabUp">Portal Petugas ↗</button></div><section id="loginPane"><h2>Selamat datang</h2><p class="muted">Masuk menggunakan nomor WhatsApp dan password.</p><div class="roles"><button class="role active" data-role="SUPERADMIN">🛡️ SUPERADMIN</button><button class="role" data-role="ADMIN">🏅 ADMIN</button><button class="role" data-role="PETUGAS">📋 PETUGAS</button><button class="role" data-role="PETERNAK">🐄 PETERNAK</button></div><label class="field" id="loginEmail"><span>Email SUPERADMIN</span><input id="email" type="email"></label><label class="field hide" id="loginPhone"><span>Nomor WhatsApp</span><input id="phone" placeholder="08xxxxxxxxxx"></label><label class="field"><span>Password</span><input id="password" type="password"></label><button type="button" class="primary" id="loginBtn">Masuk</button></section><section id="registerPane" class="hide"><div class="reg-top"><button type="button" id="cancelRegisterTop" aria-label="Kembali ke login">←</button><b>Daftar Petugas</b></div><div class="reg-intro"><div class="reg-intro-icon">♙+</div><div><h2>Pendaftaran Akun Petugas</h2><p class="muted">Isi data berikut dengan benar untuk membuat akun KIBAR LITE.</p></div></div><div class="reg-group"><div class="reg-heading"><span>●</span> Data Petugas</div><label class="field"><span>Nama Petugas *</span><input id="regName" autocomplete="name" placeholder="Masukkan nama lengkap" required></label><label class="field"><span>Nomor HP / WhatsApp *</span><input id="regPhone" inputmode="tel" autocomplete="tel" placeholder="Contoh: 0812xxxxxxxx" required></label></div><div class="reg-group"><div class="reg-heading"><span>⌖</span> Wilayah Kerja</div><label class="field"><span>Kecamatan *</span><select id="regDistrict" required><option value="">Pilih Kecamatan</option><option value="Bancar">Bancar</option><option value="Bangilan">Bangilan</option><option value="Grabagan">Grabagan</option><option value="Jatirogo">Jatirogo</option><option value="Jenu">Jenu</option><option value="Kenduruan">Kenduruan</option><option value="Kerek">Kerek</option><option value="Merakurak">Merakurak</option><option value="Montong">Montong</option><option value="Palang">Palang</option><option value="Parengan">Parengan</option><option value="Plumpang">Plumpang</option><option value="Rengel">Rengel</option><option value="Semanding">Semanding</option><option value="Senori">Senori</option><option value="Singgahan">Singgahan</option><option value="Soko">Soko</option><option value="Tambakboyo">Tambakboyo</option><option value="Tuban">Tuban</option><option value="Widang">Widang</option></select></label></div><div class="reg-group"><div class="reg-heading"><span>▣</span> Akun Aplikasi</div><label class="field"><span>Password (minimal 8 karakter) *</span><div class="password-view"><input id="regPass" type="password" minlength="8" autocomplete="new-password" placeholder="Buat password" required><button type="button" class="password-eye" data-toggle-password="regPass" aria-label="Lihat password" aria-pressed="false">◉</button></div></label><label class="field"><span>Konfirmasi Password *</span><div class="password-view"><input id="regPassConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Ulangi password" required><button type="button" class="password-eye" data-toggle-password="regPassConfirm" aria-label="Lihat konfirmasi password" aria-pressed="false">◉</button></div></label></div><div class="reg-info">ⓘ Pastikan nomor HP aktif dan password mudah diingat. Setelah menekan DAFTAR, akun petugas langsung aktif dan dapat digunakan untuk masuk.</div><div class="form-actions"><button type="button" id="cancelRegister">BATAL</button><button type="button" class="primary" id="registerBtn">DAFTAR</button></div></section><div id="authMsg" class="notice hide"></div></div></section></main><main id="app" class="app hide"><aside class="sidebar"><div class="kb-brand"><div class="kb-brand-mark"><svg viewBox="0 0 64 64" width="28" height="28" fill="none" stroke="white" stroke-width="3"><circle cx="32" cy="32" r="27"/><path d="M40 13c-12 3-19 12-19 24 0 7 4 12 10 12 7 0 11-6 11-12 0-5-3-8-7-8-4 0-7 3-7 7"/></svg></div><div><strong>KIBAR <span style="color:#ffd52e">LITE</span></strong><small>Paguyuban Intan Berseri Tuban</small></div></div><nav class="nav"><button class="active" data-page="home">▦ Ringkasan</button><button data-page="approvals" id="approvalNav">✓ Persetujuan Akun</button><button data-page="create" id="createNav">＋ Buat Akun</button><button data-page="users" id="usersNav">♙ Pengguna</button><button data-page="ib" id="ibNav">＋ Data IB</button><button data-page="pkb" id="pkbNav">✓ Data PKB</button><button data-page="birth" id="birthNav">🐄 Kelahiran</button><button data-page="records" id="recordsNav">⌕ Pencarian Data</button><button data-page="reports" id="reportsNav">⇩ Unduh Dokumen</button><button data-page="repair" id="repairQueueNav" class="hide">☷ Antrian Revisi</button></nav></aside><section><header class="top"><div class="top-left"><button id="backButton" class="back-button" type="button" aria-label="Kembali" title="Kembali"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6M9 12h12"/></svg></button><b id="pageTitle">Ringkasan</b></div><button id="logout">Keluar</button></header><div class="content"><section id="page-home"><section class="kb-hero"><div class="kb-hero-brand"><div class="kb-emblem"><svg class="kb-icon" viewBox="0 0 64 64" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="27" stroke="currentColor" stroke-width="3"/><path d="M40 13c-12 3-19 12-19 24 0 7 4 12 10 12 7 0 11-6 11-12 0-5-3-8-7-8-4 0-7 3-7 7M20 44l-5 8m13-5-2 8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></div><div class="kb-hero-name">PAGUYUBAN<br>INTAN BERSERI<br>TUBAN</div><div class="kb-hero-copy"><strong>KIBAR <i>LITE</i></strong><span>Kinerja Inseminasi Buatan dan Administrasi Reproduksi Kabupaten Tuban</span></div></div><div class="kb-hero-cow" aria-hidden="true"><svg viewBox="0 0 360 300" role="img" aria-label="Maskot sapi KIBAR" xmlns="http://www.w3.org/2000/svg">
 <defs>
  <linearGradient id="cowBody" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".58" stop-color="#f4f5f7"/><stop offset="1" stop-color="#cbd5df"/></linearGradient>
