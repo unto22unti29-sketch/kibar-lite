@@ -79,6 +79,31 @@ This means the checked-out repository does not contain the complete migration hi
 - The existing Netlify project `kibar-lite` has a ready published deploy. Its password and SSO protections are also disabled.
 - No deployment was created or changed during this audit. The new revision branch has not been deployed.
 
+
+## 8. Owner-approved D07 conflict — release blocker
+
+The WC04 Owner Decision Register confirms D07: one observed birth event may contain one or more calves, each with its own permanent animal UUID and genealogy link.
+
+A fresh read-only catalog check found the current `kibar_demo` schema does not meet D07:
+- `birth_records` has `UNIQUE (tenant_id, ib_id)` and a singular `calf_animal_id`.
+- `animal_parentage` has `UNIQUE (birth_record_id)`, so one birth event can have at most one parentage row.
+- `kibar_demo_confirm_birth(p_birth_id)` creates one calf and one parentage row.
+
+The one-event-per-IB uniqueness is not itself the issue. The singular calf field and one-parentage-row-per-event constraints prevent one birth event from representing multiple calves. D07 remains NOT IMPLEMENTED in the current demo schema. A branch-only design proposal is recorded in `docs/KIBAR_MANDIRI_8.0_D07_SCHEMA_PROPOSAL.md`; it is not an executable migration and has not been applied.
+
+## 9. Source-reconciliation caution
+
+The live Supabase migration ledger includes the 16 December demo-domain entries, but the current revision branch has no matching migration source files in `supabase/migrations/`. The branch's migration folder still contains only three 8 December files. Related WC04 recovery documentation also records unrecovered production migration sources on other branches. Do not infer SQL equivalence from migration names or catalog shape; exact source provenance remains a prerequisite for any future schema work.
+
+## 10. Related branch survey
+
+- `feature/simulasi-codex-1.0` is a mock/simulation UI source with no Supabase project URL.
+- `demo/v8-staging-reconciliation` contains QA RPC references but still has many direct operational-table references; it is not a safe client demo frontend.
+- `release/v8.0-rc.1` points to the existing KIBAR Lite Supabase project and still contains operational-table access paths.
+- No inspected branch is currently verified as a complete frontend wired exclusively to the `kibar_demo_*` RPC contract.
+
+This reinforces the required implementation: build a fail-closed demo frontend adapter against the existing demo RPCs, while keeping D07 blocked until its schema is separately approved and corrected.
+
 ## Current conclusion
 
 The backend demo isolation layer is already present in Supabase, but the frontend in this revision branch is still wired to operational tables. The next implementation task is a fail-closed frontend adapter/route that uses the existing demo RPCs exclusively, followed by static and synthetic-account QA. No live browser test is valid until that frontend isolation is complete.
