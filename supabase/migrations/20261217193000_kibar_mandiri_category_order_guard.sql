@@ -37,14 +37,12 @@ begin
     select to_jsonb(i), i.created_by, i.id, i.ib_date, i.created_at,
            i.animal_name, i.farmer_name, i.district, i.village, i.dam_type
       into v_payload, v_created_by, v_ib_id, v_event_date, v_event_created_at,
-           v_event_id, v_animal_name, v_farmer_name, v_district, v_village
+           v_animal_name, v_farmer_name, v_district, v_village, v_dam_type
       from public.inseminations i
      where i.id = p_entity_id
      for update;
-    -- Assign the identity fields separately to avoid ambiguity in the SELECT target list.
     if v_payload is null then raise exception 'Data IB tidak ditemukan.'; end if;
     v_event_id := p_entity_id;
-    v_dam_type := (v_payload->>'dam_type');
   elsif p_entity_type = 'pkb_record' then
     select to_jsonb(p), p.created_by, p.insemination_id, p.exam_date, p.created_at,
            i.animal_name, i.farmer_name, i.district, i.village, i.dam_type
