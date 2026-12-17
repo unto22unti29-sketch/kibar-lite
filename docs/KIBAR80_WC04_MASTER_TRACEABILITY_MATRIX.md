@@ -801,6 +801,23 @@ The 29 canonical IDs in §2 remain the only top-level S06 Test IDs. This overlay
 | RESOLVED findings | None | No authoritative closure evidence supports RESOLVED. |
 | ACCEPTED RISK | None | No explicit authorized Owner/L00 risk acceptance is recorded in the supplied remedial sources. |
 
+
+
+### 22.8 WC04 independent read-back and attribution supplement — ROOM-RESPONSE-TEST-003
+
+This addendum is a documentation traceability supplement only. It does not supersede §22.1–§22.7, alter any canonical ID or status, or constitute runtime evidence.
+
+| Source | Exact reference / identity | Evidence class and disposition |
+|---|---|---|
+| S10 WC04 Remedial Independent Verification | Issue #7787120787; branch `docs/s10-wc04-remedial-independent-verification`; file `docs/KIBAR80_WC04_REMEDIAL_INDEPENDENT_VERIFICATION.md`; commit `40e201dc37487950363bd192cdb0d6b5e83259e`; blob `a07bad8325d967e6fe243ba7c3b05309d1d326a4` | VERIFIED — S10 reports BLOCKED integration gate; Production/staging provenance and environment isolation BLOCKED; D01/D02, D07, four migration mappings (0/4), effective Auth/RLS/RPC/Edge evidence BLOCKED; N-AUTH-01…10 0/10 executed; runtime/AC-1…AC-4 NOT RUN; no ACCEPTED RISK. |
+| S06 remedial consolidation checkpoint | Issue #7787238685; branch `docs/s06-wc04-master-traceability`; commit `7db8add4cace28aa4cc26395d0a504374c0bd868`; matrix blob `1f9567e56a317159145cf5cb027d292fadc35871` | VERIFIED — exact matrix blob and branch HEAD independently re-read; this is the checkpoint being supplemented, not new technical closure evidence. |
+| Independent S06 current-head read-back monitor | Issue #7788815918; monitor reports branch HEAD `7db8add4cace28aa4cc26395d0a504374c0bd868` and blob `1f9567e56a317159145cf5cb027d292fadc35871` | VERIFIED as monitor/comment evidence — independently confirms the two missing explicit references in the matrix and repeats that S06 checkpoint is SUBMITTED-NEEDS-REVIEW; WC04 BLOCKED and runtime NOT RUN. This monitor is not a runtime or S10 staff response. |
+| Parallel Engineer Run 14 | Issue #7788188141 | VERIFIED as issue-comment evidence — repeats the current matrix blob, identifies the S10/S06 attribution gap, and confirms v11 source conflict plus open 0/4/D07/security/runtime blockers. It is not counted as S10 acceptance or S10 ACK. |
+
+**Attribution correction:** S10 #7787120787 is now explicitly registered as independent remedial verification, and S06 #7787238685 plus monitor #7788815918 are registered as the matrix checkpoint/read-back provenance. S10's independent disposition is BLOCKED, not PASS or closure. Its report's historical description of an older matrix blob (`cae1ad250d2c42aa4cc26395f9d5d2c375b1dff9e`) is retained as historical context only; the canonical current S06 matrix remains the exact blob identified in §22.7's checkpoint metadata and this addendum.
+
+**No status promotion:** all 29 canonical Test IDs and N-AUTH-01…10 remain unchanged; N-AUTH execution remains 0/10; D01–D08 remain Owner-approved; P-01…P-20 remain TBD; four migration pairs remain 0/4; D07 remains NOT SATISFIED in inspected source candidates; current staging/security state remains UNKNOWN/BLOCKED; runtime acceptance/security tests remain NOT RUN/BLOCKED; runtime authorization remains NOT GRANTED. No finding is newly marked RESOLVED or ACCEPTED RISK. WC04 remains PARTIAL / BLOCKED and NOT COMPLETE.
+
 ### 22.7 READ-ONLY Attestation and L00 Handoff
 
 This consolidation read the specified Issue #38 comments and fetched the referenced GitHub documentation/source files. The only intended repository mutation is this documentation-only append to the existing S06 Master Matrix branch. No database/catalog query, SQL, migration, Production/staging login/access, operational data read/write, Auth/RLS/grant/policy mutation, RPC/Edge Function invocation, secret/configuration change, application source edit, deployment, merge, or runtime test was performed. No operational data impact is asserted.
