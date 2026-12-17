@@ -18,6 +18,16 @@ begin
   if v_role='PETUGAS' and v_owner is distinct from v_uid then raise exception 'Petugas hanya dapat mengoreksi IB miliknya.'; end if;
   if nullif(p_changes->>'ib_date','') is null or nullif(trim(p_changes->>'bull'),'') is null or nullif(trim(p_changes->>'batch'),'') is null then raise exception 'Tanggal IB, Bull, dan Batch wajib diisi.'; end if;
   if (p_changes->>'ib_date')::date>v_today then raise exception 'Tanggal IB tidak boleh di masa depan.'; end if;
+  if exists (
+    select 1 from public.inseminations newer
+    where lower(trim(newer.animal_name))=lower(trim(v_old->>'animal_name'))
+      and lower(trim(newer.farmer_name))=lower(trim(v_old->>'farmer_name'))
+      and lower(trim(newer.district))=lower(trim(v_old->>'district'))
+      and lower(trim(newer.village))=lower(trim(v_old->>'village'))
+      and coalesce(lower(trim(newer.dam_type)),'')=coalesce(lower(trim(v_old->>'dam_type')),'')
+      and (newer.ib_date,newer.created_at,newer.id) >
+          ((v_old->>'ib_date')::date,(v_old->>'created_at')::timestamptz,p_entity_id)
+  ) then raise exception 'Koreksi hanya diizinkan untuk catatan IB terbaru pada identitas ternak ini.'; end if;
   update public.inseminations i set ib_date=(p_changes->>'ib_date')::date,bull=trim(p_changes->>'bull'),batch=trim(p_changes->>'batch')
    where i.id=p_entity_id returning to_jsonb(i) into v_new;
   v_pkb_due:=((p_changes->>'ib_date')::date+interval '4 months')::date;
@@ -44,6 +54,9 @@ begin
   if v_role='PETUGAS' and v_owner is distinct from v_uid and coalesce((v_old->>'is_automatic')::boolean,false)=false then raise exception 'Petugas tidak berhak mengoreksi PKB ini.'; end if;
   if nullif(p_changes->>'exam_date','') is null or p_changes->>'status' not in ('POSITIF','NEGATIF') then raise exception 'Tanggal dan hasil PKB wajib valid.'; end if;
   if (p_changes->>'exam_date')::date>v_today then raise exception 'Tanggal PKB tidak boleh di masa depan.'; end if;
+  if p_changes->>'status'='NEGATIF' and exists(select 1 from public.birth_records b where b.insemination_id=v_ib_id) then
+   raise exception 'PKB tidak dapat dikoreksi menjadi negatif karena sudah ada catatan kelahiran aktual.';
+  end if;
   update public.pkb_records p set exam_date=(p_changes->>'exam_date')::date,status=(p_changes->>'status')::public.kibar_pkb_status,
    pregnancy_age_months=case when p_changes->>'status'='POSITIF' then greatest(0,coalesce((p_changes->>'pregnancy_age_months')::int,0)) else 0 end,
    is_manual_override=true,updated_by=v_uid,updated_at=now(),correction_reason=v_reason
@@ -59,6 +72,7 @@ begin
   update public.birth_records b set birth_date=(p_changes->>'birth_date')::date,calf_name=nullif(trim(p_changes->>'calf_name'),''),
    calf_sex=p_changes->>'calf_sex',calf_age_months=greatest(0,coalesce((p_changes->>'calf_age_months')::int,0)),
    calf_age_days=greatest(0,coalesce((p_changes->>'calf_age_days')::int,0)),birth_condition=nullif(trim(p_changes->>'birth_condition'),''),
+   sex_overridden=coalesce((p_changes->>'sex_overridden')::boolean,false),
    is_manual_override=true,updated_by=v_uid,updated_at=now(),correction_reason=v_reason
    where b.id=p_entity_id returning to_jsonb(b) into v_new;
   -- Existing BEFORE UPDATE audit trigger records this correction and its reason.
