@@ -870,7 +870,7 @@ This addendum is a documentation traceability supplement only. It does not super
 | DATA-01…DATA-10 | 10 | DATA-01 PENDING; DATA-02…DATA-10 BLOCKED. S08 confirms no status promotion; D07 gap and 0/4 lineage remain. |
 | DEP-01…DEP-05 | 5 | Retain prior §22 overlay. DEP-03 is control-plane/source provenance only; public reachability/browser and environment isolation remain BLOCKED/NOT VERIFIED. |
 
-**Integrity invariant:** exactly 29 canonical Test IDs remain the only top-level S06 IDs. N-AUTH-01…10 remain mapped negative subcases and do not create additional top-level IDs. D01–D08 are unchanged. P-01…P-20 remain TBD. Runtime acceptance, security, persistence, browser and dashboard functional tests remain NOT RUN/BLOCKED; runtime authorization remains NOT GRANTED. No technical finding is newly marked RESOLVED or ACCEPTED RISK.
+**Integrity invariant:** exactly 29 canonical Test IDs remain the only top-level S06 IDs. N-AUTH-01…10 remain mapped negative subcases and do not create additional top-level IDs. D01–D08 are unchanged. P-01…P-20 remain TBD. All 29 canonical tests retain their §22.4 status overlay; no runtime result is promoted by this resume integration. Runtime acceptance, security, persistence, browser and dashboard functional tests remain NOT RUN/BLOCKED; runtime authorization remains NOT GRANTED. No technical finding is newly marked RESOLVED or ACCEPTED RISK.
 
 ### 23.4 Open blockers, evidence owners and required closure material
 
