@@ -1,7 +1,7 @@
 -- Additive correction RPC. Commit-only; do not execute against production until reviewed.
 create or replace function public.kibar_correct_reproduction_record(
  p_entity_type text,p_entity_id uuid,p_changes jsonb,p_correction_reason text default null
-) returns jsonb language plpgsql security definer set search_path='' as $
+) returns jsonb language plpgsql security definer set search_path='' as $function$
 declare
  v_uid uuid:=auth.uid(); v_role text; v_owner uuid; v_old jsonb; v_new jsonb;
  v_ib_id uuid; v_today date:=(now() at time zone 'Asia/Jakarta')::date;
@@ -88,6 +88,6 @@ begin
  else raise exception 'Jenis catatan tidak dikenal.';
  end if;
  return jsonb_build_object('success',true,'entity_type',p_entity_type,'entity_id',p_entity_id,'record',v_new);
-end; $$;
+end; $function$;
 revoke all on function public.kibar_correct_reproduction_record(text,uuid,jsonb,text) from public,anon;
 grant execute on function public.kibar_correct_reproduction_record(text,uuid,jsonb,text) to authenticated;
