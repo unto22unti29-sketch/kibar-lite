@@ -1199,7 +1199,27 @@ async function loadRecords(){
   const pkbDate=latestP?.exam_date||null;const pkbStatus=latestP?(latestP.status==='POSITIF'?'POSITIF':'NEGATIF'):'Belum pernah PKB';const dateLabel=v=>v?esc(String(v).split('-').reverse().join('/')):'-';return '<article class="records-animal-card" data-animal-card="'+x.id+'"><span class="records-animal-icon" aria-hidden="true">🐄</span><div class="records-animal-main"><span class="records-animal-kicker">Peternak: '+esc(x.farmer_name)+'</span><b>'+esc(x.animal_name)+' · '+esc(x.dam_type||'Indukan')+'</b><div class="records-animal-meta"><small>Kecamatan '+esc(x.district)+' · Desa '+esc(x.village)+'</small><small>IB: '+dateLabel(x.ib_date)+' · PKB: '+esc(pkbStatus)+'</small><small>Kelahiran: '+(b?dateLabel(b.birth_date)+' · '+esc(b.confirmation_status||'Tercatat'):'Belum ada catatan')+'</small></div><div class="records-action-row records-history-actions"><button type="button" class="records-history" data-search-ib-history="'+x.id+'">Riwayat IB</button><button type="button" class="records-history" data-search-pkb-history="'+x.id+'">Riwayat PKB</button><button type="button" class="records-history" data-record-action="detail" data-record-id="'+x.id+'">Lihat Detail</button></div><div class="records-action-row records-service-actions"><button type="button" data-record-action="ib" data-record-id="'+x.id+'" >IB Ulang</button><button type="button" data-record-action="pkb" data-record-id="'+x.id+'">PKB Ulang</button><button type="button" data-record-action="birth" data-record-id="'+x.id+'">Kelahiran</button></div></div><input type="checkbox" class="records-select" data-select-record="'+x.id+'" aria-label="Pilih '+esc(x.animal_name)+'" title="Centang untuk memilih ternak"></article>';
  }).join('');
 
- box.querySelectorAll('[data-select-record]').forEach(input=>input.onchange=()=>{const card=input.closest('[data-animal-card]');if(input.checked){box.querySelectorAll('[data-select-record]').forEach(other=>{if(other!==input){other.checked=false;other.closest('[data-animal-card]').classList.remove('is-selected')}});card.classList.add('is-selected')}else card.classList.remove('is-selected')});box.querySelectorAll('[data-search-pkb-history]').forEach(btn=>btn.onclick=e=>{e.preventDefault();e.stopPropagation();const item=rows.find(x=>x.id===btn.dataset.searchPkbHistory);if(item)showPkbHistory(item,item.animal_name)});box.querySelectorAll('[data-search-ib-history]').forEach(btn=>btn.onclick=e=>{e.preventDefault();e.stopPropagation();const item=rows.find(x=>x.id===btn.dataset.searchIbHistory);if(item)showIbHistory(item)});
+ // Semua tindakan dikunci sampai pengguna memilih satu ternak.
+ const setCardActions=(card,enabled)=>card.querySelectorAll('.records-action-row button').forEach(button=>{button.disabled=!enabled;button.setAttribute('aria-disabled',String(!enabled));});
+ box.querySelectorAll('[data-animal-card]').forEach(card=>setCardActions(card,false));
+ box.querySelectorAll('[data-select-record]').forEach(input=>input.onchange=()=>{
+  const card=input.closest('[data-animal-card]');
+  if(input.checked){
+   box.querySelectorAll('[data-select-record]').forEach(other=>{
+    if(other!==input){
+     other.checked=false;
+     const otherCard=other.closest('[data-animal-card]');
+     otherCard.classList.remove('is-selected');
+     setCardActions(otherCard,false);
+    }
+   });
+   card.classList.add('is-selected');
+   setCardActions(card,true);
+  }else{
+   card.classList.remove('is-selected');
+   setCardActions(card,false);
+  }
+ });box.querySelectorAll('[data-search-pkb-history]').forEach(btn=>btn.onclick=e=>{e.preventDefault();e.stopPropagation();const item=rows.find(x=>x.id===btn.dataset.searchPkbHistory);if(item)showPkbHistory(item,item.animal_name)});box.querySelectorAll('[data-search-ib-history]').forEach(btn=>btn.onclick=e=>{e.preventDefault();e.stopPropagation();const item=rows.find(x=>x.id===btn.dataset.searchIbHistory);if(item)showIbHistory(item)});
  box.querySelectorAll('[data-record-action]').forEach(btn=>btn.onclick=async()=>{
   const item=rows.find(row=>row.id===btn.dataset.recordId);if(!item)return;
   const action=btn.dataset.recordAction;
