@@ -70,6 +70,15 @@ This means the checked-out repository does not contain the complete migration hi
 - No deployment, PR merge, or main-branch change.
 - The isolated GitHub revision branch is the only permitted code target until a separate release decision.
 
+
+## 7. Hosting and deployment inspection
+
+- The supplied Vercel URL resolves to project `kibar-lite-fighter-demo`, deployment `dpl_HhV8RKxuZRd8vqCLsDdGLk7jwzfH`, state `READY`.
+- That deployment was built from branch `ui/home-codex-visual-baseline` at commit `b2bc22ca19ff1a15addef395defde26970134730`, which is the starting point of this revision branch.
+- Vercel reports `target: null` and project `live: false`; password and SSO protection are disabled. Treat this as a shareable preview URL, not a protected client environment.
+- The existing Netlify project `kibar-lite` has a ready published deploy. Its password and SSO protections are also disabled.
+- No deployment was created or changed during this audit. The new revision branch has not been deployed.
+
 ## Current conclusion
 
 The backend demo isolation layer is already present in Supabase, but the frontend in this revision branch is still wired to operational tables. The next implementation task is a fail-closed frontend adapter/route that uses the existing demo RPCs exclusively, followed by static and synthetic-account QA. No live browser test is valid until that frontend isolation is complete.
