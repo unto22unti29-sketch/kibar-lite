@@ -1,0 +1,27 @@
+{
+  "name": "KIBAR LEADER VAULT",
+  "version": "1.0.0",
+  "updated": "2026-12-18",
+  "documents": [
+    {
+      "id": "KLV-001",
+      "title": "KIBAR Three Senses Activation SOP",
+      "category": "Activation",
+      "version": "1.0",
+      "date": "2026-12-18",
+      "status": "REVIEWED",
+      "path": "documents/KIBAR_Three_Senses_Activation_SOP_Handover.pdf",
+      "source": "Prepared in prior ChatGPT room; PDF artifact should be checked into this folder before public deployment."
+    },
+    {
+      "id": "KLV-002",
+      "title": "KIBAR Virtual Desktop Survival & Recovery SOP",
+      "category": "Virtual Desktop",
+      "version": "1.0",
+      "date": "2026-12-18",
+      "status": "REVIEWED",
+      "path": "documents/KIBAR_Virtual_Desktop_Survival_and_Recovery_SOP.pdf",
+      "source": "Prepared in prior ChatGPT room; PDF artifact should be checked into this folder before public deployment."
+    }
+  ]
+}
