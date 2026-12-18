@@ -55,3 +55,65 @@ test('reminders API rejects missing bearer token', async (t) => {
   assert.equal(res.statusCode, 401);
   assert.equal(res.body.error, 'Authentication required');
 });
+
+function mockResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+}
+
+async function invokeWithSupabase(fixtures) {
+  const originalFetch = global.fetch;
+  const requested = [];
+  global.fetch = async (url) => {
+    const parsed = new URL(url);
+    requested.push(parsed);
+    if (parsed.pathname === '/auth/v1/user') return mockResponse({ id: 'petugas-1' });
+    const table = parsed.pathname.split('/').pop();
+    if (table === 'profiles') return mockResponse([{ id: 'petugas-1', role: 'PETUGAS', approval_status: 'APPROVED' }]);
+    if (Object.prototype.hasOwnProperty.call(fixtures, table)) return mockResponse(fixtures[table]);
+    throw new Error('Unexpected data source: ' + parsed.href);
+  };
+  const res = responseRecorder();
+  try {
+    await handler({ method: 'GET', headers: { authorization: 'Bearer test-token' } }, res);
+  } finally {
+    global.fetch = originalFetch;
+  }
+  return { statusCode: res.statusCode, body: res.body, requested };
+}
+
+test('reminders derive from operational Supabase IB, PKB and birth records', async (t) => {
+  const oldUrl = process.env.SUPABASE_URL, oldKey = process.env.SUPABASE_ANON_KEY;
+  process.env.SUPABASE_URL = 'https://example.supabase.co';
+  process.env.SUPABASE_ANON_KEY = 'test-anon-key';
+  t.after(() => { if (oldUrl === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = oldUrl; if (oldKey === undefined) delete process.env.SUPABASE_ANON_KEY; else process.env.SUPABASE_ANON_KEY = oldKey; });
+  const { statusCode, body, requested } = await invokeWithSupabase({
+    inseminations: [{ id: 'ib-1', created_by: 'petugas-1', animal_id: 'animal-1', ib_date: '2026-12-18', animal_name: 'Ternak Kipas', farmer_name: 'Peternak Uji Mariam', district: 'Tuban', village: 'Desa Uji', dam_type: 'Sapi', created_at: '2026-12-18T09:00:00Z' }],
+    pkb_records: [{ id: 'pkb-1', insemination_id: 'ib-1', created_by: 'petugas-1', exam_date: '2027-04-18', status: 'POSITIF', is_automatic: false, is_superseded: false, created_at: '2027-04-18T02:00:00Z' }],
+    birth_records: [],
+  });
+  assert.equal(statusCode, 200);
+  assert.equal(body.source, 'supabase_operational_records');
+  assert.equal(body.items.length, 2);
+  assert.equal(body.items.find(x => x.reminder_type === 'PKB').effective_status, 'SELESAI');
+  assert.equal(body.items.find(x => x.reminder_type === 'KELAHIRAN').due_date, '2027-09-30');
+  assert.ok(requested.every(url => url.hostname === 'example.supabase.co'));
+});
+
+test('newest IB supersedes older animal reminders', async (t) => {
+  const oldUrl = process.env.SUPABASE_URL, oldKey = process.env.SUPABASE_ANON_KEY;
+  process.env.SUPABASE_URL = 'https://example.supabase.co';
+  process.env.SUPABASE_ANON_KEY = 'test-anon-key';
+  t.after(() => { if (oldUrl === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = oldUrl; if (oldKey === undefined) delete process.env.SUPABASE_ANON_KEY; else process.env.SUPABASE_ANON_KEY = oldKey; });
+  const { statusCode, body } = await invokeWithSupabase({
+    inseminations: [
+      { id: 'ib-old', created_by: 'petugas-1', animal_id: 'animal-1', ib_date: '2026-01-01', animal_name: 'Sapi A', farmer_name: 'Peternak A', district: 'Tuban', village: 'Desa A', created_at: '2026-01-01T00:00:00Z' },
+      { id: 'ib-new', created_by: 'petugas-1', animal_id: 'animal-1', ib_date: '2026-12-18', animal_name: 'Sapi A', farmer_name: 'Peternak A', district: 'Tuban', village: 'Desa A', created_at: '2026-12-18T00:00:00Z' },
+    ],
+    pkb_records: [{ id: 'pkb-old', insemination_id: 'ib-old', created_by: 'petugas-1', exam_date: '2026-05-01', status: 'POSITIF', is_superseded: false, created_at: '2026-05-01T00:00:00Z' }],
+    birth_records: [],
+  });
+  assert.equal(statusCode, 200);
+  assert.equal(body.items.length, 1);
+  assert.equal(body.items[0].insemination_id, 'ib-new');
+  assert.equal(body.items[0].reminder_type, 'PKB');
+});
