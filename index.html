@@ -1078,7 +1078,7 @@ async function loadDashboard(){
    ...(ri.data||[]).map(x=>({kind:'IB',row:x,animal:x.animal_name,farmer:x.farmer_name,district:x.district,village:x.village,at:x.created_at})),
    ...pkbRows.map(x=>{const ib=relatedById[x.insemination_id]||{};return {kind:'PKB',row:x,animal:ib.animal_name,farmer:ib.farmer_name,district:ib.district,village:ib.village,at:x.created_at};}),
    ...birthRows.map(x=>{const ib=relatedById[x.insemination_id]||{};return {kind:'Kelahiran',row:x,animal:ib.animal_name,farmer:ib.farmer_name,district:ib.district,village:ib.village,at:x.created_at};})
-  ].sort((a,b)=>new Date(b.at||0)-new Date(a.at||0)).slice(0,10);
+  ].sort((a,b)=>new Date(b.at||0)-new Date(a.at||0));
   recentActivityEvents=events;
   if(activity){renderRecentActivity();activity.dataset.loadedAt=new Date().toISOString();}
   return true;
