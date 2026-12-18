@@ -22,7 +22,7 @@ test('reminders API rejects unsupported methods', async () => {
 });
 
 test('reminders API fails closed when server credentials are absent', async (t) => {
-  const keys = ['NEON_DATABASE_URL', 'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'];
+  const keys = ['NEON_DATABASE_URL', 'SUPABASE_URL', 'SUPABASE_ANON_KEY'];
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   for (const key of keys) delete process.env[key];
   t.after(() => {
@@ -39,7 +39,7 @@ test('reminders API fails closed when server credentials are absent', async (t) 
 });
 
 test('reminders API rejects missing bearer token', async (t) => {
-  const keys = ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'];
+  const keys = ['SUPABASE_URL', 'SUPABASE_ANON_KEY'];
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   process.env.SUPABASE_URL = 'https://example.supabase.co';
   process.env.SUPABASE_ANON_KEY = 'test-anon-key';
