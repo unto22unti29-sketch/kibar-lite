@@ -863,8 +863,10 @@ async function loadReminders(){
   if(!response.ok)throw new Error(payload.error||'Layanan pengingat belum tersedia.');
   const items=Array.isArray(payload.items)?payload.items:[];
   const active=items.filter(item=>!['SELESAI','DIBATALKAN'].includes(item.effective_status));
-  const pkbItems=active.filter(item=>item.reminder_type==='PKB').sort((a,b)=>String(a.due_date||'').localeCompare(String(b.due_date||'')));
-  const birthItems=active.filter(item=>item.reminder_type==='KELAHIRAN').sort((a,b)=>String(a.due_date||'').localeCompare(String(b.due_date||'')));
+  const statusPriority={TERLAMBAT:0,HARI_INI:1,AKAN_DATANG:2};
+  const sortByStatusAndDate=(a,b)=>(statusPriority[a.effective_status]??9)-(statusPriority[b.effective_status]??9)||String(a.due_date||'').localeCompare(String(b.due_date||''));
+  const pkbItems=active.filter(item=>item.reminder_type==='PKB').sort(sortByStatusAndDate);
+  const birthItems=active.filter(item=>item.reminder_type==='KELAHIRAN').sort(sortByStatusAndDate);
   $('reminderPkbCount').textContent=pkbItems.length;
   $('reminderBirthCount').textContent=birthItems.length;
   $('reminderPkbListCount').textContent=pkbItems.length;
