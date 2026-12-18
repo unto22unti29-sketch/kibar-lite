@@ -43,7 +43,7 @@ begin
   if length(trim(p_reason)) > 500 then
     raise exception 'Alasan pengarsipan maksimal 500 karakter.';
   end if;
-  if p_entity_type not in ('insemination','pkb_record','birth_record') then
+  if p_entity_type is null or p_entity_type not in ('insemination','pkb_record','birth_record') then
     raise exception 'Jenis layanan tidak didukung.';
   end if;
 
