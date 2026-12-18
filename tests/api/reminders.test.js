@@ -34,7 +34,7 @@ test('reminders API fails closed when server credentials are absent', async (t) 
   const res = responseRecorder();
   await handler({ method: 'GET', headers: {} }, res);
   assert.equal(res.statusCode, 503);
-  assert.equal(res.body.error, 'Authentication service is not configured');
+  assert.equal(res.body.error, 'Reminder service temporarily unavailable');
   assert.match(res.headers['Cache-Control'], /no-store/);
 });
 
