@@ -1,20 +1,4 @@
-const { Pool } = require('pg');
-
-let pool;
-function getPool() {
-  if (!process.env.NEON_DATABASE_URL) throw new Error('NEON_DATABASE_URL is not configured');
-  if (!pool) {
-    pool = new Pool({
-      connectionString: process.env.NEON_DATABASE_URL,
-      max: 3,
-      idleTimeoutMillis: 10000,
-      connectionTimeoutMillis: 8000,
-      application_name: 'kibar-81a-reminders-api',
-      ssl: { rejectUnauthorized: true },
-    });
-  }
-  return pool;
-}
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function send(res, status, body) {
   res.setHeader('Cache-Control', 'no-store, private');
@@ -22,66 +6,126 @@ function send(res, status, body) {
   return res.status(status).json(body);
 }
 
-async function authenticate(req) {
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const anonKey = process.env.SUPABASE_ANON_KEY;
-  if (!supabaseUrl || !anonKey) {
-    const error = new Error('Authentication service is not configured');
-    error.status = 503;
-    throw error;
+function apiError(message, status) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
+
+async function supabaseGet(base, anonKey, token, path, params = {}) {
+  const url = new URL(base + '/rest/v1/' + path);
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      apikey: anonKey,
+      Authorization: 'Bearer ' + token,
+      Accept: 'application/json',
+    },
+    signal: AbortSignal.timeout(12000),
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    console.error('KIBAR reminder Supabase read failed:', path, response.status, detail.slice(0, 500));
+    throw apiError('Data reminder dari database operasional belum dapat dibaca.', 503);
   }
+  return response.json();
+}
+
+async function readAll(base, anonKey, token, table, select, filters) {
+  const rows = [];
+  const pageSize = 1000;
+  for (let offset = 0; offset < 10000; offset += pageSize) {
+    const page = await supabaseGet(base, anonKey, token, table, {
+      select,
+      ...filters,
+      order: 'created_at.desc',
+      limit: String(pageSize),
+      offset: String(offset),
+    });
+    rows.push(...(Array.isArray(page) ? page : []));
+    if (!Array.isArray(page) || page.length < pageSize) return rows;
+  }
+  throw apiError('Data reminder melebihi batas pembacaan aman. Perlu pemeriksaan Admin.', 503);
+}
+
+async function authenticate(req) {
+  const baseUrl = process.env.SUPABASE_URL;
+  const anonKey = process.env.SUPABASE_ANON_KEY;
+  if (!baseUrl || !anonKey) throw apiError('Authentication service is not configured', 503);
 
   const header = req.headers.authorization || '';
   const match = /^Bearer ([A-Za-z0-9._~-]+)$/.exec(header);
-  if (!match || match[1].length > 8192) {
-    const error = new Error('Authentication required');
-    error.status = 401;
-    throw error;
-  }
+  if (!match || match[1].length > 8192) throw apiError('Authentication required', 401);
 
-  const base = supabaseUrl.replace(/\/$/, '');
-  const authResponse = await fetch(base + '/auth/v1/user', {
+  const base = baseUrl.replace(/\/$/, '');
+  const response = await fetch(base + '/auth/v1/user', {
     method: 'GET',
     headers: { apikey: anonKey, Authorization: 'Bearer ' + match[1] },
     signal: AbortSignal.timeout(8000),
+    cache: 'no-store',
   });
-  if (!authResponse.ok) {
-    const error = new Error('Invalid or expired session');
-    error.status = 401;
-    throw error;
-  }
-  const user = await authResponse.json();
-  if (!user || typeof user.id !== 'string') {
-    const error = new Error('Invalid authenticated identity');
-    error.status = 401;
-    throw error;
-  }
+  if (!response.ok) throw apiError('Invalid or expired session', 401);
+  const user = await response.json();
+  if (!user || typeof user.id !== 'string') throw apiError('Invalid authenticated identity', 401);
 
-  const profileUrl = new URL(base + '/rest/v1/profiles');
-  profileUrl.searchParams.set('id', 'eq.' + user.id);
-  profileUrl.searchParams.set('select', 'id,role,approval_status');
-  profileUrl.searchParams.set('limit', '1');
-  const profileResponse = await fetch(profileUrl, {
-    headers: {
-      apikey: anonKey,
-      Authorization: 'Bearer ' + match[1],
-    },
-    signal: AbortSignal.timeout(8000),
+  const profiles = await supabaseGet(base, anonKey, match[1], 'profiles', {
+    select: 'id,role,approval_status',
+    id: 'eq.' + user.id,
+    limit: '1',
   });
-  if (!profileResponse.ok) {
-    const error = new Error('Unable to verify application profile');
-    error.status = 503;
-    throw error;
-  }
-  const profiles = await profileResponse.json();
   const profile = Array.isArray(profiles) ? profiles[0] : null;
   const allowedRoles = new Set(['ADMIN', 'SUPERADMIN', 'PETUGAS', 'PETERNAK']);
   if (!profile || profile.id !== user.id || profile.approval_status !== 'APPROVED' || !allowedRoles.has(profile.role)) {
-    const error = new Error('Account is not approved for KIBAR access');
-    error.status = 403;
-    throw error;
+    throw apiError('Account is not approved for KIBAR access', 403);
   }
-  return { id: profile.id, role: profile.role };
+  return { id: profile.id, role: profile.role, token: match[1], base, anonKey };
+}
+
+function dateOnly(value) {
+  const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return null;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function isoDate(date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function addCalendarMonths(value, months) {
+  const date = dateOnly(value);
+  if (!date) return null;
+  const day = date.getUTCDate();
+  const target = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(day, lastDay));
+  return target;
+}
+
+function addDays(date, days) {
+  if (!date) return null;
+  return new Date(date.getTime() + days * DAY_MS);
+}
+
+function effectiveStatus(dueDate, today) {
+  if (dueDate < today) return 'TERLAMBAT';
+  if (dueDate === today) return 'HARI_INI';
+  return 'AKAN_DATANG';
+}
+
+function animalIdentity(row) {
+  if (row.animal_id) return 'id:' + row.animal_id;
+  return [row.animal_name, row.farmer_name, row.district, row.village, row.dam_type || '']
+    .map(value => String(value || '').trim().toLocaleLowerCase('id-ID')).join('|');
+}
+
+function latestByDate(rows, field) {
+  return [...rows].sort((a, b) =>
+    String(b[field] || '').localeCompare(String(a[field] || '')) ||
+    String(b.created_at || '').localeCompare(String(a.created_at || ''))
+  )[0] || null;
 }
 
 module.exports = async function handler(req, res) {
@@ -90,44 +134,108 @@ module.exports = async function handler(req, res) {
     return send(res, 405, { error: 'Method not allowed' });
   }
 
-  let client;
   try {
     const identity = await authenticate(req);
-    const db = getPool();
-    client = await db.connect();
-    await client.query('BEGIN READ ONLY');
-    await client.query('SET LOCAL ROLE kibar_app_runtime');
-    await client.query("SELECT set_config('app.user_id', $1, true), set_config('app.role', $2, true)", [identity.id, identity.role]);
+    const scope = {};
+    if (identity.role === 'PETUGAS') scope.created_by = 'eq.' + identity.id;
+    if (identity.role === 'PETERNAK') scope.farmer_profile_id = 'eq.' + identity.id;
 
-    const result = await client.query(
-      `SELECT
-         r.id,
-         r.insemination_id,
-         r.animal_id,
-         r.reminder_type,
-         r.due_date,
-         r.status,
-         CASE
-           WHEN r.status IN ('SELESAI'::reminder_status, 'DIBATALKAN'::reminder_status) THEN r.status::text
-           WHEN r.due_date < (now() AT TIME ZONE 'Asia/Jakarta')::date THEN 'TERLAMBAT'
-           WHEN r.due_date = (now() AT TIME ZONE 'Asia/Jakarta')::date THEN 'HARI_INI'
-           ELSE 'AKAN_DATANG'
-         END AS effective_status,
-         r.completed_record_id,
-         r.cancelled_reason,
-         r.source_ib_date,
-         i.animal_name,
-         i.farmer_name,
-         i.district,
-         i.village
-       FROM service_reminders r
-       JOIN inseminations i ON i.id = r.insemination_id
-       ORDER BY r.due_date ASC, r.created_at ASC
-       LIMIT 500`
+    // Reminder reads the same Supabase records used by manual IB, search, history and dashboard.
+    // RLS remains active because every request carries the authenticated user's access token.
+    const inseminations = await readAll(
+      identity.base, identity.anonKey, identity.token, 'inseminations',
+      'id,created_by,farmer_profile_id,animal_id,ib_date,animal_name,farmer_name,district,village,dam_type,created_at',
+      scope
     );
-    await client.query('COMMIT');
 
-    const items = result.rows;
+    if (!inseminations.length) {
+      return send(res, 200, { ok: true, source: 'supabase_operational_records', summary: { total: 0, pkb: 0, birth: 0, overdue: 0, today: 0, upcoming: 0, completed: 0, cancelled: 0 }, items: [] });
+    }
+
+    const ibIds = inseminations.map(row => row.id).filter(Boolean);
+    const inFilter = 'in.(' + ibIds.join(',') + ')';
+    const [pkbRows, birthRows] = await Promise.all([
+      readAll(identity.base, identity.anonKey, identity.token, 'pkb_records',
+        'id,insemination_id,created_by,exam_date,status,is_automatic,is_superseded,created_at',
+        { insemination_id: inFilter }),
+      readAll(identity.base, identity.anonKey, identity.token, 'birth_records',
+        'id,insemination_id,created_by,birth_date,is_automatic,is_superseded,created_at',
+        { insemination_id: inFilter }),
+    ]);
+
+    const pkbByIb = new Map();
+    for (const row of pkbRows) {
+      if (!pkbByIb.has(row.insemination_id)) pkbByIb.set(row.insemination_id, []);
+      pkbByIb.get(row.insemination_id).push(row);
+    }
+    const birthsByIb = new Map();
+    for (const row of birthRows) {
+      if (!birthsByIb.has(row.insemination_id)) birthsByIb.set(row.insemination_id, []);
+      birthsByIb.get(row.insemination_id).push(row);
+    }
+
+    // Newest IB per animal supersedes the older animal's pending schedule.
+    const latestIbByAnimal = new Map();
+    for (const row of inseminations) {
+      const key = animalIdentity(row);
+      const previous = latestIbByAnimal.get(key);
+      if (!previous || String(row.ib_date) > String(previous.ib_date) ||
+          (row.ib_date === previous.ib_date && String(row.created_at) > String(previous.created_at))) {
+        latestIbByAnimal.set(key, row);
+      }
+    }
+
+    const today = isoDate(new Date(Date.now() + 7 * 60 * 60 * 1000));
+    const items = [];
+    for (const ib of latestIbByAnimal.values()) {
+      const pkbDue = addCalendarMonths(ib.ib_date, 4);
+      if (!pkbDue) continue;
+      const pkbRecords = (pkbByIb.get(ib.id) || []).filter(row => row.is_superseded !== true);
+      const effectivePkb = latestByDate(pkbRecords, 'exam_date');
+      const pkbDone = Boolean(effectivePkb);
+      const pkbDueText = isoDate(pkbDue);
+      items.push({
+        id: 'pkb:' + ib.id,
+        insemination_id: ib.id,
+        animal_id: ib.animal_id,
+        reminder_type: 'PKB',
+        due_date: pkbDueText,
+        status: pkbDone ? 'SELESAI' : null,
+        effective_status: pkbDone ? 'SELESAI' : effectiveStatus(pkbDueText, today),
+        completed_record_id: effectivePkb?.id || null,
+        cancelled_reason: null,
+        source_ib_date: ib.ib_date,
+        animal_name: ib.animal_name,
+        farmer_name: ib.farmer_name,
+        district: ib.district,
+        village: ib.village,
+      });
+
+      if (effectivePkb?.status !== 'POSITIF') continue;
+      const birthDue = addDays(addCalendarMonths(ib.ib_date, 9), 12);
+      if (!birthDue) continue;
+      const birthRecords = (birthsByIb.get(ib.id) || []).filter(row => row.is_superseded !== true);
+      const completedBirth = latestByDate(birthRecords, 'birth_date');
+      const dueText = isoDate(birthDue);
+      items.push({
+        id: 'kelahiran:' + ib.id,
+        insemination_id: ib.id,
+        animal_id: ib.animal_id,
+        reminder_type: 'KELAHIRAN',
+        due_date: dueText,
+        status: completedBirth ? 'SELESAI' : null,
+        effective_status: completedBirth ? 'SELESAI' : effectiveStatus(dueText, today),
+        completed_record_id: completedBirth?.id || null,
+        cancelled_reason: null,
+        source_ib_date: ib.ib_date,
+        animal_name: ib.animal_name,
+        farmer_name: ib.farmer_name,
+        district: ib.district,
+        village: ib.village,
+      });
+    }
+
+    items.sort((a, b) => a.due_date.localeCompare(b.due_date) || a.reminder_type.localeCompare(b.reminder_type));
     const summary = {
       total: items.length,
       pkb: items.filter(x => x.reminder_type === 'PKB' && !['SELESAI', 'DIBATALKAN'].includes(x.effective_status)).length,
@@ -138,17 +246,12 @@ module.exports = async function handler(req, res) {
       completed: items.filter(x => x.effective_status === 'SELESAI').length,
       cancelled: items.filter(x => x.effective_status === 'DIBATALKAN').length,
     };
-    return send(res, 200, { ok: true, summary, items });
+    return send(res, 200, { ok: true, source: 'supabase_operational_records', summary, items });
   } catch (error) {
-    if (client) {
-      try { await client.query('ROLLBACK'); } catch (_) {}
-    }
     const status = Number.isInteger(error.status) ? error.status : 503;
     if (status >= 500) console.error('KIBAR reminders API failure:', error.message);
     return send(res, status, {
       error: status === 401 || status === 403 ? error.message : 'Reminder service temporarily unavailable',
     });
-  } finally {
-    if (client) client.release();
   }
 };

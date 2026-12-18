@@ -20,6 +20,9 @@ on:
       - 'package.json'
       - 'playwright.config.js'
       - 'tests/e2e/**'
+      - 'tests/api/**'
+      - 'api/**'
+      - 'package.json'
       - '.github/workflows/kibar-81a-playwright.yml'
   workflow_dispatch:
 
