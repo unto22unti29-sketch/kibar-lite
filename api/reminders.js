@@ -25,8 +25,7 @@ function send(res, status, body) {
 async function authenticate(req) {
   const supabaseUrl = process.env.SUPABASE_URL;
   const anonKey = process.env.SUPABASE_ANON_KEY;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !anonKey || !serviceKey) {
+  if (!supabaseUrl || !anonKey) {
     const error = new Error('Authentication service is not configured');
     error.status = 503;
     throw error;
@@ -64,8 +63,8 @@ async function authenticate(req) {
   profileUrl.searchParams.set('limit', '1');
   const profileResponse = await fetch(profileUrl, {
     headers: {
-      apikey: serviceKey,
-      Authorization: 'Bearer ' + serviceKey,
+      apikey: anonKey,
+      Authorization: 'Bearer ' + match[1],
     },
     signal: AbortSignal.timeout(8000),
   });
