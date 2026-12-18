@@ -106,9 +106,6 @@ begin
     select (select count(*) from public.pkb_records where insemination_id=p_entity_id)
          + (select count(*) from public.birth_records where insemination_id=p_entity_id)
       into v_child_count;
-    if exists(select 1 from public.kibar_birth_followups where insemination_id=p_entity_id) then
-      raise exception 'IB tidak dapat diarsipkan karena masih memiliki tindak lanjut kelahiran aktif.';
-    end if;
     if v_child_count>0 then
       raise exception 'Arsipkan terlebih dahulu layanan PKB atau kelahiran yang masih terkait dengan IB ini.';
     end if;
@@ -120,12 +117,14 @@ begin
     if exists(select 1 from public.birth_records where insemination_id=v_pkb.insemination_id) then
       raise exception 'PKB masih menjadi bagian dari rangkaian yang memiliki catatan kelahiran aktif.';
     end if;
+    v_payload:=jsonb_build_object('pkb_record',to_jsonb(v_pkb));
     insert into public.kibar_spam_items(entity_type,entity_id,original_created_by,moved_by,payload,archive_reason)
-      values(p_entity_type,p_entity_id,v_owner,v_uid,jsonb_build_object('pkb_record',to_jsonb(v_pkb)),trim(p_reason)) returning id into v_spam_id;
+      values(p_entity_type,p_entity_id,v_owner,v_uid,v_payload,trim(p_reason)) returning id into v_spam_id;
     delete from public.pkb_records where id=p_entity_id;
   else
+    v_payload:=jsonb_build_object('birth_record',to_jsonb(v_birth));
     insert into public.kibar_spam_items(entity_type,entity_id,original_created_by,moved_by,payload,archive_reason)
-      values(p_entity_type,p_entity_id,v_owner,v_uid,jsonb_build_object('birth_record',to_jsonb(v_birth)),trim(p_reason)) returning id into v_spam_id;
+      values(p_entity_type,p_entity_id,v_owner,v_uid,v_payload,trim(p_reason)) returning id into v_spam_id;
     delete from public.birth_records where id=p_entity_id;
   end if;
   insert into public.kibar_audit_logs
