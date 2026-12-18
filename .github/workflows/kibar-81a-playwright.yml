@@ -1,0 +1,62 @@
+name: KIBAR 8.1A Playwright Smoke Tests
+
+on:
+  push:
+    branches:
+      - feature/kibar-mandiri-8.1A
+    paths:
+      - 'index.html'
+      - 'package.json'
+      - 'playwright.config.js'
+      - 'tests/e2e/**'
+      - '.github/workflows/kibar-81a-playwright.yml'
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'package.json'
+      - 'playwright.config.js'
+      - 'tests/e2e/**'
+      - '.github/workflows/kibar-81a-playwright.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kibar-81a-playwright-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  playwright-smoke:
+    name: Playwright smoke (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout 8.1A source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install test dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run isolated browser smoke tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kibar-81a-playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
