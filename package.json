@@ -1,0 +1,12 @@
+{
+  "name": "kibar-lite-81a-qa",
+  "version": "8.1.0",
+  "private": true,
+  "description": "Isolated Playwright smoke-test harness for KIBAR Mandiri 8.1A",
+  "scripts": {
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2"
+  }
+}
