@@ -843,7 +843,7 @@ const sb=window.supabase.createClient('https://ulrkpktdtchsrcdoevum.supabase.co'
    const card=document.createElement('article');card.className='history-card';
    const top=document.createElement('div');top.className='history-card-top';
    const name=document.createElement('b');name.textContent=item.animal_name||'Ternak';
-   const date=document.createElement('span');date.className='history-date';date.textContent=item.due_date?new Date(item.due_date+'T00:00:00+07:00').toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}):'Tanggal belum tersedia';
+   const date=document.createElement('span');date.className='history-date';const rawDueDate=item.due_date==null?'':String(item.due_date);const isoDateMatch=rawDueDate.match(/^(\\d{4}-\\d{2}-\\d{2})/);const parsedDueDate=isoDateMatch?new Date(isoDateMatch[1]+'T00:00:00+07:00'):new Date(rawDueDate);date.textContent=rawDueDate&&Number.isFinite(parsedDueDate.getTime())?parsedDueDate.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Jakarta'}):'Tanggal belum tersedia';
    top.append(name,date);card.appendChild(top);
    const meta=document.createElement('div');meta.className='history-meta';
    meta.textContent=(item.reminder_type==='PKB'?'Reminder PKB':'Tindak lanjut kelahiran')+' · '+(item.farmer_name||'')+' · '+(item.village||'')+', '+(item.district||'');
