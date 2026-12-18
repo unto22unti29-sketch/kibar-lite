@@ -1135,8 +1135,8 @@ async function suppressIbSuggestion(kind,value){
  const confirmed=window.confirm('Yakin ingin menyembunyikan rekomendasi '+(kind==='bull'?'Bull':'Batch')+' "'+clean+'"?\n\nData IB lama yang menggunakan kata ini tetap tersimpan.');
  if(!confirmed)return;
  const normalized=clean.toLocaleLowerCase('id');
- const {error}=await sb.from('ib_suggestion_suppressions').upsert({kind,value:clean,normalized_value:normalized,created_by:me.id},{onConflict:'kind,normalized_value'});
- if(error){opMsg('ibMsg','Rekomendasi gagal disembunyikan: '+error.message,true);return}
+ const {error}=await sb.from('ib_suggestion_suppressions').insert({kind,value:clean,normalized_value:normalized,created_by:me.id});
+ if(error&&error.code!=='23505'){opMsg('ibMsg','Rekomendasi gagal disembunyikan: '+error.message,true);return}
  ibSuppressedSuggestions=ibSuppressedSuggestions.filter(x=>!(x.kind===kind&&x.normalized_value===normalized));
  const list=kind==='bull'?ibBullSuggestions:ibBatchSuggestions;
  const index=list.findIndex(v=>v.toLocaleLowerCase('id')===normalized);if(index>=0)list.splice(index,1);
