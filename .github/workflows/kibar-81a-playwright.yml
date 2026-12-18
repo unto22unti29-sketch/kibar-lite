@@ -9,6 +9,10 @@ on:
       - 'package.json'
       - 'playwright.config.js'
       - 'tests/e2e/**'
+      - 'tests/api/**'
+      - 'api/**'
+      - 'tests/api/**'
+      - 'api/**'
       - '.github/workflows/kibar-81a-playwright.yml'
   pull_request:
     paths:
@@ -42,6 +46,12 @@ jobs:
 
       - name: Install test dependencies
         run: npm install --no-audit --no-fund
+
+      - name: Validate backend API syntax
+        run: node --check api/reminders.js
+
+      - name: Run backend API contract tests
+        run: npm run test:api
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
