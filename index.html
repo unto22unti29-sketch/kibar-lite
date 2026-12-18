@@ -168,7 +168,7 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:
 .smart-options{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:1000;max-height:220px;overflow-y:auto;background:#fff;border:1px solid #b7cde3;border-radius:14px;box-shadow:0 10px 24px #12345a30;padding:5px}
 .smart-options.hide{display:none}
 .smart-option{display:block;width:100%;min-height:42px;padding:9px 12px;border:0;border-radius:9px;background:#fff;color:#273c62;text-align:left;font-size:16px}
-.smart-option:active,.smart-option:focus{background:#e5f2ff;outline:2px solid #0875d3}
+.smart-option-row{display:flex;align-items:stretch;gap:6px;padding:2px}.smart-option-row .smart-option{flex:1;min-width:0;text-align:left}.smart-option-hide{flex:0 0 40px;border:0;border-radius:9px;background:#fff0f0;color:#c62828;font-size:25px;font-weight:800;line-height:1;cursor:pointer}.smart-option-hide:focus,.smart-option-hide:active{outline:2px solid #c62828;background:#ffe0e0}.smart-option:active,.smart-option:focus{background:#e5f2ff;outline:2px solid #0875d3}
 .smart-empty{padding:10px 12px;color:#66758d;font-size:13px}
 .smart-help{grid-column:2/4;margin:-3px 4px 2px;color:#526783;font-size:12px}
 @media(max-width:560px){.smart-option{min-height:44px;font-size:15px}.smart-help{grid-column:2/4}}
@@ -1088,6 +1088,8 @@ async function loadDashboard(){
  }
 }
 let ibBullSuggestions=[],ibBatchSuggestions=[];
+let ibSuppressedSuggestions=[];
+const canManageIbSuggestions=()=>['SUPERADMIN','ADMIN','PETUGAS'].includes(me?.role);
 function renderIbSmartOptions(kind,filter=''){
  const input=$(kind==='bull'?'ibBull':'ibBatch'),box=$(kind==='bull'?'ibBullSuggestions':'ibBatchSuggestions');
  if(!input||!box)return;
@@ -1096,7 +1098,18 @@ function renderIbSmartOptions(kind,filter=''){
  const shown=values.filter(v=>v.toLocaleLowerCase('id').includes(q)).slice(0,30);
  box.replaceChildren();
  if(!shown.length){const empty=document.createElement('div');empty.className='smart-empty';empty.textContent=values.length?'Tidak ada rekomendasi yang cocok. Nilai baru tetap boleh diketik.':'Belum ada rekomendasi tersimpan. Ketik nilai baru.';box.appendChild(empty)}
- else shown.forEach(value=>{const button=document.createElement('button');button.type='button';button.className='smart-option';button.setAttribute('role','option');button.textContent=value;button.addEventListener('click',()=>{input.value=value;box.classList.add('hide');input.setAttribute('aria-expanded','false')});box.appendChild(button)});
+ else shown.forEach(value=>{
+  const row=document.createElement('div');row.className='smart-option-row';
+  const choose=document.createElement('button');choose.type='button';choose.className='smart-option';choose.setAttribute('role','option');choose.textContent=value;
+  choose.addEventListener('click',()=>{input.value=value;box.classList.add('hide');input.setAttribute('aria-expanded','false')});
+  row.appendChild(choose);
+  if(canManageIbSuggestions()){
+   const hide=document.createElement('button');hide.type='button';hide.className='smart-option-hide';hide.textContent='×';hide.setAttribute('aria-label','Sembunyikan '+value);
+   hide.addEventListener('click',async event=>{event.preventDefault();event.stopPropagation();await suppressIbSuggestion(kind,value)});
+   row.appendChild(hide);
+  }
+  box.appendChild(row);
+ });
  box.classList.remove('hide');input.setAttribute('aria-expanded','true');
 }
 function setupIbSmartInput(kind){
@@ -1112,7 +1125,23 @@ function setupIbSmartInput(kind){
 function addIbSuggestion(kind,value){
  const clean=(value||'').trim();if(!clean)return;
  const list=kind==='bull'?ibBullSuggestions:ibBatchSuggestions;
+ const suppressed=ibSuppressedSuggestions.some(x=>x.kind===kind&&x.normalized_value===clean.toLocaleLowerCase('id'));
+ if(suppressed)return;
  if(!list.some(v=>v.toLocaleLowerCase('id')===clean.toLocaleLowerCase('id'))){list.push(clean);list.sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}))}
+}
+async function suppressIbSuggestion(kind,value){
+ if(!canManageIbSuggestions())return opMsg('ibMsg','Hanya Petugas/Admin yang dapat menyembunyikan rekomendasi.',true);
+ const clean=String(value||'').trim();if(!clean)return;
+ const confirmed=window.confirm('Yakin ingin menyembunyikan rekomendasi '+(kind==='bull'?'Bull':'Batch')+' "'+clean+'"?\n\nData IB lama yang menggunakan kata ini tetap tersimpan.');
+ if(!confirmed)return;
+ const normalized=clean.toLocaleLowerCase('id');
+ const {error}=await sb.from('ib_suggestion_suppressions').upsert({kind,value:clean,normalized_value:normalized,created_by:me.id},{onConflict:'kind,normalized_value'});
+ if(error){opMsg('ibMsg','Rekomendasi gagal disembunyikan: '+error.message,true);return}
+ ibSuppressedSuggestions=ibSuppressedSuggestions.filter(x=>!(x.kind===kind&&x.normalized_value===normalized));
+ const list=kind==='bull'?ibBullSuggestions:ibBatchSuggestions;
+ const index=list.findIndex(v=>v.toLocaleLowerCase('id')===normalized);if(index>=0)list.splice(index,1);
+ renderIbSmartOptions(kind,$(kind==='bull'?'ibBull':'ibBatch').value);
+ opMsg('ibMsg','Rekomendasi "'+clean+'" disembunyikan. Data IB lama tetap aman.',false);
 }
 async function loadOperationalOptions(){
  const districtNames=['Bancar','Bangilan','Grabagan','Jatirogo','Jenu','Kenduruan','Kerek','Merakurak','Montong','Palang','Parengan','Plumpang','Rengel','Semanding','Senori','Singgahan','Soko','Tambakboyo','Tuban','Widang'];
@@ -1122,8 +1151,12 @@ async function loadOperationalOptions(){
  const {data,error}=await sb.from('inseminations').select('id,animal_name,farmer_name,farmer_profile_id,ib_date,bull,batch,district,village,dam_type').order('ib_date',{ascending:false}).limit(5000);
  if(error){opMsg('ibMsg','Rekomendasi Bull/Batch gagal dimuat: '+error.message,true);return}
  const rows=data||[];
- ibBullSuggestions=[...new Set(rows.map(x=>(x.bull||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}));
- ibBatchSuggestions=[...new Set(rows.map(x=>(x.batch||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}));
+ const {data:hiddenRows,error:hiddenError}=await sb.from('ib_suggestion_suppressions').select('kind,normalized_value');
+ if(hiddenError){opMsg('ibMsg','Daftar rekomendasi tersembunyi gagal dimuat. Fitur saran dinonaktifkan demi mencegah kata yang disembunyikan muncul kembali: '+hiddenError.message,true);ibBullSuggestions=[];ibBatchSuggestions=[];return}
+ ibSuppressedSuggestions=hiddenRows||[];
+ const hidden=new Set(ibSuppressedSuggestions.map(x=>x.kind+'|'+x.normalized_value));
+ ibBullSuggestions=[...new Set(rows.map(x=>(x.bull||'').trim()).filter(Boolean))].filter(v=>!hidden.has('bull|'+v.toLocaleLowerCase('id'))).sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}));
+ ibBatchSuggestions=[...new Set(rows.map(x=>(x.batch||'').trim()).filter(Boolean))].filter(v=>!hidden.has('batch|'+v.toLocaleLowerCase('id'))).sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}));
  pkbIbCache=rows.filter(x=>me.role!=='PETERNAK'||x.farmer_profile_id===me.id);
 }
 let selectedIbAnimalId=null;
