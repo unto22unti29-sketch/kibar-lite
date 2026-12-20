@@ -83,8 +83,8 @@ begin
     (actor_id, entity_type, entity_id, action, old_values, new_values, source)
   values
     (v_uid, 'insemination', v_ib.id, 'LEGACY_IB_RECONCILED',
-     jsonb_build_object('animal_id', null, 'farmer_profile_id', v_ib.farmer_profile_id),
-     jsonb_build_object('animal_id', v_animal.id, 'farmer_profile_id', coalesce(v_ib.farmer_profile_id, v_animal.farmer_profile_id),
+     jsonb_build_object('animal_id', null),
+     jsonb_build_object('animal_id', v_animal.id,
                         'reason', trim(p_reason), 'matching', 'exact_fields_and_same_creator'),
      'ADMIN_RECONCILIATION');
 
