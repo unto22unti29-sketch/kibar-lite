@@ -1006,15 +1006,62 @@ async function loadIbHistory(){
 function historyDate(value){if(!value)return '-';const d=new Date(value+'T00:00:00');return Number.isNaN(d.getTime())?esc(value):d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'});}
 async function loadPkbHistory(){
  const box=$('pkbHistoryList'),count=$('pkbHistoryCount');if(!box||!count||!me)return;
- box.innerHTML='<div class="kb-empty">Memuat riwayat PKB…</div>';
+ box.innerHTML='<div class="kb-empty">Memuat layanan PKB terbaru per ternak…</div>';
  try{
-  let rows=[],offset=0;while(true){let q=sb.from('pkb_records').select('id,insemination_id,created_by,exam_date,status,pregnancy_age_months,is_automatic').eq('created_by',me.id).order('exam_date',{ascending:false}).range(offset,offset+499);const {data,error}=await q;if(error)throw error;rows=rows.concat(data||[]);if((data||[]).length<500)break;offset+=500;}
-  const ids=[...new Set(rows.map(x=>x.insemination_id).filter(Boolean))];let ibById={};
-  for(let n=0;n<ids.length;n+=500){const {data,error}=await sb.from('inseminations').select('id,animal_name,farmer_name,district,village,ib_date').in('id',ids.slice(n,n+500));if(error)throw error;(data||[]).forEach(x=>ibById[x.id]=x);}
-  count.textContent=rows.length+' catatan PKB milik Anda';
-  if(!rows.length){box.innerHTML='<div class="kb-empty">Belum ada data PKB yang Anda input.</div>';return;}
-  box.innerHTML=rows.map(x=>{const ib=ibById[x.insemination_id]||{};return '<article class="history-card"><div class="history-card-top"><b>'+esc(ib.animal_name||'Nama ternak tidak tersedia')+'</b><span class="history-date">'+historyDate(x.exam_date)+'</span></div><div class="history-meta">'+esc(ib.farmer_name||'-')+' · '+esc(ib.village||'-')+', '+esc(ib.district||'-')+' · IB '+historyDate(ib.ib_date)+'</div><div class="history-status">Status PKB: <strong class="'+(x.status==='POSITIF'?'status-positive':'status-negative')+'">'+(x.status==='POSITIF'?'BUNTING':'TIDAK BUNTING')+'</strong>'+(x.is_automatic?' · Otomatis':' · Input petugas')+'</div><label class="history-edit-label" for="pkb-edit-'+x.id+'">Koreksi hasil PKB</label><div class="history-edit-row"><select id="pkb-edit-'+x.id+'" data-pkb-edit="'+x.id+'"><option value="POSITIF" '+(x.status==='POSITIF'?'selected':'')+'>Bunting</option><option value="NEGATIF" '+(x.status==='NEGATIF'?'selected':'')+'>Tidak Bunting</option></select><button type="button" class="approve" data-pkb-save="'+x.id+'">Simpan koreksi</button></div></article>';}).join('');
-  box.querySelectorAll('[data-pkb-save]').forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.pkbSave,select=box.querySelector('[data-pkb-edit="'+id+'"]'),row=rows.find(x=>x.id===id);if(!row||!select||select.value===row.status)return;if(!confirm('Simpan koreksi status PKB menjadi '+(select.value==='POSITIF'?'BUNTING':'TIDAK BUNTING')+'?'))return;btn.disabled=true;const {data,error}=await sb.from('pkb_records').update({status:select.value,pregnancy_age_months:select.value==='NEGATIF'?0:(row.pregnancy_age_months||0)}).eq('id',id).eq('created_by',me.id).select('id');if(error||!data?.length){alert('Koreksi gagal disimpan: '+(error?.message||'Akses ditolak atau data berubah.'));btn.disabled=false;return;}alert('Koreksi PKB tersimpan.');loadPkbHistory();loadDashboard();});
+  let rows=[],offset=0;
+  while(true){
+   const {data,error}=await sb.from('pkb_records')
+    .select('id,insemination_id,created_by,exam_date,status,pregnancy_age_months,is_automatic,created_at')
+    .eq('created_by',me.id).order('exam_date',{ascending:false}).order('created_at',{ascending:false})
+    .range(offset,offset+499);
+   if(error)throw error;
+   rows=rows.concat(data||[]);
+   if((data||[]).length<500)break;
+   offset+=500;
+  }
+  const ids=[...new Set(rows.map(x=>x.insemination_id).filter(Boolean))];
+  let ibById={};
+  for(let n=0;n<ids.length;n+=500){
+   const {data,error}=await sb.from('inseminations')
+    .select('id,animal_id,animal_name,farmer_name,district,village,dam_type,ib_date')
+    .in('id',ids.slice(n,n+500));
+   if(error)throw error;
+   (data||[]).forEach(x=>ibById[x.id]=x);
+  }
+  // Group by permanent animal identity. For legacy rows without animal_id,
+  // use the full available identity tuple rather than animal_name alone.
+  const latestByAnimal=new Map();
+  for(const row of rows){
+   const ib=ibById[row.insemination_id]||{};
+   const fallbackKey=[
+    ib.animal_name,ib.farmer_name,ib.district,ib.village,ib.dam_type
+   ].map(v=>String(v||'').trim().toLocaleLowerCase('id-ID')).join('|');
+   const key=ib.animal_id?'animal:'+ib.animal_id:
+    (fallbackKey.replace(/\|/g,'')?'legacy:'+fallbackKey:'ib:'+row.insemination_id);
+   const current=latestByAnimal.get(key);
+   if(!current||String(row.exam_date||'')>String(current.exam_date||'')||
+      (row.exam_date===current.exam_date&&String(row.created_at||'')>String(current.created_at||''))){
+    latestByAnimal.set(key,row);
+   }
+  }
+  const latestRows=[...latestByAnimal.values()].sort((a,b)=>
+   String(b.exam_date||'').localeCompare(String(a.exam_date||''))||
+   String(b.created_at||'').localeCompare(String(a.created_at||'')));
+  count.textContent=latestRows.length+' ternak · layanan PKB terbaru (dari '+rows.length+' catatan PKB)';
+  if(!latestRows.length){box.innerHTML='<div class="kb-empty">Belum ada data PKB yang Anda input.</div>';return;}
+  box.innerHTML=latestRows.map(x=>{
+   const ib=ibById[x.insemination_id]||{};
+   return '<article class="history-card"><div class="history-card-top"><b>'+esc(ib.animal_name||'Nama ternak tidak tersedia')+'</b><span class="history-date">'+historyDate(x.exam_date)+'</span></div><div class="history-meta">'+esc(ib.farmer_name||'-')+' · '+esc(ib.village||'-')+', '+esc(ib.district||'-')+' · IB '+historyDate(ib.ib_date)+'</div><div class="history-status">Status PKB: <strong class="'+(x.status==='POSITIF'?'status-positive':'status-negative')+'">'+(x.status==='POSITIF'?'BUNTING':'TIDAK BUNTING')+'</strong>'+(x.is_automatic?' · Otomatis':' · Input petugas')+'</div><label class="history-edit-label" for="pkb-edit-'+x.id+'">Koreksi hasil PKB</label><div class="history-edit-row"><select id="pkb-edit-'+x.id+'" data-pkb-edit="'+x.id+'"><option value="POSITIF" '+(x.status==='POSITIF'?'selected':'')+'>Bunting</option><option value="NEGATIF" '+(x.status==='NEGATIF'?'selected':'')+'>Tidak Bunting</option></select><button type="button" class="approve" data-pkb-save="'+x.id+'">Simpan koreksi</button></div></article>';
+  }).join('');
+  box.querySelectorAll('[data-pkb-save]').forEach(btn=>btn.onclick=async()=>{
+   const id=btn.dataset.pkbSave,select=box.querySelector('[data-pkb-edit="'+id+'"]'),row=latestRows.find(x=>x.id===id);
+   if(!row||!select||select.value===row.status)return;
+   if(!confirm('Simpan koreksi status PKB menjadi '+(select.value==='POSITIF'?'BUNTING':'TIDAK BUNTING')+'?'))return;
+   btn.disabled=true;
+   const {data,error}=await sb.from('pkb_records').update({status:select.value,pregnancy_age_months:select.value==='NEGATIF'?0:(row.pregnancy_age_months||0)}).eq('id',id).eq('created_by',me.id).select('id');
+   if(error||!data?.length){alert('Koreksi gagal disimpan: '+(error?.message||'Akses ditolak atau data berubah.'));btn.disabled=false;return;}
+   alert('Koreksi PKB tersimpan.');loadPkbHistory();loadDashboard();
+  });
  }catch(e){count.textContent='Riwayat PKB gagal dimuat';box.textContent='Tidak dapat memuat data: '+(e?.message||'Kesalahan tidak diketahui');}
 }
 async function loadBirthHistory(){
