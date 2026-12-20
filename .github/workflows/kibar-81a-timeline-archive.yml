@@ -68,5 +68,12 @@ jobs:
           missing = [item for item in required if item.lower() not in sql.lower()]
           if missing:
               raise SystemExit("Missing archive safety requirements: " + ", ".join(missing))
+          # PKB must be archivable before an older birth event when the
+          # cross-category timeline proves PKB is newest; the parent IB remains
+          # protected by the child-count guard until all children are archived.
+          if "PKB masih menjadi bagian dari rangkaian" in sql:
+              raise SystemExit("Over-restrictive PKB/birth guard blocks valid reverse chronology")
+          if "Arsipkan terlebih dahulu layanan PKB atau kelahiran" not in sql:
+              raise SystemExit("Missing parent IB child dependency guard")
           print("Archive safety contract verified")
           PY
