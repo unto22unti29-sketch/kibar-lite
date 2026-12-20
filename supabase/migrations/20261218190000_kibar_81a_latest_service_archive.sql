@@ -157,3 +157,105 @@ $function$;
 
 revoke all on function public.kibar_archive_latest_service(text,uuid,text) from public, anon;
 grant execute on function public.kibar_archive_latest_service(text,uuid,text) to authenticated;
+
+-- Restore is deliberately dependency-aware. Child records cannot be restored
+-- before their parent IB, and an ID collision leaves the SPAM row untouched.
+create or replace function public.kibar_restore_from_spam(p_spam_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, auth
+as $function$
+declare
+  v_uid uuid := auth.uid();
+  v_role text;
+  v_item public.kibar_spam_items%rowtype;
+  v_row jsonb;
+  v_parent_id uuid;
+begin
+  select role::text into v_role
+    from public.profiles
+   where id=v_uid and approval_status='APPROVED';
+  if v_role is null or v_role not in ('PETUGAS','ADMIN','SUPERADMIN') then
+    raise exception 'Akses ditolak.';
+  end if;
+
+  select * into v_item
+    from public.kibar_spam_items
+   where id=p_spam_id and restored_at is null
+   for update;
+  if not found then
+    raise exception 'Item Spam tidak ditemukan atau sudah dipulihkan.';
+  end if;
+  if v_role='PETUGAS'
+     and v_item.moved_by<>v_uid
+     and v_item.original_created_by<>v_uid then
+    raise exception 'Petugas hanya dapat memulihkan data miliknya sendiri.';
+  end if;
+  if v_item.expires_at<=now() then
+    raise exception 'Masa pemulihan 7 hari telah berakhir.';
+  end if;
+
+  if v_item.entity_type='insemination' then
+    if exists(select 1 from public.inseminations where id=v_item.entity_id) then
+      raise exception 'Konflik pemulihan: ID IB sudah digunakan oleh catatan aktif.';
+    end if;
+    if exists (
+      select 1 from jsonb_array_elements(coalesce(v_item.payload->'pkb_records','[]'::jsonb)) x
+       where exists(select 1 from public.pkb_records p where p.id=(x->>'id')::uuid)
+    ) or exists (
+      select 1 from jsonb_array_elements(coalesce(v_item.payload->'birth_records','[]'::jsonb)) x
+       where exists(select 1 from public.birth_records b where b.id=(x->>'id')::uuid)
+    ) then
+      raise exception 'Konflik pemulihan: salah satu ID layanan turunan sudah digunakan.';
+    end if;
+    insert into public.inseminations
+      select (jsonb_populate_record(null::public.inseminations,v_item.payload->'insemination')).*;
+    for v_row in
+      select value from jsonb_array_elements(coalesce(v_item.payload->'pkb_records','[]'::jsonb))
+    loop
+      insert into public.pkb_records
+        select (jsonb_populate_record(null::public.pkb_records,v_row)).*;
+    end loop;
+    for v_row in
+      select value from jsonb_array_elements(coalesce(v_item.payload->'birth_records','[]'::jsonb))
+    loop
+      insert into public.birth_records
+        select (jsonb_populate_record(null::public.birth_records,v_row)).*;
+    end loop;
+  elsif v_item.entity_type='pkb_record' then
+    v_row:=v_item.payload->'pkb_record';
+    v_parent_id:=(v_row->>'insemination_id')::uuid;
+    if not exists(select 1 from public.inseminations where id=v_parent_id) then
+      raise exception 'IB induk belum dipulihkan. Pulihkan IB terlebih dahulu.';
+    end if;
+    if exists(select 1 from public.pkb_records where id=v_item.entity_id) then
+      raise exception 'Konflik pemulihan: ID PKB sudah digunakan oleh catatan aktif.';
+    end if;
+    insert into public.pkb_records
+      select (jsonb_populate_record(null::public.pkb_records,v_row)).*;
+  elsif v_item.entity_type='birth_record' then
+    v_row:=v_item.payload->'birth_record';
+    v_parent_id:=(v_row->>'insemination_id')::uuid;
+    if not exists(select 1 from public.inseminations where id=v_parent_id) then
+      raise exception 'IB induk belum dipulihkan. Pulihkan IB terlebih dahulu.';
+    end if;
+    if exists(select 1 from public.birth_records where id=v_item.entity_id) then
+      raise exception 'Konflik pemulihan: ID kelahiran sudah digunakan oleh catatan aktif.';
+    end if;
+    insert into public.birth_records
+      select (jsonb_populate_record(null::public.birth_records,v_row)).*;
+  else
+    raise exception 'Jenis item Spam tidak dikenal dan tidak dapat dipulihkan.';
+  end if;
+
+  update public.kibar_spam_items
+     set restored_at=now(),restored_by=v_uid
+   where id=p_spam_id;
+  return true;
+end;
+$function$;
+
+revoke all on function public.kibar_restore_from_spam(uuid) from public, anon;
+grant execute on function public.kibar_restore_from_spam(uuid) to authenticated;
+
