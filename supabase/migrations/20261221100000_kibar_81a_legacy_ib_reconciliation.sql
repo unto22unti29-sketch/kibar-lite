@@ -20,7 +20,7 @@ begin
     from public.profiles
    where id = v_uid and approval_status = 'APPROVED';
 
-  if v_role not in ('ADMIN','SUPERADMIN') then
+  if v_role is null or v_role not in ('ADMIN','SUPERADMIN') then
     raise exception 'Hanya ADMIN atau SUPERADMIN yang dapat merekonsiliasi histori IB lama.';
   end if;
   if nullif(trim(p_reason), '') is null or length(trim(p_reason)) > 500 then
