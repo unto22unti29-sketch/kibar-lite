@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feat/81a-soft-delete-demo-isolated
+      - feat/81a-legacy-ib-reconciliation
   pull_request:
     branches:
       - fix/81a-pkb-reminder-header-position
+      - feat/81a-soft-delete-demo-isolated
 
 permissions:
   contents: read
@@ -103,3 +105,5 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/kibar_81a_archive_fixture.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261218190000_kibar_81a_latest_service_archive.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/kibar_81a_archive_integration.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221100000_kibar_81a_legacy_ib_reconciliation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/kibar_81a_legacy_ib_reconciliation.sql
