@@ -1,0 +1,72 @@
+name: KIBAR 8.1A Timeline Archive Checks
+
+on:
+  push:
+    branches:
+      - feat/81a-soft-delete-demo-isolated
+  pull_request:
+    branches:
+      - fix/81a-pkb-reminder-header-position
+
+permissions:
+  contents: read
+
+jobs:
+  timeline-archive-static:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Syntax-check inline application JavaScript
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", html, flags=re.I | re.S)
+          scripts = [script for script in scripts if script.strip()]
+          if not scripts:
+              raise SystemExit("No inline JavaScript found")
+          Path("/tmp/kibar-inline.js").write_text("\n".join(scripts), encoding="utf-8")
+          print(f"Extracted {len(scripts)} inline script block(s)")
+          PY
+          node --check /tmp/kibar-inline.js
+
+      - name: Validate SQL migration syntax
+        run: |
+          python3 -m pip install --quiet pglast
+          python3 - <<'PY'
+          from pathlib import Path
+          from pglast import parse_sql
+          path = Path("supabase/migrations/20261218190000_kibar_81a_latest_service_archive.sql")
+          parse_sql(path.read_text(encoding="utf-8"))
+          print(f"PASS {path}")
+          PY
+
+      - name: Verify archive safety contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          sql = Path("supabase/migrations/20261218190000_kibar_81a_latest_service_archive.sql").read_text(encoding="utf-8")
+          required = [
+              "kibar_archive_latest_service",
+              "pg_advisory_xact_lock",
+              "Hanya layanan paling akhir",
+              "Timeline belum lengkap",
+              "archive_reason",
+              "kibar_audit_logs",
+              "revoke all on function",
+              "grant execute on function",
+          ]
+          missing = [item for item in required if item.lower() not in sql.lower()]
+          if missing:
+              raise SystemExit("Missing archive safety requirements: " + ", ".join(missing))
+          print("Archive safety contract verified")
+          PY
