@@ -1030,14 +1030,30 @@ async function loadPkbHistory(){
   }
   // Group by permanent animal identity. For legacy rows without animal_id,
   // use the full available identity tuple rather than animal_name alone.
+  // Bridge legacy IB rows with NULL animal_id to a permanent animal ID
+  // only when their full identity tuple maps to exactly one known animal_id.
+  const identityOf=ib=>[
+   ib.animal_name,ib.farmer_name,ib.district,ib.village,ib.dam_type
+  ].map(v=>String(v||'').trim().toLocaleLowerCase('id-ID')).join('|');
+  const idsByIdentity=new Map();
+  for(const row of rows){
+   const ib=ibById[row.insemination_id]||{};
+   const identity=identityOf(ib);
+   if(ib.animal_id&&identity.replace(/\|/g,'')){
+    if(!idsByIdentity.has(identity))idsByIdentity.set(identity,new Set());
+    idsByIdentity.get(identity).add(ib.animal_id);
+   }
+  }
   const latestByAnimal=new Map();
   for(const row of rows){
    const ib=ibById[row.insemination_id]||{};
-   const fallbackKey=[
-    ib.animal_name,ib.farmer_name,ib.district,ib.village,ib.dam_type
-   ].map(v=>String(v||'').trim().toLocaleLowerCase('id-ID')).join('|');
-   const key=ib.animal_id?'animal:'+ib.animal_id:
-    (fallbackKey.replace(/\|/g,'')?'legacy:'+fallbackKey:'ib:'+row.insemination_id);
+   const identity=identityOf(ib);
+   const matchingIds=idsByIdentity.get(identity);
+   const bridgedId=!ib.animal_id&&matchingIds&&matchingIds.size===1
+    ?[...matchingIds][0]:null;
+   const resolvedId=ib.animal_id||bridgedId;
+   const key=resolvedId?'animal:'+resolvedId:
+    (identity.replace(/\|/g,'')?'legacy:'+identity:'ib:'+row.insemination_id);
    const current=latestByAnimal.get(key);
    if(!current||String(row.exam_date||'')>String(current.exam_date||'')||
       (row.exam_date===current.exam_date&&String(row.created_at||'')>String(current.created_at||''))){
