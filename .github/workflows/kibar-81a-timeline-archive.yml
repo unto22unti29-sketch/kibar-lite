@@ -10,6 +10,7 @@ on:
     branches:
       - fix/81a-pkb-reminder-header-position
       - feat/81a-soft-delete-demo-isolated
+      - feat/81a-legacy-ib-reconciliation
 
 permissions:
   contents: read
