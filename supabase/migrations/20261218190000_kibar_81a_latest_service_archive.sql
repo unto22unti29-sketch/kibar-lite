@@ -201,11 +201,11 @@ begin
       raise exception 'Konflik pemulihan: ID IB sudah digunakan oleh catatan aktif.';
     end if;
     if exists (
-      select 1 from jsonb_array_elements(coalesce(v_item.payload->'pkb_records','[]'::jsonb)) x
-       where exists(select 1 from public.pkb_records p where p.id=(x->>'id')::uuid)
+      select 1 from jsonb_array_elements(coalesce(v_item.payload->'pkb_records','[]'::jsonb)) as pkb_item(value)
+       where exists(select 1 from public.pkb_records p where p.id=(pkb_item.value->>'id')::uuid)
     ) or exists (
-      select 1 from jsonb_array_elements(coalesce(v_item.payload->'birth_records','[]'::jsonb)) x
-       where exists(select 1 from public.birth_records b where b.id=(x->>'id')::uuid)
+      select 1 from jsonb_array_elements(coalesce(v_item.payload->'birth_records','[]'::jsonb)) as birth_item(value)
+       where exists(select 1 from public.birth_records b where b.id=(birth_item.value->>'id')::uuid)
     ) then
       raise exception 'Konflik pemulihan: salah satu ID layanan turunan sudah digunakan.';
     end if;
