@@ -5,6 +5,7 @@ on:
     branches:
       - feat/81a-soft-delete-demo-isolated
       - feat/81a-legacy-ib-reconciliation
+      - feat/81a-pkb-latest-per-animal
   pull_request:
     branches:
       - fix/81a-pkb-reminder-header-position
@@ -40,6 +41,30 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Verify latest PKB per-animal grouping contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          start = html.index("async function loadPkbHistory(){")
+          end = html.index("async function loadBirthHistory(){", start)
+          fn = html[start:end]
+          required = [
+              "animal_id",
+              "latestByAnimal",
+              "legacy-ib:",
+              "created_by",
+              "order('exam_date',{ascending:false})",
+              "Koreksi hasil PKB terbaru",
+          ]
+          missing = [item for item in required if item not in fn]
+          if missing:
+              raise SystemExit("Missing latest-PKB safety requirements: " + ", ".join(missing))
+          if "farmer_name" in fn.split("const latestByAnimal", 1)[-1].split("const latestRows", 1)[0]:
+              raise SystemExit("Unsafe grouping by farmer/name detected")
+          print("Latest PKB per-animal grouping contract verified")
+          PY
 
       - name: Syntax-check inline application JavaScript
         shell: bash
