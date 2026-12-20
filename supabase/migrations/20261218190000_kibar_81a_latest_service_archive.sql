@@ -131,9 +131,10 @@ begin
       values(p_entity_type,p_entity_id,v_owner,v_uid,v_payload,trim(p_reason)) returning id into v_spam_id;
     delete from public.inseminations where id=p_entity_id;
   elsif p_entity_type='pkb_record' then
-    if exists(select 1 from public.birth_records where insemination_id=v_pkb.insemination_id) then
-      raise exception 'PKB masih menjadi bagian dari rangkaian yang memiliki catatan kelahiran aktif.';
-    end if;
+    -- Older birth events may remain in the same timeline. Since the requested PKB
+    -- has already been proven to be the latest event, archive it first; the older
+    -- birth event can then become the latest candidate and be archived next.
+    -- The parent IB is still protected below by the child-count check.
     v_payload:=jsonb_build_object('pkb_record',to_jsonb(v_pkb));
     insert into public.kibar_spam_items(entity_type,entity_id,original_created_by,moved_by,payload,archive_reason)
       values(p_entity_type,p_entity_id,v_owner,v_uid,v_payload,trim(p_reason)) returning id into v_spam_id;
