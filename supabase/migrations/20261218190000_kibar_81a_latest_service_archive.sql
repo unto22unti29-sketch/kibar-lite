@@ -74,6 +74,23 @@ begin
     lower(trim(v_ib.district))||'|'||lower(trim(v_ib.village))||'|'||lower(trim(coalesce(v_ib.dam_type,''))));
   perform pg_advisory_xact_lock(hashtextextended(v_group_key, 0));
 
+  -- Fail closed when this legacy identity is only partially linked to permanent animal IDs.
+  -- Otherwise the UI/RPC could compute a partial timeline and allow archiving the wrong event.
+  if exists (
+    select 1
+      from public.inseminations i
+     where i.id <> v_ib.id
+       and i.animal_id is distinct from v_ib.animal_id
+       and (i.animal_id is null or v_ib.animal_id is null)
+       and lower(trim(i.animal_name)) = lower(trim(v_ib.animal_name))
+       and lower(trim(i.farmer_name)) = lower(trim(v_ib.farmer_name))
+       and lower(trim(i.district)) = lower(trim(v_ib.district))
+       and lower(trim(i.village)) = lower(trim(v_ib.village))
+       and lower(trim(coalesce(i.dam_type,''))) = lower(trim(coalesce(v_ib.dam_type,'')))
+  ) then
+    raise exception 'Timeline belum lengkap: ada IB lama yang belum terhubung ke identitas ternak. Hubungkan atau rekonsiliasi histori terlebih dahulu.';
+  end if;
+
   -- The latest event is determined across every IB, PKB and birth record
   -- for this animal, not separately within each service category.
   with animal_ibs as (
