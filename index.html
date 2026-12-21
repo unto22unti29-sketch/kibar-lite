@@ -1212,11 +1212,20 @@ let ibBullSuggestions=[],ibBatchSuggestions=[];
 let ibBullBatchPairs=[];
 let ibSuppressedSuggestions=[];
 const canManageIbSuggestions=()=>['SUPERADMIN','ADMIN','PETUGAS'].includes(me?.role);
+async function fetchAllIbBullBatchRows(){
+ const all=[];let offset=0;const pageSize=500;
+ while(true){
+  const {data,error}=await sb.from('inseminations').select('id,bull,batch,ib_date').order('ib_date',{ascending:false}).range(offset,offset+pageSize-1);
+  if(error)throw error;
+  const page=data||[];all.push(...page);
+  if(page.length<pageSize)break;
+  offset+=pageSize;
+ }
+ return all;
+}
 async function refreshIbBullBatchPairs(){
  try{
-  const {data,error}=await sb.from('inseminations').select('id,bull,batch,ib_date').order('ib_date',{ascending:false}).limit(10000);
-  if(error)throw error;
-  const rows=data||[];
+  const rows=await fetchAllIbBullBatchRows();
   ibBullBatchPairs=rows.map(x=>({bull:String(x.bull||'').trim(),bull_normalized:String(x.bull||'').trim().toLocaleLowerCase('id'),batch:String(x.batch||'').trim()})).filter(x=>x.bull_normalized&&x.batch);
   const hidden=new Set(ibSuppressedSuggestions.map(x=>x.kind+'|'+x.normalized_value));
   ibBullSuggestions=[...new Set(rows.map(x=>String(x.bull||'').trim()).filter(Boolean))].filter(v=>!hidden.has('bull|'+v.toLocaleLowerCase('id'))).sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}));
@@ -1284,9 +1293,11 @@ async function loadOperationalOptions(){
  const districtEl=$('ibDistrict'); if(districtEl.tagName==='SELECT'&&districtEl.options.length<=1){districtNames.forEach(n=>districtEl.add(new Option(n,n)))}
  const villageEl=$('ibVillage'); if(villageEl.tagName==='SELECT'&&!districtEl.dataset.villageReady){districtEl.dataset.villageReady='1';villageEl.innerHTML='<option value="">Pilih kecamatan terlebih dahulu</option>';districtEl.addEventListener('change',async()=>{villageEl.innerHTML='<option value="">Memuat desa/kelurahan…</option>';const {data,error}=await sb.from('kibar_villages').select('name,administrative_type').eq('district_name',districtEl.value).order('name');if(error||!data?.length){villageEl.innerHTML='<option value="">Data desa/kelurahan belum tersedia</option>';return}villageEl.innerHTML='<option value="">Pilih desa/kelurahan</option>';data.forEach(v=>villageEl.add(new Option(v.name,v.name)))})}
  setupIbSmartInput('bull');setupIbSmartInput('batch');
- const {data,error}=await sb.from('inseminations').select('id,animal_name,farmer_name,farmer_profile_id,ib_date,bull,batch,district,village,dam_type').order('ib_date',{ascending:false}).limit(5000);
- if(error){opMsg('ibMsg','Rekomendasi Bull/Batch gagal dimuat: '+error.message,true);return}
- const rows=data||[];
+ let rows=[];
+ try{
+  const allRows=await fetchAllIbBullBatchRows();
+  rows=allRows;
+ }catch(error){opMsg('ibMsg','Rekomendasi Bull/Batch gagal dimuat: '+error.message,true);return}
  ibBullBatchPairs=rows.map(x=>({bull:String(x.bull||'').trim(),bull_normalized:String(x.bull||'').trim().toLocaleLowerCase('id'),batch:String(x.batch||'').trim()})).filter(x=>x.bull_normalized&&x.batch);
  const {data:hiddenRows,error:hiddenError}=await sb.from('ib_suggestion_suppressions').select('kind,normalized_value');
  if(hiddenError){opMsg('ibMsg','Daftar rekomendasi tersembunyi gagal dimuat. Fitur saran dinonaktifkan demi mencegah kata yang disembunyikan muncul kembali: '+hiddenError.message,true);ibBullSuggestions=[];ibBatchSuggestions=[];return}
