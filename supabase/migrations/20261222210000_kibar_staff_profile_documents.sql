@@ -92,3 +92,34 @@ for update
 to authenticated
 using (id = auth.uid() and role = 'PETUGAS'::kibar_role)
 with check (id = auth.uid() and role = 'PETUGAS'::kibar_role);
+
+-- Defense in depth: a profile self-update policy must never let PETUGAS
+-- change their own administrative account status. Only ADMIN/SUPERADMIN may.
+create or replace function public.kibar_guard_staff_account_status()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+begin
+  if new.staff_account_status is distinct from old.staff_account_status
+     and not exists (
+       select 1
+       from public.profiles actor
+       where actor.id = auth.uid()
+         and actor.role in ('ADMIN', 'SUPERADMIN')
+     )
+  then
+    raise exception 'Hanya ADMIN atau SUPERADMIN yang dapat mengubah status akun petugas.'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.kibar_guard_staff_account_status() from public, anon, authenticated;
+drop trigger if exists trg_guard_staff_account_status on public.profiles;
+create trigger trg_guard_staff_account_status
+before update of staff_account_status on public.profiles
+for each row
+execute function public.kibar_guard_staff_account_status();
