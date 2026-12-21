@@ -89,6 +89,13 @@ test.describe('KIBAR 8.1A - Bull and Batch pairing contract', () => {
     expect(source).toContain('Kepemilikan Batch belum dapat diverifikasi. Data IB tidak disimpan');
   });
 
+  test('repeat IB also enforces the permanent Batch owner before inserting a new history row', async ({ page }) => {
+    const source = (await page.locator('script').allTextContents()).join('\\n');
+    expect(source).toContain('const ownershipLoaded=await refreshIbBullBatchPairs()');
+    expect(source).toContain('const batchOwner=ibBatchOwners.get(normalizeIbPairValue(changes.batch))');
+    expect(source).toContain('IB ulang tidak disimpan; coba muat ulang.');
+  });
+
   test('only the earliest historical owner receives a Batch suggestion', async ({ page }) => {
     const source = (await page.locator('script').allTextContents()).join('\\n');
     expect(source).toContain('ibBullBatchPairs=ownedPairs');
