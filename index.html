@@ -1212,6 +1212,18 @@ let ibBullSuggestions=[],ibBatchSuggestions=[];
 let ibBullBatchPairs=[];
 let ibSuppressedSuggestions=[];
 const canManageIbSuggestions=()=>['SUPERADMIN','ADMIN','PETUGAS'].includes(me?.role);
+async function refreshIbBullBatchPairs(){
+ try{
+  const {data,error}=await sb.from('inseminations').select('id,bull,batch,ib_date').order('ib_date',{ascending:false}).limit(10000);
+  if(error)throw error;
+  const rows=data||[];
+  ibBullBatchPairs=rows.map(x=>({bull:String(x.bull||'').trim(),bull_normalized:String(x.bull||'').trim().toLocaleLowerCase('id'),batch:String(x.batch||'').trim()})).filter(x=>x.bull_normalized&&x.batch);
+  const hidden=new Set(ibSuppressedSuggestions.map(x=>x.kind+'|'+x.normalized_value));
+  ibBullSuggestions=[...new Set(rows.map(x=>String(x.bull||'').trim()).filter(Boolean))].filter(v=>!hidden.has('bull|'+v.toLocaleLowerCase('id'))).sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}));
+  ibBatchSuggestions=[...new Set(rows.map(x=>String(x.batch||'').trim()).filter(Boolean))].filter(v=>!hidden.has('batch|'+v.toLocaleLowerCase('id'))).sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}));
+  return true;
+ }catch(error){console.error('Refresh pasangan Bull-Batch gagal:',error);return false;}
+}
 function renderIbSmartOptions(kind,filter=''){
  const input=$(kind==='bull'?'ibBull':'ibBatch'),box=$(kind==='bull'?'ibBullSuggestions':'ibBatchSuggestions');
  if(!input||!box)return;
@@ -1241,6 +1253,7 @@ function setupIbSmartInput(kind){
  input.dataset.smartReady='1';
  input.addEventListener('focus',()=>renderIbSmartOptions(kind,input.value));
  input.addEventListener('click',()=>renderIbSmartOptions(kind,input.value));
+ input.addEventListener('focus',async()=>{await refreshIbBullBatchPairs();renderIbSmartOptions(kind,input.value);});
  input.addEventListener('input',()=>{renderIbSmartOptions(kind,input.value);if(kind==='bull'){const batchInput=$('ibBatch');if(batchInput){batchInput.value='';renderIbSmartOptions('batch','');}}});
  input.addEventListener('keydown',e=>{if(e.key==='Escape'){box.classList.add('hide');input.setAttribute('aria-expanded','false')}});
  document.addEventListener('click',e=>{if(!input.parentElement.contains(e.target)){box.classList.add('hide');input.setAttribute('aria-expanded','false')}});
