@@ -82,3 +82,13 @@ revoke all on function public.kibar_set_staff_account_status(uuid,text) from pub
 grant execute on function public.kibar_set_staff_account_status(uuid,text) to authenticated;
 
 -- Keep existing registration and authentication flow unchanged.
+
+-- Petugas may update only their own profile row. Role and approval fields remain unchanged
+-- by the profile form; registration and login rules are not modified.
+drop policy if exists profiles_staff_update_self on public.profiles;
+create policy profiles_staff_update_self
+on public.profiles
+for update
+to authenticated
+using (id = auth.uid() and role = 'PETUGAS'::kibar_role)
+with check (id = auth.uid() and role = 'PETUGAS'::kibar_role);
