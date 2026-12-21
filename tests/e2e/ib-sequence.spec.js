@@ -49,7 +49,7 @@ test.describe('KIBAR 8.1A - IB sequence source contract', () => {
     expect(source).toContain('Riwayat IB belum dapat dibaca; nomor belum direkomendasikan.');
   });
 });
-\n
+
 test.describe('KIBAR 8.1A - Bull and Batch pairing contract', () => {
   test.beforeEach(async ({ page }) => { await page.goto('/'); });
 
