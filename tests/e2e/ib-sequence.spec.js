@@ -72,4 +72,27 @@ test.describe('KIBAR 8.1A - Bull and Batch pairing contract', () => {
     expect(source).toContain("const pairsRefreshed=await refreshIbBullBatchPairs()");
     expect(source).toContain("fetchAllIbBullBatchRows()");
   });
+  test('historical Batch owner is assigned by the earliest IB and later conflicting history is flagged, not rewritten', async ({ page }) => {
+    const source = (await page.locator('script').allTextContents()).join('\\n');
+    expect(source).toContain("select('id,bull,batch,ib_date,created_at').order('ib_date',{ascending:true}).order('created_at',{ascending:true}).order('id',{ascending:true})");
+    expect(source).toContain('ibBatchOwners=new Map();ibBatchOwnershipConflicts=[]');
+    expect(source).toContain('if(!owner){ibBatchOwners.set(batchKey');
+    expect(source).toContain('else if(owner.bull_normalized!==bullKey)ibBatchOwnershipConflicts.push');
+    expect(source).toContain('ibBatchPairs');
+  });
+
+  test('new IB rejects a Batch already owned by a different Bull', async ({ page }) => {
+    const source = (await page.locator('script').allTextContents()).join('\\n');
+    expect(source).toContain("const owner=ibBatchOwners.get(normalizeIbPairValue(row.batch))");
+    expect(source).toContain("owner.bull_normalized!==normalizeIbPairValue(row.bull)");
+    expect(source).toContain('tidak dapat dipasangkan dengan Bull');
+    expect(source).toContain('Kepemilikan Batch belum dapat diverifikasi. Data IB tidak disimpan');
+  });
+
+  test('only the earliest historical owner receives a Batch suggestion', async ({ page }) => {
+    const source = (await page.locator('script').allTextContents()).join('\\n');
+    expect(source).toContain('ibBullBatchPairs=ownedPairs');
+    expect(source).toContain("ibBullBatchPairs.filter(p=>p.bull_normalized===selectedBull).map(p=>p.batch)");
+  });
+
 });
