@@ -1224,7 +1224,7 @@ function renderIbSmartOptions(kind,filter=''){
  else shown.forEach(value=>{
   const row=document.createElement('div');row.className='smart-option-row';
   const choose=document.createElement('button');choose.type='button';choose.className='smart-option';choose.setAttribute('role','option');choose.textContent=value;
-  choose.addEventListener('click',()=>{input.value=value;box.classList.add('hide');input.setAttribute('aria-expanded','false')});
+  choose.addEventListener('click',()=>{input.value=value;box.classList.add('hide');input.setAttribute('aria-expanded','false');if(kind==='bull'){const batchInput=$('ibBatch');if(batchInput){batchInput.value='';renderIbSmartOptions('batch','');}}});
   row.appendChild(choose);
   if(canManageIbSuggestions()){
    const hide=document.createElement('button');hide.type='button';hide.className='smart-option-hide';hide.textContent='×';hide.setAttribute('aria-label','Sembunyikan '+value);
