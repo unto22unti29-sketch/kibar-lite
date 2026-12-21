@@ -78,7 +78,7 @@ test.describe('KIBAR 8.1A - Bull and Batch pairing contract', () => {
     expect(source).toContain('ibBatchOwners=new Map();ibBatchOwnershipConflicts=[]');
     expect(source).toContain('if(!owner){ibBatchOwners.set(batchKey');
     expect(source).toContain('else if(owner.bull_normalized!==bullKey)ibBatchOwnershipConflicts.push');
-    expect(source).toContain('ibBatchPairs');
+    expect(source).toContain('ibBullBatchPairs=ownedPairs');
   });
 
   test('new IB rejects a Batch already owned by a different Bull', async ({ page }) => {
