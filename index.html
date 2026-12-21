@@ -1225,11 +1225,17 @@ async function fetchAllIbBullBatchRows(){
 }
 async function refreshIbBullBatchPairs(){
  try{
-  const rows=await fetchAllIbBullBatchRows();
-  ibBullBatchPairs=rows.map(x=>({bull:String(x.bull||'').trim(),bull_normalized:String(x.bull||'').trim().toLocaleLowerCase('id'),batch:String(x.batch||'').trim()})).filter(x=>x.bull_normalized&&x.batch);
-  const hidden=new Set(ibSuppressedSuggestions.map(x=>x.kind+'|'+x.normalized_value));
-  ibBullSuggestions=[...new Set(rows.map(x=>String(x.bull||'').trim()).filter(Boolean))].filter(v=>!hidden.has('bull|'+v.toLocaleLowerCase('id'))).sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}));
-  ibBatchSuggestions=[...new Set(rows.map(x=>String(x.batch||'').trim()).filter(Boolean))].filter(v=>!hidden.has('batch|'+v.toLocaleLowerCase('id'))).sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}));
+  const [rowsResult,hiddenResult]=await Promise.all([
+   fetchAllIbBullBatchRows(),
+   sb.from('ib_suggestion_suppressions').select('kind,normalized_value')
+  ]);
+  if(hiddenResult.error)throw new Error('Daftar rekomendasi tersembunyi gagal dimuat: '+hiddenResult.error.message);
+  const normalize=value=>String(value||'').trim().toLocaleLowerCase('id');
+  ibSuppressedSuggestions=hiddenResult.data||[];
+  ibBullBatchPairs=rowsResult.map(x=>({bull:String(x.bull||'').trim(),bull_normalized:normalize(x.bull),batch:String(x.batch||'').trim()})).filter(x=>x.bull_normalized&&x.batch);
+  const hidden=new Set(ibSuppressedSuggestions.map(x=>x.kind+'|'+normalize(x.normalized_value)));
+  ibBullSuggestions=[...new Map(rowsResult.map(x=>[normalize(x.bull),String(x.bull||'').trim()]).filter(([key,value])=>key&&value)).values()].filter(v=>!hidden.has('bull|'+normalize(v))).sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}));
+  ibBatchSuggestions=[...new Map(rowsResult.map(x=>[normalize(x.batch),String(x.batch||'').trim()]).filter(([key,value])=>key&&value)).values()].filter(v=>!hidden.has('batch|'+normalize(v))).sort((a,b)=>a.localeCompare(b,'id',{sensitivity:'base'}));
   return true;
  }catch(error){console.error('Refresh pasangan Bull-Batch gagal:',error);return false;}
 }
@@ -1260,9 +1266,8 @@ function setupIbSmartInput(kind){
  const input=$(kind==='bull'?'ibBull':'ibBatch'),box=$(kind==='bull'?'ibBullSuggestions':'ibBatchSuggestions');
  if(!input||input.dataset.smartReady==='1')return;
  input.dataset.smartReady='1';
- input.addEventListener('focus',()=>renderIbSmartOptions(kind,input.value));
- input.addEventListener('click',()=>renderIbSmartOptions(kind,input.value));
- input.addEventListener('focus',async()=>{await refreshIbBullBatchPairs();renderIbSmartOptions(kind,input.value);});
+ input.addEventListener('focus',async()=>{const ok=await refreshIbBullBatchPairs();if(ok)renderIbSmartOptions(kind,input.value);else{box.replaceChildren();const empty=document.createElement('div');empty.className='smart-empty';empty.textContent='Rekomendasi gagal dimuat. Data lama tidak ditampilkan agar pasangan Bull-Batch tidak tercampur.';box.appendChild(empty);box.classList.remove('hide');input.setAttribute('aria-expanded','true');}});
+ input.addEventListener('click',()=>{if(box.classList.contains('hide'))input.dispatchEvent(new Event('focus'));});
  input.addEventListener('input',()=>{renderIbSmartOptions(kind,input.value);if(kind==='bull'){const batchInput=$('ibBatch');if(batchInput){batchInput.value='';renderIbSmartOptions('batch','');}}});
  input.addEventListener('keydown',e=>{if(e.key==='Escape'){box.classList.add('hide');input.setAttribute('aria-expanded','false')}});
  document.addEventListener('click',e=>{if(!input.parentElement.contains(e.target)){box.classList.add('hide');input.setAttribute('aria-expanded','false')}});
@@ -1366,7 +1371,8 @@ $('ibForm').onsubmit=async e=>{
   if(error)throw new Error('Identitas ternak sudah tersedia, tetapi IB gagal disimpan: '+error.message);
   selectedIbAnimalId=animalId;
   showSuccessToast('Data IB berhasil disimpan. Animal ID: '+animalId);
-  addIbSuggestion('bull',row.bull);addIbSuggestion('batch',row.batch);
+  const pairsRefreshed=await refreshIbBullBatchPairs();
+  if(!pairsRefreshed)console.warn('IB tersimpan, tetapi rekomendasi Bull-Batch perlu dimuat ulang saat input berikutnya.');
   if(row.bull&&row.batch){const normalizedBull=row.bull.toLocaleLowerCase('id');if(!ibBullBatchPairs.some(p=>p.bull_normalized===normalizedBull&&p.batch.toLocaleLowerCase('id')===row.batch.toLocaleLowerCase('id')))ibBullBatchPairs.push({bull:row.bull,bull_normalized:normalizedBull,batch:row.batch});}
   $('ibForm').reset();resetIbAnimalIdentity();
   $('ibBullSuggestions').classList.add('hide');$('ibBatchSuggestions').classList.add('hide');
