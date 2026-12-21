@@ -1165,7 +1165,10 @@ async function loadDashboard(){
   if(activity){renderRecentActivity();activity.dataset.loadedAt=new Date().toISOString();}
   return true;
  }catch(error){
-  if(activity)activity.textContent='Aktivitas belum dapat dimuat: '+(error?.message||'Kesalahan tidak diketahui');
+  console.error('Dashboard activity load failed:',error);
+  // Keep the dashboard usable and show a simple recovery instruction.
+  const activityNotice=document.getElementById('recentActivity');
+  if(activityNotice)activityNotice.textContent='Lakukan refresh untuk melihat semua data.';
   return false;
  }
 }
