@@ -23,18 +23,18 @@ comment on table public.ib_batch_ownership is
 insert into public.ib_batch_ownership
   (batch_key, batch_value, bull_key, bull_value, first_insemination_id)
 select distinct on (
-  lower(regexp_replace(trim(i.batch), '\\s+', ' ', 'g'))
+  lower(regexp_replace(trim(i.batch), '[[:space:]]+', ' ', 'g'))
 )
-  lower(regexp_replace(trim(i.batch), '\\s+', ' ', 'g')),
+  lower(regexp_replace(trim(i.batch), '[[:space:]]+', ' ', 'g')),
   trim(i.batch),
-  lower(regexp_replace(trim(i.bull), '\\s+', ' ', 'g')),
+  lower(regexp_replace(trim(i.bull), '[[:space:]]+', ' ', 'g')),
   trim(i.bull),
   i.id
 from public.inseminations i
 where nullif(trim(i.batch), '') is not null
   and nullif(trim(i.bull), '') is not null
 order by
-  lower(regexp_replace(trim(i.batch), '\\s+', ' ', 'g')),
+  lower(regexp_replace(trim(i.batch), '[[:space:]]+', ' ', 'g')),
   i.ib_date asc,
   i.created_at asc,
   i.id asc
@@ -65,8 +65,8 @@ begin
     return new;
   end if;
 
-  v_batch_key := lower(regexp_replace(v_batch_value, '\\s+', ' ', 'g'));
-  v_bull_key := lower(regexp_replace(v_bull_value, '\\s+', ' ', 'g'));
+  v_batch_key := lower(regexp_replace(v_batch_value, '[[:space:]]+', ' ', 'g'));
+  v_bull_key := lower(regexp_replace(v_bull_value, '[[:space:]]+', ' ', 'g'));
 
   -- Serialize concurrent first-time assignments for the same normalized Batch.
   perform pg_advisory_xact_lock(hashtextextended(v_batch_key, 81081));
