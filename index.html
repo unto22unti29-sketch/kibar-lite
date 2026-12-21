@@ -989,7 +989,7 @@ function repairMsg(t,err=false){$('repairQueueMsg').textContent=t;$('repairQueue
 const repairPageNames={home:'Dashboard',ib:'Input IB',pkb:'Input PKB',birth:'Kelahiran',records:'Pencarian Data',reports:'Unduh Dokumen',users:'Manajemen Akun',global:'Seluruh Aplikasi'};
 async function loadRepairQueue(){
  const box=$('repairQueueList');box.textContent='Memuat antrian revisi…';
- const {data,error}=await sb.from('kibar_repair_queue').select('*').order('is_enabled',{ascending:false}).order('sort_order',{ascending:true}).order('created_at',{ascending:true}).limit(200);
+ const {data,error}=await sb.from('kibar_repair_queue').select('*').order('is_enabled',{ascending:false}).order('sort_order',{ascending:true}).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(200);
  if(error){box.textContent='Gagal memuat antrian: '+error.message;return}
  if(!data?.length){box.innerHTML='<div class="kb-empty">Belum ada permintaan revisi. Tambahkan revisi pertama melalui formulir di atas.</div>';return}
  box.innerHTML=data.map((r,i)=>'<article class="tile" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>#'+(i+1)+' · '+esc(r.title)+'</b><p class="muted" style="margin:5px 0">'+esc(r.page_label)+' · '+esc(r.priority)+' · Urutan '+r.sort_order+'</p><p style="margin:5px 0">'+esc(r.description||'Tidak ada detail tambahan')+'</p><small>Status: '+esc(r.status)+' · Dibuat: '+new Date(r.created_at).toLocaleString('id-ID')+'</small></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><label style="font-size:12px;font-weight:800"><input type="checkbox" data-queue-toggle="'+r.id+'" '+(r.is_enabled?'checked':'')+'> ON</label><select data-queue-status="'+r.id+'" aria-label="Status revisi"><option value="QUEUED" '+(r.status==='QUEUED'?'selected':'')+'>Antre</option><option value="IN_PROGRESS" '+(r.status==='IN_PROGRESS'?'selected':'')+'>Dikerjakan</option><option value="TESTING" '+(r.status==='TESTING'?'selected':'')+'>Pengujian</option><option value="DONE" '+(r.status==='DONE'?'selected':'')+'>Selesai</option><option value="CANCELLED" '+(r.status==='CANCELLED'?'selected':'')+'>Dibatalkan</option></select><button class="approve" data-queue-up="'+r.id+'" '+(i===0?'disabled':'')+'>↑</button><button class="approve" data-queue-down="'+r.id+'" '+(i===data.length-1?'disabled':'')+'>↓</button><button class="approve" data-queue-delete="'+r.id+'" style="background:#a43b3b">Hapus</button></div></div><div class="notice '+(r.is_enabled?'ok':'')+'">'+(r.is_enabled?'AKTIF — masuk daftar pekerjaan':'NONAKTIF — ditahan, tidak dikerjakan dulu')+'</div></article>').join('');
@@ -1098,7 +1098,7 @@ async function loadPkbHistory(){
   }
   const latestRows=[...latestByAnimal.values()].sort((a,b)=>
    String(b.exam_date||'').localeCompare(String(a.exam_date||''))||
-   String(b.created_at||'').localeCompare(String(a.created_at||'')));
+   String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id||'').localeCompare(String(a.id||'')));
   count.textContent=latestRows.length+' ternak · layanan PKB terbaru (dari '+rows.length+' catatan PKB)';
   if(!latestRows.length){box.innerHTML='<div class="kb-empty">Belum ada data PKB yang Anda input.</div>';return;}
   box.innerHTML=latestRows.map(x=>{
@@ -1311,7 +1311,7 @@ async function resolveIbAnimalIdentity(row){
 async function updateIbSequence(animalId){
  const output=$('ibSequence'),hint=$('ibSequenceHint');if(!output)return;
  output.value='…';
- const {data,error}=await sb.from('inseminations').select('ib_number').eq('animal_id',animalId).order('created_at',{ascending:false}).limit(1).maybeSingle();
+ const {data,error}=await sb.from('inseminations').select('ib_number').eq('animal_id',animalId).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1).maybeSingle();
  if(error){output.value='';if(hint)hint.textContent='Riwayat IB belum dapat dibaca; nomor belum direkomendasikan.';throw error}
  const next=Math.max(0,Number(data?.ib_number)||0)+1;output.value=String(next);
  if(hint)hint.textContent=data?'Rekomendasi dari nomor IB terakhir tersimpan: '+data.ib_number+' + 1. Nomor dapat diedit petugas.':'IB pertama untuk ternak ini. Nomor dapat diedit petugas.';
