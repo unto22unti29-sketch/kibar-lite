@@ -96,6 +96,22 @@ test.describe('KIBAR 8.1A - Bull and Batch pairing contract', () => {
     expect(source).toContain('IB ulang tidak disimpan; coba muat ulang.');
   });
 
+  test('startup uses the same ownership resolver before exposing Bull and Batch recommendations', async ({ page }) => {
+    const source = (await page.locator('script').allTextContents()).join('\\n');
+    expect(source).toContain("const refreshed=await refreshIbBullBatchPairs()");
+    expect(source).toContain("if(!refreshed){");
+    expect(source).toContain("ibBullSuggestions=[];ibBatchSuggestions=[];ibBullBatchPairs=[]");
+    expect(source).not.toContain("ibBatchSuggestions=[...new Set(rows.map(x=>(x.batch||'').trim()).filter(Boolean))]");
+  });
+
+  test('KUDA can be suggested as a Bull sample without hardcoding or inserting fixture data', async ({ page }) => {
+    const source = (await page.locator('script').allTextContents()).join('\\n');
+    expect(source).toContain("kind==='bull'?ibBullSuggestions");
+    expect(source).toContain("rowsResult.map(x=>[normalize(x.bull),String(x.bull||'').trim()])");
+    expect(source).not.toContain("ibBullSuggestions.push('KUDA')");
+    expect(source).not.toContain("bull:'KUDA'");
+  });
+
   test('only the earliest historical owner receives a Batch suggestion', async ({ page }) => {
     const source = (await page.locator('script').allTextContents()).join('\\n');
     expect(source).toContain('ibBullBatchPairs=ownedPairs');
