@@ -1005,7 +1005,7 @@ $('refreshIbHistory').onclick=loadIbHistory;
 $('openIbHistory').onclick=()=>showPage('ib-history');$('openPkbHistory').onclick=()=>showPage('pkb-history');$('openBirthHistory').onclick=()=>showPage('birth-history');$('openFollowupSummary').onclick=()=>{const d=$('followupSummaryDialog');if(d&&!d.open)d.showModal();};
 $('closeFollowupSummary').onclick=()=>$('followupSummaryDialog').close();
 $('followupSummaryDialog').addEventListener('click',e=>{if(e.target===$('followupSummaryDialog'))$('followupSummaryDialog').close();});
-$('openPkbHistoryFollow').onclick=()=>showPage('pkb-history');$('openBirthHistoryFollow').onclick=()=>showPage('birth-history');$('refreshPkbHistory').onclick=loadPkbHistory;$('refreshBirthHistory').onclick=loadBirthHistory;
+function openFollowupHistoryPage(page){const dialog=$('followupSummaryDialog');if(dialog?.open)dialog.close();showPage(page);}\n$('openPkbHistoryFollow').onclick=()=>openFollowupHistoryPage('pkb-history');$('openBirthHistoryFollow').onclick=()=>openFollowupHistoryPage('birth-history');$('refreshPkbHistory').onclick=loadPkbHistory;$('refreshBirthHistory').onclick=loadBirthHistory;
 let dashboardRefreshTimer=null,dashboardRealtimeChannel=null,dashboardRealtimeDebounce=null;
 function setupDashboardRealtime(){
  if(!sb||!me||dashboardRealtimeChannel)return;
