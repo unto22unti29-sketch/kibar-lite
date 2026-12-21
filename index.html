@@ -1076,23 +1076,31 @@ async function loadUnifiedHistory(){
  try{
   let ibRows=[],offset=0;
   while(true){
-   let q=sb.from('inseminations').select('id,animal_name,farmer_name,district,village,dam_type,bull_name,batch_name,ib_date,created_at,created_by,farmer_profile_id').order('created_at',{ascending:false}).range(offset,offset+499);
-   if(me.role==='PETERNAK')q=q.eq('farmer_profile_id',me.id);else if(me.role==='PETUGAS')q=q.eq('created_by',me.id);
-   const {data,error}=await q;if(error)throw error;ibRows=ibRows.concat(data||[]);if((data||[]).length<500)break;offset+=500;
+   let q=sb.from('inseminations').select('*').order('created_at',{ascending:false}).range(offset,offset+499);
+   if(me.role==='PETERNAK')q=q.eq('farmer_profile_id',me.id);
+   else if(me.role==='PETUGAS')q=q.eq('created_by',me.id);
+   const {data,error}=await q;if(error)throw error;
+   ibRows=ibRows.concat(data||[]);if((data||[]).length<500)break;offset+=500;
   }
-  let pkbRows=[],birthRows=[];offset=0;
-  while(true){const {data,error}=await sb.from('pkb_records').select('id,insemination_id,exam_date,status,pregnancy_age_months,is_automatic,created_at,created_by').eq('created_by',me.id).order('exam_date',{ascending:false}).range(offset,offset+499);if(error)throw error;pkbRows=pkbRows.concat(data||[]);if((data||[]).length<500)break;offset+=500;}
-  offset=0;
-  while(true){const {data,error}=await sb.from('birth_records').select('id,insemination_id,birth_date,calf_name,calf_sex,calf_age_months,calf_age_days,created_at,created_by').eq('created_by',me.id).order('birth_date',{ascending:false}).range(offset,offset+499);if(error)throw error;birthRows=birthRows.concat(data||[]);if((data||[]).length<500)break;offset+=500;}
-  const ids=[...new Set([...pkbRows,...birthRows].map(x=>x.insemination_id).filter(Boolean))],ibById={};
-  for(let i=0;i<ids.length;i+=500){const {data,error}=await sb.from('inseminations').select('id,animal_name,farmer_name,district,village,dam_type,ib_date').in('id',ids.slice(i,i+500));if(error)throw error;(data||[]).forEach(x=>ibById[x.id]=x);}
+  const ids=ibRows.map(x=>x.id).filter(Boolean);
+  let pkbRows=[],birthRows=[];
+  for(let i=0;i<ids.length;i+=500){
+   const batch=ids.slice(i,i+500);
+   const [p,b]=await Promise.all([
+    sb.from('pkb_records').select('*').in('insemination_id',batch).order('exam_date',{ascending:false}),
+    sb.from('birth_records').select('*').in('insemination_id',batch).order('birth_date',{ascending:false})
+   ]);
+   if(p.error)throw p.error;if(b.error)throw b.error;
+   pkbRows=pkbRows.concat(p.data||[]);birthRows=birthRows.concat(b.data||[]);
+  }
+  const ibById={};ibRows.forEach(x=>ibById[x.id]=x);
   const merged=[];
-  ibRows.forEach(x=>merged.push({kind:'IB',date:x.ib_date||x.created_at,title:x.animal_name||'Nama ternak belum tersedia',meta:(x.farmer_name||'Peternak tidak tercatat')+' · '+(x.village||'-')+', '+(x.district||'-'),detail:'Indukan: '+(x.dam_type||'-')+(x.bull_name?' · Pejantan: '+x.bull_name:'')+(x.batch_name?' · Batch: '+x.batch_name:'')}));
+  ibRows.forEach(x=>merged.push({kind:'IB',date:x.ib_date||x.created_at,title:x.animal_name||'Nama ternak belum tersedia',meta:(x.farmer_name||'Peternak tidak tercatat')+' · '+(x.village||'-')+', '+(x.district||'-'),detail:'Jenis indukan: '+(x.dam_type||'-')+(x.bull?' · Pejantan: '+x.bull:'')+(x.batch?' · Batch: '+x.batch:'')}));
   pkbRows.forEach(x=>{const ib=ibById[x.insemination_id]||{};merged.push({kind:'PKB',date:x.exam_date||x.created_at,title:ib.animal_name||'Nama ternak tidak tersedia',meta:(ib.farmer_name||'-')+' · '+(ib.village||'-')+', '+(ib.district||'-')+' · IB '+historyDate(ib.ib_date),detail:'Hasil: '+(x.status||'Belum dicatat')+(x.is_automatic?' · Otomatis':' · Manual')+(x.pregnancy_age_months?' · Usia kebuntingan '+x.pregnancy_age_months+' bulan':'')});});
   birthRows.forEach(x=>{const ib=ibById[x.insemination_id]||{};merged.push({kind:'BIRTH',date:x.birth_date||x.created_at,title:x.calf_name||'Pedet belum diberi nama',meta:'Indukan: '+(ib.animal_name||'-')+' · '+(ib.farmer_name||'-')+' · '+(ib.village||'-')+', '+(ib.district||'-'),detail:'Jenis kelamin: '+(x.calf_sex||'-')+' · Usia: '+(x.calf_age_months??0)+' bulan '+(x.calf_age_days??0)+' hari'});});
   merged.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
   unifiedHistoryCache=merged;renderUnifiedHistory();return true;
- }catch(error){count.textContent='Riwayat gagal dimuat';box.textContent='Tidak dapat memuat data: '+(error?.message||'Kesalahan tidak diketahui');return false;}
+ }catch(error){unifiedHistoryCache=[];count.textContent='Riwayat gagal dimuat';box.textContent='Tidak dapat memuat data: '+(error?.message||'Kesalahan tidak diketahui');return false;}
 }
 document.querySelectorAll('[data-history-filter]').forEach(btn=>btn.addEventListener('click',()=>setUnifiedHistoryFilter(btn.dataset.historyFilter)));
 $('refreshUnifiedHistory').onclick=loadUnifiedHistory;
