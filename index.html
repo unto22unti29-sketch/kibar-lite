@@ -1311,13 +1311,21 @@ async function resolveIbAnimalIdentity(row){
 async function updateIbSequence(animalId){
  const output=$('ibSequence'),hint=$('ibSequenceHint');if(!output)return;
  output.value='…';
- const {data,error}=await sb.from('inseminations').select('ib_number').eq('animal_id',animalId).order('ib_date',{ascending:false}).order('created_at',{ascending:false}).limit(1).maybeSingle();
+ const {data,error}=await sb.from('inseminations').select('ib_number').eq('animal_id',animalId).order('created_at',{ascending:false}).limit(1).maybeSingle();
  if(error){output.value='';if(hint)hint.textContent='Riwayat IB belum dapat dibaca; nomor belum direkomendasikan.';throw error}
  const next=Math.max(0,Number(data?.ib_number)||0)+1;output.value=String(next);
  if(hint)hint.textContent=data?'Rekomendasi dari nomor IB terakhir tersimpan: '+data.ib_number+' + 1. Nomor dapat diedit petugas.':'IB pertama untuk ternak ini. Nomor dapat diedit petugas.';
 }
+async function refreshIbSequenceFromForm(){
+ const c=currentIbAnimalCriteria();if(!c.district||!c.village||!c.farmer_name||!c.animal_name)return;
+ const {data,error}=await sb.from('animals').select('id,dam_type').eq('district',c.district).eq('village',c.village).ilike('farmer_name',c.farmer_name).ilike('animal_name',c.animal_name).limit(3);
+ if(error)throw error;const matches=(data||[]).filter(a=>!a.dam_type||!$('ibDamType').value||String(a.dam_type).toLowerCase()===String($('ibDamType').value).toLowerCase());
+ if(matches.length===1)await updateIbSequence(matches[0].id);
+ else{$('ibSequence').value='1';$('ibSequenceHint').textContent='IB pertama atau identitas ternak belum cocok. Nomor dapat diedit petugas.';}
+}
 ['ibDistrict','ibVillage','ibFarmer','ibAnimal'].forEach(id=>$(id).addEventListener('input',()=>{selectedIbAnimalId=null;ibAnimalResolveState='idle';if(id==='ibFarmer'||id==='ibAnimal')newIbAnimalId()}));
 ['ibDistrict','ibVillage'].forEach(id=>$(id).addEventListener('change',()=>{selectedIbAnimalId=null;ibAnimalResolveState='idle'}));
+['ibDistrict','ibVillage','ibFarmer','ibAnimal','ibDamType'].forEach(id=>$(id).addEventListener('change',()=>refreshIbSequenceFromForm().catch(error=>{const hint=$('ibSequenceHint');if(hint)hint.textContent='Riwayat IB gagal dibaca: '+(error.message||'kesalahan data');})));
 $('ibForm').onsubmit=async e=>{
  e.preventDefault();if(!['SUPERADMIN','ADMIN','PETUGAS'].includes(me.role))return;
  const row={created_by:me.id,farmer_profile_id:null,ib_date:$('ibDate').value,district:$('ibDistrict').value.trim(),village:$('ibVillage').value.trim(),farmer_name:$('ibFarmer').value.trim(),animal_name:$('ibAnimal').value.trim(),dam_type:$('ibDamType').value.trim(),dam_age_years:$('ibAge').value?Number($('ibAge').value):null,bull:$('ibBull').value.trim()||null,batch:$('ibBatch').value.trim()||null};
