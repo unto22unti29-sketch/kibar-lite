@@ -21,7 +21,7 @@ Deno.serve(async(req)=>{
   const {data:reqRow,error:readError}=await admin.from("petugas_password_requests").select("id,user_id,password_ciphertext,password_iv,status,expires_at").eq("id",requestId).maybeSingle();
   if(readError||!reqRow)return reply({error:"Pengajuan tidak ditemukan."},404);
   if(reqRow.status!=="PENDING")return reply({error:"Pengajuan sudah diproses atau tidak lagi aktif."},409);
-  if(new Date(reqRow.expires_at).getTime()<Date.now()){await admin.from("petugas_password_requests").update({status:"EXPIRED"}).eq("id",requestId).eq("status","PENDING");return reply({error:"Masa berlaku pengajuan sudah habis."},410);}
+  if(new Date(reqRow.expires_at).getTime()<Date.now()){await admin.from("petugas_password_requests").update({status:"EXPIRED",password_ciphertext:"",password_iv:""}).eq("id",requestId).eq("status","PENDING");return reply({error:"Masa berlaku pengajuan sudah habis."},410);}
   const {data:target,error:te}=await admin.from("profiles").select("id,role,approval_status").eq("id",reqRow.user_id).maybeSingle();
   if(te||!target||target.role!=="PETUGAS"||target.approval_status!=="APPROVED")return reply({error:"Akun Petugas tidak valid."},403);
   const {data:claim,error:claimError}=await admin.from("petugas_password_requests").update({status:"PROCESSING",decided_by:actorId}).eq("id",requestId).eq("status","PENDING").select("id").maybeSingle();
