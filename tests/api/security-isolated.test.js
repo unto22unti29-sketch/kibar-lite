@@ -139,7 +139,7 @@ test('AUD-01/02/03/04: isolated PostgreSQL migration and RLS security regression
     await asUser('service_role', null, () => client.query(
       "update public.profiles set phone='628333333334' where id=$1", [otherStaffId]));
 
-    // AUD-02: metadata path, user_id, and Storage folder owner must match.
+    // AUD-02: metadata path, user_id, and Storage folder owner must match. The INSERT policy rejects a mismatched path before the table CHECK constraint is evaluated.
     await asUser('authenticated', otherStaffId, () => client.query(
       "insert into public.staff_support_documents (user_id,file_name,mime_type,file_size,storage_path) values ($1,'owned.pdf','application/pdf',100,$2)",
       [otherStaffId, 'documents/' + otherStaffId + '/owned.pdf']));
@@ -147,7 +147,7 @@ test('AUD-01/02/03/04: isolated PostgreSQL migration and RLS security regression
       () => asUser('authenticated', otherStaffId, () => client.query(
         "insert into public.staff_support_documents (user_id,file_name,mime_type,file_size,storage_path) values ($1,'wrong-folder.pdf','application/pdf',100,$2)",
         [otherStaffId, 'documents/' + staffId + '/wrong-folder.pdf'])),
-      /staff_support_documents_owner_path_check/,
+      /row-level security policy.*staff_support_documents/,
     );
     await assert.rejects(
       () => asUser('authenticated', staffId, () => client.query(
