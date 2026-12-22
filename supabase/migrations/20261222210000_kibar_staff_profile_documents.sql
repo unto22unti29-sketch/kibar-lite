@@ -144,7 +144,7 @@ returns void
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 begin
   if auth.uid() is null or not exists (
     select 1 from public.profiles actor
@@ -168,7 +168,7 @@ begin
     raise exception 'Akun Petugas tidak ditemukan.';
   end if;
 end;
-$;
+$$;
 revoke all on function public.kibar_set_staff_account_status(uuid,text) from public, anon;
 grant execute on function public.kibar_set_staff_account_status(uuid,text) to authenticated;
 
