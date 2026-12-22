@@ -11,6 +11,7 @@ on:
       - 'tests/e2e/**'
       - 'tests/api/**'
       - 'api/**'
+      - 'supabase/migrations/**'
       - 'tests/api/**'
       - 'api/**'
       - '.github/workflows/kibar-81a-playwright.yml'
@@ -23,6 +24,7 @@ on:
       - 'tests/api/**'
       - 'api/**'
       - 'package.json'
+      - 'supabase/migrations/**'
       - '.github/workflows/kibar-81a-playwright.yml'
   workflow_dispatch:
 
