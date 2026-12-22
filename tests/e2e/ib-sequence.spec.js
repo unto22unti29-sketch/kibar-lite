@@ -170,3 +170,23 @@ test.describe('KIBAR 8.1A - migration security contracts', () => {
     expect(source).toContain('Tidak ada metadata batch yang dinyatakan berhasil.');
   });
 });
+
+test.describe('KIBAR 8.1A - login role selector resilience', () => {
+  test('role selector remains interactive when Supabase CDN SDK cannot load', async ({ page }) => {
+    await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => route.abort());
+    await page.goto('/');
+    const admin = page.locator('[data-role="ADMIN"]');
+    await admin.click();
+    await expect(admin).toHaveClass(/active/);
+    await expect(page.locator('#loginEmail')).toHaveClass(/hide/);
+    await expect(page.locator('#loginPhone')).not.toHaveClass(/hide/);
+    await expect(page.locator('#loginBtn')).toBeDisabled();
+  });
+
+  test('dedicated Petugas portal keeps the role fixed to PETUGAS', async ({ page }) => {
+    await page.goto('/?portal=petugas');
+    await expect(page.locator('#loginPhone')).not.toHaveClass(/hide/);
+    await expect(page.locator('#loginEmail')).toHaveClass(/hide/);
+    await expect(page.locator('#auth')).toHaveClass(/staff-portal/);
+  });
+});
