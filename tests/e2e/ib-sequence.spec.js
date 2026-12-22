@@ -183,6 +183,33 @@ test.describe('KIBAR 8.1A - login role selector resilience', () => {
     await expect(page.locator('#loginBtn')).toBeDisabled();
   });
 
+  test('clicking ADMIN switches the actual authentication payload to the WhatsApp alias', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.supabase = {
+        createClient: () => ({
+          auth: {
+            getSession: async () => ({ data: { session: null }, error: null }),
+            signInWithPassword: async credentials => {
+              window.__kibarLoginAttempt = credentials;
+              return { data: { user: null }, error: new Error('TEST_AUTH_STOP') };
+            },
+            signOut: async () => ({ error: null })
+          },
+          from: () => { throw new Error('Profile lookup must not run after mocked auth failure'); },
+          functions: { invoke: async () => ({ data: null, error: null }) }
+        })
+      };
+    });
+    await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => route.abort());
+    await page.goto('/');
+    await page.locator('[data-role="ADMIN"]').click();
+    await page.locator('#phone').fill('081234567890');
+    await page.locator('#password').fill('dummy-password');
+    await page.locator('#loginBtn').click();
+    await expect.poll(() => page.evaluate(() => window.__kibarLoginAttempt?.email)).toBe('6281234567890@kibar.id');
+    await expect(page.locator('#authMsg')).toContainText('TEST_AUTH_STOP');
+  });
+
   test('dedicated Petugas portal keeps the role fixed to PETUGAS', async ({ page }) => {
     await page.goto('/?portal=petugas');
     await expect(page.locator('#loginPhone')).not.toHaveClass(/hide/);
