@@ -42,3 +42,32 @@ test("exports exceptions as a dedicated CSV sheet",()=>{
  const r=buildCanonicalReport({inseminations:[{id:"i",animal_id:null,ib_date:"2026-01-01"}]});
  assert.match(sheetCSV(r,"exceptions"),/RAGU/);
 });
+
+test("keeps group shading stable for all rows of one animal",()=>{
+ const r=buildCanonicalReport({inseminations:[
+  {id:"a1",animal_id:"a",ib_date:"2026-01-01",ib_number:1},
+  {id:"a2",animal_id:"a",ib_date:"2026-02-01",ib_number:2},
+  {id:"b1",animal_id:"b",ib_date:"2026-01-05",ib_number:1}
+ ],animals:[{id:"a",animal_name:"Mawar"},{id:"b",animal_name:"Melati"}],
+ pkbRecords:[
+  {id:"p1",insemination_id:"a1",exam_date:"2026-04-01",status:"POSITIF"},
+  {id:"p2",insemination_id:"a2",exam_date:"2026-04-02",status:"NEGATIF"},
+  {id:"p3",insemination_id:"b1",exam_date:"2026-04-03",status:"POSITIF"}
+ ]});
+ assert.equal(r.sheets.ib[0]._shade,r.sheets.ib[1]._shade);
+ assert.notEqual(r.sheets.ib[0]._shade,r.sheets.ib[2]._shade);
+ assert.equal(r.sheets.pkb[0]._shade,r.sheets.ib[0]._shade);
+});
+test("marks EXPIRED only when source explicitly says superseded",()=>{
+ const r=buildCanonicalReport({inseminations:[{id:"i",animal_id:"a",ib_date:"2010-01-01"}],animals:[{id:"a"}],
+ pkbRecords:[
+  {id:"old",insemination_id:"i",exam_date:"2010-04-01",status:"POSITIF",is_superseded:false},
+  {id:"sup",insemination_id:"i",exam_date:"2010-05-01",status:"NEGATIF",is_superseded:true}
+ ]});
+ assert.equal(r.sheets.pkb.find(x=>x.pkbDate==="01/04/2010").notes,"");
+ assert.equal(r.sheets.pkb.find(x=>x.pkbDate==="01/05/2010").notes,MARK.EXPIRED);
+});
+test("formats stored integer maternal age without inventing fractional months",()=>{
+ const r=buildCanonicalReport({inseminations:[{id:"i",animal_id:"a",ib_date:"2026-01-01",dam_age_years:3}],animals:[{id:"a"}]});
+ assert.equal(r.sheets.ib[0].damAge,"3 tahun 0 bulan");
+});
