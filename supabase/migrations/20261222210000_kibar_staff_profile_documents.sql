@@ -31,7 +31,7 @@ create policy staff_docs_select_owner_admin on public.staff_support_documents
 for select to authenticated using (
   user_id = auth.uid() or exists (
     select 1 from public.profiles p
-    where p.id = auth.uid() and p.role in ('ADMIN','SUPERADMIN')
+    where p.id = auth.uid() and p.role in ('ADMIN','SUPERADMIN') and p.approval_status = 'APPROVED'
   )
 );
 drop policy if exists staff_docs_insert_owner on public.staff_support_documents;
@@ -42,7 +42,7 @@ create policy staff_docs_delete_owner_admin on public.staff_support_documents
 for delete to authenticated using (
   user_id = auth.uid() or exists (
     select 1 from public.profiles p
-    where p.id = auth.uid() and p.role in ('ADMIN','SUPERADMIN')
+    where p.id = auth.uid() and p.role in ('ADMIN','SUPERADMIN') and p.approval_status = 'APPROVED'
   )
 );
 
@@ -62,7 +62,7 @@ for select to authenticated using (
     (storage.foldername(name))[2] = auth.uid()::text or
     exists (
       select 1 from public.profiles p
-      where p.id = auth.uid() and p.role in ('ADMIN','SUPERADMIN')
+      where p.id = auth.uid() and p.role in ('ADMIN','SUPERADMIN') and p.approval_status = 'APPROVED'
     )
   )
 );
@@ -83,7 +83,7 @@ for delete to authenticated using (
     (storage.foldername(name))[2] = auth.uid()::text or
     exists (
       select 1 from public.profiles p
-      where p.id = auth.uid() and p.role in ('ADMIN','SUPERADMIN')
+      where p.id = auth.uid() and p.role in ('ADMIN','SUPERADMIN') and p.approval_status = 'APPROVED'
     )
   )
 );
