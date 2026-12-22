@@ -17,7 +17,9 @@ create table if not exists public.staff_support_documents (
   mime_type text not null check (mime_type in ('application/pdf','image/jpeg')),
   file_size bigint not null check (file_size > 0 and file_size <= 5242880),
   storage_path text not null unique,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint staff_support_documents_owner_path_check
+    check (storage_path like ('documents/' || user_id::text || '/%'))
 );
 create index if not exists staff_support_documents_user_created_idx
   on public.staff_support_documents(user_id, created_at desc);
@@ -36,7 +38,10 @@ for select to authenticated using (
 );
 drop policy if exists staff_docs_insert_owner on public.staff_support_documents;
 create policy staff_docs_insert_owner on public.staff_support_documents
-for insert to authenticated with check (user_id = auth.uid());
+for insert to authenticated with check (
+  user_id = auth.uid()
+  and storage_path like ('documents/' || auth.uid()::text || '/%')
+);
 drop policy if exists staff_docs_delete_owner_admin on public.staff_support_documents;
 create policy staff_docs_delete_owner_admin on public.staff_support_documents
 for delete to authenticated using (
@@ -97,31 +102,63 @@ for update to authenticated
 using (id = auth.uid() and role = 'PETUGAS'::kibar_role)
 with check (id = auth.uid() and role = 'PETUGAS'::kibar_role);
 
--- Only ADMIN/SUPERADMIN may change role, registration approval, login phone,
--- or the administrative staff status. This protects columns that a row-level
--- self-update policy alone cannot restrict.
-create or replace function public.kibar_guard_staff_admin_fields()
+-- Oncreate or replace function public.kibar_guard_staff_admin_fields()
 returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
 as $$
+declare
+  v_actor_role public.kibar_role;
+  v_actor_approval public.kibar_approval_status;
+  v_jwt_role text;
 begin
-  if (
-       new.role is distinct from old.role
-       or new.requested_role is distinct from old.requested_role
-       or new.approval_status is distinct from old.approval_status
-       or new.approved_at is distinct from old.approved_at
-       or new.approved_by is distinct from old.approved_by
-       or new.phone is distinct from old.phone
-       or new.staff_account_status is distinct from old.staff_account_status
-     )
-     and not exists (
-       select 1 from public.profiles actor
-       where actor.id = auth.uid()
-         and actor.role in ('ADMIN','SUPERADMIN')
-         and actor.approval_status = 'APPROVED'
-     )
+  -- Trusted service-role operations (for example the existing account-update
+  -- Edge Function) retain their existing server-side capability.
+  v_jwt_role := coalesce(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'
+  );
+  if v_jwt_role = 'service_role' then
+    return new;
+  end if;
+
+  if auth.uid() is null then
+    raise exception 'Sesi pengguna diperlukan untuk mengubah data administratif.'
+      using errcode = '42501';
+  end if;
+
+  select p.role, p.approval_status
+    into v_actor_role, v_actor_approval
+  from public.profiles p
+  where p.id = auth.uid();
+
+  if v_actor_approval is distinct from 'APPROVED'::public.kibar_approval_status
+     or v_actor_role not in ('ADMIN'::public.kibar_role, 'SUPERADMIN'::public.kibar_role) then
+    raise exception 'Hanya ADMIN/SUPERADMIN yang disetujui dapat mengubah data administratif.'
+      using errcode = '42501';
+  end if;
+
+  -- Role assignment is a SUPERADMIN-only privilege. ADMIN may manage
+  -- ordinary account fields but cannot promote/demote any account.
+  if new.role is distinct from old.role
+     or new.requested_role is distinct from old.requested_role then
+    if v_actor_role <> 'SUPERADMIN'::public.kibar_role then
+      raise exception 'Hanya SUPERADMIN yang boleh mengubah role akun.'
+        using errcode = '42501';
+    end if;
+  end if;
+
+  -- ADMIN cannot alter protected fields on a SUPERADMIN account.
+  if old.role = 'SUPERADMIN'::public.kibar_role
+     and v_actor_role <> 'SUPERADMIN'::public.kibar_role then
+    raise exception 'ADMIN tidak memiliki kewenangan mengubah akun SUPERADMIN.'
+      using errcode = '42501';
+  end if;
+
+  return new;
+end;
+$$;)
   then
     raise exception 'Perubahan role, persetujuan, nomor login, dan status Petugas hanya boleh dilakukan ADMIN/SUPERADMIN.'
       using errcode = '42501';
