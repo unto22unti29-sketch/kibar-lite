@@ -1018,7 +1018,7 @@ function reportMessage(message,bad=false){const el=$("reportMsg");el.textContent
 function reportDownload(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
 async function reportFetchAll(table,select,filterColumn,ids){
  const out=[],pageSize=500;
- for(let start=0;start<10000;start+=pageSize){
+ for(let start=0;start<100000;start+=pageSize){
   let q=sb.from(table).select(select).order(table==="inseminations"?"ib_date":table==="pkb_records"?"exam_date":"birth_date",{ascending:true}).range(start,start+pageSize-1);
   if(filterColumn==="created_by")q=q.eq("created_by",me.id);
   else if(filterColumn==="insemination_id")q=q.in("insemination_id",ids);
@@ -1033,21 +1033,20 @@ async function loadPetugasReport(){
  reportState.loading=true;$("refreshReport").disabled=true;$("reportPreview").textContent="Mengambil data operasional…";
  try{
   const year=Number($("reportYear").value);
-  const inseminations=await reportFetchAll("inseminations","*","created_by");
+  const inseminations=await reportFetchAll("inseminations","id,created_by,ib_date,farmer_name,animal_name,district,village,dam_type,dam_age_years,bull,batch,animal_id,ib_number","created_by");
   const ids=inseminations.map(x=>x.id);
   let pkbRecords=[],birthRecords=[];
   for(let i=0;i<ids.length;i+=100){
    const chunk=ids.slice(i,i+100);
    const [p,b]=await Promise.all([
-    sb.from("pkb_records").select("*").in("insemination_id",chunk).order("exam_date").limit(5000),
-    sb.from("birth_records").select("*").in("insemination_id",chunk).order("birth_date").limit(5000)
+    reportFetchAll("pkb_records","id,insemination_id,exam_date,status,is_superseded,is_manual_override,pregnancy_age_months,correction_reason","insemination_id",chunk),
+    reportFetchAll("birth_records","id,insemination_id,birth_date,calf_name,calf_sex,is_superseded,is_manual_override,confirmation_status,expected_birth_date","insemination_id",chunk)
    ]);
-   if(p.error)throw p.error;if(b.error)throw b.error;
-   pkbRecords.push(...(p.data||[]));birthRecords.push(...(b.data||[]));
+   pkbRecords.push(...p);birthRecords.push(...b);
   }
   const animalIds=[...new Set(inseminations.map(x=>x.animal_id).filter(Boolean))],animals=[];
   for(let i=0;i<animalIds.length;i+=100){
-   const {data,error}=await sb.from("animals").select("*").in("id",animalIds.slice(i,i+100));
+   const {data,error}=await sb.from("animals").select("id,farmer_name,animal_name,district,village,dam_type").in("id",animalIds.slice(i,i+100));
    if(error)throw error;animals.push(...(data||[]));
   }
   const {buildCanonicalReport}=await import("./src/document-converter/canonical-report.js");
