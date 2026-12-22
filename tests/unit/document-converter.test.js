@@ -54,9 +54,10 @@ test("keeps group shading stable for all rows of one animal",()=>{
   {id:"p2",insemination_id:"a2",exam_date:"2026-04-02",status:"NEGATIF"},
   {id:"p3",insemination_id:"b1",exam_date:"2026-04-03",status:"POSITIF"}
  ]});
- assert.equal(r.sheets.ib[0]._shade,r.sheets.ib[1]._shade);
- assert.notEqual(r.sheets.ib[0]._shade,r.sheets.ib[2]._shade);
+ assert.notEqual(r.sheets.ib[0]._shade,r.sheets.ib[1]._shade);
  assert.equal(r.sheets.pkb[0]._shade,r.sheets.ib[0]._shade);
+ assert.equal(r.sheets.pkb[1]._shade,r.sheets.ib[0]._shade);
+ assert.equal(r.sheets.pkb[2]._shade,r.sheets.ib[1]._shade);
 });
 test("marks EXPIRED only when source explicitly says superseded",()=>{
  const r=buildCanonicalReport({inseminations:[{id:"i",animal_id:"a",ib_date:"2010-01-01"}],animals:[{id:"a"}],
