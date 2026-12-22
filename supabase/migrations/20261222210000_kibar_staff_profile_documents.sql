@@ -120,6 +120,7 @@ begin
        select 1 from public.profiles actor
        where actor.id = auth.uid()
          and actor.role in ('ADMIN','SUPERADMIN')
+         and actor.approval_status = 'APPROVED'
      )
   then
     raise exception 'Perubahan role, persetujuan, nomor login, dan status Petugas hanya boleh dilakukan ADMIN/SUPERADMIN.'
@@ -147,7 +148,9 @@ as $
 begin
   if auth.uid() is null or not exists (
     select 1 from public.profiles actor
-    where actor.id = auth.uid() and actor.role in ('ADMIN','SUPERADMIN')
+    where actor.id = auth.uid()
+      and actor.role in ('ADMIN','SUPERADMIN')
+      and actor.approval_status = 'APPROVED'
   ) then
     raise exception 'Hanya ADMIN atau SUPERADMIN yang dapat mengubah status akun petugas.'
       using errcode = '42501';
