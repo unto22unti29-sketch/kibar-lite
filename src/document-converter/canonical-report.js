@@ -22,7 +22,7 @@ const ageAt = v => {
   const m=Math.round(Number(v)*12);
   return Math.floor(m/12)+" tahun "+(m%12)+" bulan";
 };
-const expired = (d,superseded,before) => superseded ? MARK.EXPIRED : (before && date(d) && date(d)<date(before) ? MARK.EXPIRED : "");
+const expired = (_d,superseded) => superseded ? MARK.EXPIRED : "";
 const headers = {
  ib:["No","Nama Peternak","Alamat","Nama Ternak","Tanggal IB","Jenis Indukan","Usia Indukan","Kode Bull","Kode Batch","IB 1","IB 2","IB 3","IB Lain"],
  pkb:["No","Nama Peternak","Nama Ternak","IB Ke-","Tanggal IB (acuan)","Tanggal PKB","Hasil PKB","Keterangan"],
@@ -38,7 +38,7 @@ const fields = {
 };
 export const CSV_FIELDS_BY_SHEET = Object.freeze(fields);
 
-export function buildCanonicalReport(input={}, {year=null,classifyExpiredBefore=null}={}) {
+export function buildCanonicalReport(input={}, {year=null}={}) {
  const ibs=Array.isArray(input.inseminations)?input.inseminations:[];
  const animals=new Map((input.animals||[]).map(a=>[s(a.id),a]));
  const pkbs=Array.isArray(input.pkbRecords)?input.pkbRecords:[];
@@ -95,7 +95,7 @@ export function buildCanonicalReport(input={}, {year=null,classifyExpiredBefore=
   if(!ib) addException("PKB",p.id,"Relasi insemination_id tidak ditemukan");
   return {no:i+1,farmer:s(a?.farmer_name)||s(ib?.farmer_name),animalName:s(a?.animal_name)||s(ib?.animal_name)||idStatus,
    ibNumber:ib?.ib_number??"",ibDate:formatDate(ib?.ib_date),pkbDate:formatDate(p.exam_date),result:s(p.status),
-   notes:expired(p.exam_date,p.is_superseded,classifyExpiredBefore),_key:ib?animalKey(ib):"",_shade:ib?(groupOrder.get(animalKey(ib))??0)%2:0};
+   notes:expired(p.exam_date,p.is_superseded),_key:ib?animalKey(ib):"",_shade:ib?(groupOrder.get(animalKey(ib))??0)%2:0};
  });
  const birthRows=births.filter(b=>inYear(b.birth_date,year)).sort((a,b)=>{
   const ai=ibById.get(s(a.insemination_id)),bi=ibById.get(s(b.insemination_id));
@@ -107,7 +107,7 @@ export function buildCanonicalReport(input={}, {year=null,classifyExpiredBefore=
    .sort((x,y)=>millis(y.exam_date)-millis(x.exam_date))[0];
   return {no:i+1,farmer:s(a?.farmer_name)||s(ib?.farmer_name),motherName:s(a?.animal_name)||s(ib?.animal_name)||idStatus,
    ibDate:formatDate(ib?.ib_date),positivePkbDate:formatDate(positive?.exam_date),birthDate:formatDate(b.birth_date),
-   childNumber:1,childName:s(b.calf_name),sex:s(b.calf_sex),notes:expired(b.birth_date,b.is_superseded,classifyExpiredBefore),
+   childNumber:1,childName:s(b.calf_name),sex:s(b.calf_sex),notes:expired(b.birth_date,b.is_superseded),
    _key:ib?animalKey(ib):"",_shade:ib?(groupOrder.get(animalKey(ib))??0)%2:0};
  });
  return {version:CONVERTER_VERSION,year:year?Number(year):null,exceptions,sheets:{ib:ibRows,pkb:pkbRows,birth:birthRows,exceptions},
