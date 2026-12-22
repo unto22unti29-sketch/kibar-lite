@@ -1177,7 +1177,7 @@ async function loadUsers(){
  $('userList').innerHTML=error?esc(error.message):(data||[]).map(p=>{
   const r=p.role||p.requested_role,allowed=me.id!==p.id&&(me.role==='SUPERADMIN'?r!=='SUPERADMIN':['PETUGAS','PETERNAK'].includes(r));
   const req=requests.find(x=>x.user_id===p.id);
-  return '<div class="row"><div><b>'+esc(p.full_name)+'</b><small>'+esc(p.phone)+'</small></div><div>'+esc(r)+' · '+esc(p.approval_status)+(allowed?' <button class="approve" data-reset="'+p.id+'">Reset Password</button>':'')+(allowed&&req?' <button class="approve" data-approve-password="'+req.id+'">TERIMA PENGAJUAN RESET PASSWORD</button>':'')+'</div></div>';
+  return '<div class="row"><div><b>'+esc(p.full_name)+'</b><small>'+esc(p.phone)+'</small></div><div>'+esc(r)+' · '+esc(p.approval_status)+(allowed?' <button class="approve" data-reset="'+p.id+'">Reset Password</button>':'')+(allowed&&req?.status==='PENDING'?' <button class="approve" data-approve-password="'+req.id+'">TERIMA PENGAJUAN RESET PASSWORD</button>':(allowed&&req?.status==='PROCESSING'?' <small>RESET PASSWORD SEDANG DIPROSES</small>':''))+'</div></div>';
  }).join('')||'Belum ada pengguna.';
  document.querySelectorAll('[data-reset]').forEach(b=>b.onclick=async()=>{
   const p=(data||[]).find(x=>x.id===b.dataset.reset);if(!p)return;
