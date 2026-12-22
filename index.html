@@ -1081,12 +1081,37 @@ $("exportXlsx").onclick=async()=>{
  if(!reportState.report||reportState.loadedYear!==Number($("reportYear").value))await loadPetugasReport();
  if(!reportState.report)return;
  try{
-  const XLSX=await import("https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs");
+  if(!window.ExcelJS){
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
+    script.onload=resolve;script.onerror=()=>reject(new Error("Pustaka ExcelJS gagal dimuat dari CDN"));document.head.appendChild(script);
+   });
+  }
+  const ExcelJS=window.ExcelJS;if(!ExcelJS?.Workbook)throw new Error("ExcelJS tidak tersedia");
   const {CSV_HEADERS,CSV_FIELDS_BY_SHEET}=await import("./src/document-converter/canonical-report.js");
-  const wb=XLSX.utils.book_new(),selected=$("reportType").value,keys=selected==="all"?reportSheets:[selected];
-  for(const key of keys){const fields=CSV_FIELDS_BY_SHEET[key],rows=reportState.report.sheets[key].map(row=>Object.fromEntries(fields.map((field,i)=>[CSV_HEADERS[key][i],row[field]??""])));const ws=XLSX.utils.json_to_sheet(rows);ws["!cols"]=CSV_HEADERS[key].map(h=>({wch:Math.max(12,h.length+2)}));XLSX.utils.book_append_sheet(wb,ws,key.toUpperCase());}
-  XLSX.writeFile(wb,"KIBAR_PETUGAS_"+reportState.loadedYear+".xlsx");reportMessage("File Excel berhasil dibentuk di browser.");
- }catch(error){reportMessage("Excel belum dapat dibuat karena pustaka spreadsheet tidak berhasil dimuat: "+(error?.message||"koneksi CDN gagal"),true);}
+  const wb=new ExcelJS.Workbook();wb.creator="KIBAR";wb.subject="Rekap data operasional Petugas";wb.title="KIBAR Petugas "+reportState.loadedYear;wb.created=new Date();wb.modified=new Date();
+  const selected=$("reportType").value,keys=selected==="all"?reportSheets:[selected];
+  for(const key of keys){
+   const fields=CSV_FIELDS_BY_SHEET[key],headers=CSV_HEADERS[key],rows=reportState.report.sheets[key];
+   const ws=wb.addWorksheet(({ib:"IB",pkb:"PKB",birth:"Kelahiran",exceptions:"Pengecualian"})[key]);
+   ws.views=[{state:"frozen",ySplit:1}];
+   ws.pageSetup={paperSize:ws.PAPERSIZE_A4,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:"1:1"};
+   ws.pageMargins={left:0.25,right:0.25,top:0.5,bottom:0.55,header:0.2,footer:0.25};
+   ws.headerFooter={oddFooter:"&LKIBAR Petugas&RHalaman &P dari &N"};
+   ws.columns=headers.map((header,i)=>({header,key:fields[i],width:Math.min(34,Math.max(13,header.length+3))}));
+   const h=ws.getRow(1);h.height=28;h.eachCell(cell=>{cell.font={bold:true,color:{argb:"FF17324D"}};cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFEAF2FB"}};cell.alignment={vertical:"middle",wrapText:true};cell.border={bottom:{style:"thin",color:{argb:"FFB8C9D8"}}};});
+   rows.forEach((item,index)=>{
+    const row=ws.addRow(Object.fromEntries(fields.map(field=>[field,item[field]??""])));row.height=22;
+    const shade=key==="exceptions"?(index%2===0?0:1):(item._shade?1:0);
+    row.eachCell(cell=>{cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:shade?"FFFFFFFF":"FFF1F4F7"}};cell.alignment={vertical:"middle",wrapText:true};cell.border={bottom:{style:"hair",color:{argb:"FFE0E7EE"}}};});
+   });
+   ws.autoFilter={from:{row:1,column:1},to:{row:1,column:headers.length}};
+   ws.pageSetup.printArea="A1:"+ws.getColumn(headers.length).letter+Math.max(1,rows.length+1);
+  }
+  const buffer=await wb.xlsx.writeBuffer();
+  reportDownload("KIBAR_PETUGAS_"+reportState.loadedYear+".xlsx",new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  reportMessage("Excel berhasil dibuat: "+keys.length+" sheet, warna kelompok ternak, filter, header beku, dan setelan cetak A4 landscape.");
+ }catch(error){reportMessage("Excel belum dapat dibuat: "+(error?.message||"kesalahan tidak diketahui"),true);}
 };
 $("exportPdf").onclick=async()=>{
  if(!reportState.report||reportState.loadedYear!==Number($("reportYear").value))await loadPetugasReport();
