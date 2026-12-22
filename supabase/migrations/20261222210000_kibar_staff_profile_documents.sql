@@ -134,6 +134,7 @@ begin
   where p.id = auth.uid();
 
   if v_actor_approval is distinct from 'APPROVED'::public.kibar_approval_status
+     or v_actor_role is null
      or v_actor_role not in ('ADMIN'::public.kibar_role, 'SUPERADMIN'::public.kibar_role) then
     raise exception 'Hanya ADMIN/SUPERADMIN yang disetujui dapat mengubah data administratif.'
       using errcode = '42501';
