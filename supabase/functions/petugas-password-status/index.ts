@@ -7,7 +7,12 @@ Deno.serve(async(req)=>{if(req.method==="OPTIONS")return new Response("ok",{head
  const uc=createClient(url,anon,{global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false,autoRefreshToken:false}});const {data:u,error:ue}=await uc.auth.getUser(token);if(ue||!u.user)return reply({error:"Sesi tidak valid."},401);
  const {data:p}=await uc.from("profiles").select("role,approval_status").eq("id",u.user.id).maybeSingle();if(!p||p.role!=="PETUGAS"||p.approval_status!=="APPROVED")return reply({error:"Akses ditolak."},403);
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data:r,error}=await admin.from("petugas_password_requests").select("status,requested_at,expires_at").eq("user_id",u.user.id).order("requested_at",{ascending:false}).limit(1).maybeSingle();
+ const {data:r,error}=await admin.from("petugas_password_requests").select("id,status,requested_at,expires_at").eq("user_id",u.user.id).order("requested_at",{ascending:false}).limit(1).maybeSingle();
  if(error)return reply({error:"Status pengajuan tidak dapat dibaca."},500);
+ if(r?.status==="PENDING"&&new Date(r.expires_at).getTime()<=Date.now()){
+  const {error:expireError}=await admin.from("petugas_password_requests").update({status:"EXPIRED",password_ciphertext:"",password_iv:""}).eq("id",r.id).eq("status","PENDING");
+  if(expireError)return reply({error:"Status pengajuan belum dapat diperbarui."},500);
+  r.status="EXPIRED";
+ }
  return reply({status:r?.status??"NONE",requested_at:r?.requested_at??null,expires_at:r?.expires_at??null});
 }catch{return reply({error:"Gagal membaca status pengajuan."},500)}});
