@@ -20,7 +20,7 @@ Deno.serve(async(req)=>{
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:keyData,error:keyError}=await admin.rpc("kibar_get_password_request_key");
   if(keyError||!keyData)return reply({error:"Layanan keamanan belum siap."},500);
-  const raw=Uint8Array.from(atob(keyData),c=>c.charCodeAt(0));
+  const raw=Uint8Array.from(keyData.match(/.{2}/g)!,pair=>parseInt(pair,16));
   const key=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["encrypt"]);
   const iv=crypto.getRandomValues(new Uint8Array(12));
   const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(password));
