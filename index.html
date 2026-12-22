@@ -1122,10 +1122,14 @@ $('sendProfileDocuments').onclick=async()=>{
  }finally{btn.disabled=false;}
 };
 async function checkPetugasPasswordRequest(showPending=true){
- const box=$('profilePasswordMsg');const {data,error}=await sb.functions.invoke('petugas-password-status',{body:{}});
+ const {data,error}=await sb.functions.invoke('petugas-password-status',{body:{}});
  if(error||data?.error){if(showPending)profileNotice('profilePasswordMsg','Status pengajuan belum dapat diperiksa. Coba lagi.',true);return}
- if(data.status==='APPROVED'){
+ if(data.status==='APPROVED'&&data.notify_approval===true){
   const modal=$('passwordApprovedModal');modal.classList.remove('hide');modal.style.display='flex';return;
+ }
+ if(data.status==='APPROVED'){
+  if(showPending)profileNotice('profilePasswordMsg','Password telah disetujui. Silakan login ulang jika notifikasi persetujuan sudah ditampilkan pada sesi ini.',false);
+  return;
  }
  if(data.status==='PENDING'||data.status==='PROCESSING')profileNotice('profilePasswordMsg','Pengajuan password masih menunggu persetujuan Admin/Super Admin.',false);
  else if(data.status==='EXPIRED'||data.status==='FAILED'||data.status==='SUPERSEDED')profileNotice('profilePasswordMsg','Pengajuan terakhir tidak aktif ('+data.status+'). Silakan ajukan kembali.',true);
@@ -1144,7 +1148,7 @@ $('profilePasswordForm').onsubmit=async e=>{
 };
 $('checkPasswordRequest').onclick=()=>checkPetugasPasswordRequest(true);
 $('passwordApprovedLogin').onclick=async()=>{const b=$('passwordApprovedLogin');b.disabled=true;await sb.auth.signOut();location.href='/petugas/'};
-// Status reset password hanya diperiksa setelah Petugas menekan tombol PERIKSA STATUS PENGAJUAN. Tidak ada polling otomatis saat membuka atau menggulir Profil.
+if(!window.kibarPasswordApprovalPoll){window.kibarPasswordApprovalPoll=setInterval(()=>{if(me?.role==='PETUGAS'&&currentPage==='profile')checkPetugasPasswordRequest(false)},5000)}
 async function loadStaff(){
  const box=$('staffList');box.textContent='Memuat data petugas…';
  const {data,error}=await sb.from('profiles').select('id,full_name,phone,work_district,staff_account_status,created_at').eq('role','PETUGAS').eq('approval_status','APPROVED').order('full_name',{ascending:true}).limit(1000);
