@@ -27,7 +27,7 @@ Deno.serve(async(req)=>{
   const {data:claim,error:claimError}=await admin.from("petugas_password_requests").update({status:"PROCESSING",decided_by:actorId}).eq("id",requestId).eq("status","PENDING").select("id").maybeSingle();
   if(claimError||!claim)return reply({error:"Pengajuan sedang diproses oleh admin lain."},409);
   const {data:keyData,error:keyError}=await admin.rpc("kibar_get_password_request_key");if(keyError||!keyData)throw new Error("KEY_UNAVAILABLE");
-  const raw=Uint8Array.from(atob(keyData),c=>c.charCodeAt(0));
+  const raw=Uint8Array.from(keyData.match(/.{2}/g)!,pair=>parseInt(pair,16));
   const key=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["decrypt"]);
   const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:Uint8Array.from(atob(reqRow.password_iv),c=>c.charCodeAt(0))},key,Uint8Array.from(atob(reqRow.password_ciphertext),c=>c.charCodeAt(0)));
   const password=new TextDecoder().decode(plain);
