@@ -8,8 +8,8 @@ create table if not exists public.ib_batch_ownership (
   bull_key text not null,
   bull_value text not null,
   first_insemination_id uuid not null,
-  ownership_basis text not null default 'EARLIEST_HISTORICAL_IB'
-    check (ownership_basis = 'EARLIEST_HISTORICAL_IB'),
+  ownership_basis text not null default 'FIRST_NEW_OPERATIONAL_IB'
+    check (ownership_basis = 'FIRST_NEW_OPERATIONAL_IB'),
   created_at timestamptz not null default now(),
   constraint ib_batch_ownership_batch_key_nonempty check (length(batch_key) > 0),
   constraint ib_batch_ownership_bull_key_nonempty check (length(bull_key) > 0)
@@ -60,6 +60,12 @@ begin
   for update;
 
   if not found then
+    -- An UPDATE to a legacy row must never claim ownership retroactively.
+    -- Ownership is established only by a new INSERT after this migration.
+    if tg_op = 'UPDATE' then
+      return new;
+    end if;
+
     insert into public.ib_batch_ownership
       (batch_key, batch_value, bull_key, bull_value, first_insemination_id)
     values
