@@ -1144,7 +1144,7 @@ $('profilePasswordForm').onsubmit=async e=>{
 };
 $('checkPasswordRequest').onclick=()=>checkPetugasPasswordRequest(true);
 $('passwordApprovedLogin').onclick=async()=>{const b=$('passwordApprovedLogin');b.disabled=true;await sb.auth.signOut();location.href='/petugas/'};
-if(!window.kibarPasswordApprovalPoll){window.kibarPasswordApprovalPoll=setInterval(()=>{if(me?.role==='PETUGAS'&&currentPage==='profile')checkPetugasPasswordRequest(false)},20000)}
+// Status reset password hanya diperiksa setelah Petugas menekan tombol PERIKSA STATUS PENGAJUAN. Tidak ada polling otomatis saat membuka atau menggulir Profil.
 async function loadStaff(){
  const box=$('staffList');box.textContent='Memuat data petugas…';
  const {data,error}=await sb.from('profiles').select('id,full_name,phone,work_district,staff_account_status,created_at').eq('role','PETUGAS').eq('approval_status','APPROVED').order('full_name',{ascending:true}).limit(1000);
