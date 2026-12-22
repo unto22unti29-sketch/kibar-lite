@@ -160,11 +160,13 @@ test.describe('KIBAR 8.1A - migration security contracts', () => {
     expect(migration).toContain("old.role = 'SUPERADMIN'::public.kibar_role");
   });
 
-  test('staff document batch uploads metadata atomically and cleans uploaded objects after failure', async ({ page }) => {
-    const source = (await page.locator('script').allTextContents()).join('\\n');
+  test('staff document batch uploads metadata atomically and cleans uploaded objects after failure', async () => {
+    // This is a source-contract test: read the checked-in application source
+    // directly instead of depending on browser navigation or script execution.
+    const source = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
     expect(source).toContain('const uploadedPaths=[],metadataRows=[]');
-    expect(source).toContain('insert(metadataRows).select');
-    expect(source).toContain('remove(uploadedPaths)');
+    expect(source).toContain("sb.from('staff_support_documents').insert(metadataRows).select('id')");
+    expect(source).toContain("sb.storage.from('staff-private').remove(uploadedPaths)");
     expect(source).toContain('Tidak ada metadata batch yang dinyatakan berhasil.');
   });
 });
