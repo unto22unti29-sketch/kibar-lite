@@ -886,7 +886,7 @@ body.staff-portal-body>div:first-child{display:none!important}
   <div id="recordsList"><div class="records-empty"><span>⌕</span><b>Masukkan nama terlebih dahulu</b><small>Nama peternak atau nama ternak wajib diisi untuk menampilkan hasil.</small></div></div>
  </div>
 </section>
-<section id="page-reminder-pkb" class="panel hide kb-reminder-page"><div class="kb-reminder-page-head"><div><span class="kb-reminder-kicker">PUSAT PENGINGAT</span><h2>☑️ Perlu Kunjungan PKB</h2><p class="muted">Daftar ternak yang perlu diperiksa PKB. Pilih ternak untuk membuka formulir PKB Ulang.</p></div><div class="kb-reminder-head-actions"><span id="reminderPkbListCount" class="kb-reminder-count" aria-live="polite">Memuat…</span><button type="button" class="approve" id="refreshRemindersPkb">↻ Muat ulang</button></div></div><div id="reminderPkbList" class="kb-reminder-list"><div class="kb-empty">Memuat daftar PKB…</div></div></section><section id="page-reminder-birth" class="panel hide kb-reminder-page"><div class="kb-reminder-page-head"><div><span class="kb-reminder-kicker">PUSAT PENGINGAT</span><h2>🐮 Perlu Kunjungan Kelahiran</h2><p class="muted">Daftar ternak dengan hasil PKB positif yang perlu diperiksa kelahirannya. Pilih ternak untuk membuka formulir Kelahiran.</p></div><div class="kb-reminder-head-actions"><span id="reminderBirthListCount" class="kb-reminder-count" aria-live="polite">Memuat…</span><button type="button" class="approve" id="refreshRemindersBirth">↻ Muat ulang</button></div></div><div id="reminderBirthList" class="kb-reminder-list"><div class="kb-empty">Memuat daftar kelahiran…</div></div></section><section id="page-reports" class="panel hide"><h2>Unduh Dokumen</h2><p class="muted">Unduh rekap data IB, PKB, dan kelahiran sesuai akses akun yang sedang masuk.</p><label class="field"><span>Jenis laporan</span><select id="reportType"><option value="all">Laporan Rekap Semua</option><option value="ib">Laporan IB</option><option value="pkb">Laporan PKB</option><option value="birth">Laporan Kelahiran</option></select></label><button class="primary" id="downloadReport">⇩ Unduh Laporan CSV</button><div id="reportMsg" class="notice hide"></div></section>
+<section id="page-reminder-pkb" class="panel hide kb-reminder-page"><div class="kb-reminder-page-head"><div><span class="kb-reminder-kicker">PUSAT PENGINGAT</span><h2>☑️ Perlu Kunjungan PKB</h2><p class="muted">Daftar ternak yang perlu diperiksa PKB. Pilih ternak untuk membuka formulir PKB Ulang.</p></div><div class="kb-reminder-head-actions"><span id="reminderPkbListCount" class="kb-reminder-count" aria-live="polite">Memuat…</span><button type="button" class="approve" id="refreshRemindersPkb">↻ Muat ulang</button></div></div><div id="reminderPkbList" class="kb-reminder-list"><div class="kb-empty">Memuat daftar PKB…</div></div></section><section id="page-reminder-birth" class="panel hide kb-reminder-page"><div class="kb-reminder-page-head"><div><span class="kb-reminder-kicker">PUSAT PENGINGAT</span><h2>🐮 Perlu Kunjungan Kelahiran</h2><p class="muted">Daftar ternak dengan hasil PKB positif yang perlu diperiksa kelahirannya. Pilih ternak untuk membuka formulir Kelahiran.</p></div><div class="kb-reminder-head-actions"><span id="reminderBirthListCount" class="kb-reminder-count" aria-live="polite">Memuat…</span><button type="button" class="approve" id="refreshRemindersBirth">↻ Muat ulang</button></div></div><div id="reminderBirthList" class="kb-reminder-list"><div class="kb-empty">Memuat daftar kelahiran…</div></div></section><section id="page-reports" class="panel hide"><h2>Unduh Dokumen</h2><p class="muted">Dokumen rekap Petugas berdasarkan data operasional yang dapat diakses akun ini. Data QA tidak disertakan.</p><div class="formgrid"><label class="field"><span>Tahun transaksi</span><select id="reportYear"></select></label><label class="field"><span>Jenis dokumen</span><select id="reportType"><option value="all">Semua sheet</option><option value="ib">IB</option><option value="pkb">PKB</option><option value="birth">Kelahiran</option></select></label></div><div class="kb-toolbar"><button type="button" id="exportCsv">Unduh CSV</button><button type="button" id="exportXlsx">Unduh Excel (.xlsx)</button><button type="button" id="exportPdf">Cetak / Simpan PDF</button><button type="button" id="refreshReport">Muat ulang data</button></div><div id="reportSummary" class="muted">Pilih tahun lalu muat data.</div><div id="reportMsg" class="notice hide" role="status" aria-live="polite"></div><div id="reportPreview" class="kb-empty">Data laporan belum dimuat.</div></section>
 <nav class="kb-bottom"><button data-page="home" class="active"><b>⌂</b>Beranda</button><button data-page="records"><b>▤</b>Riwayat</button><button data-page="reports"><b>▥</b>Laporan</button><button data-page="users" id="mobileProfile"><b><svg class="kb-icon" viewBox="0 0 64 64" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="21" r="12" fill="currentColor"/><path d="M9 56c1-13 10-21 23-21s22 8 23 21" fill="currentColor"/></svg></b>Profil</button></nav>
 </div></section></main><script>
 /* KIBAR login controls: isolated from the application bootstrap. */
@@ -1010,6 +1010,95 @@ async function loadReminders(force=false){
 $('refreshRemindersPkb').onclick=()=>loadReminders(true);
 $('refreshRemindersBirth').onclick=()=>loadReminders(true);
 document.querySelectorAll('[data-reminder-open]').forEach(button=>button.addEventListener('click',()=>showPage(button.dataset.reminderOpen==='PKB'?'reminder-pkb':'reminder-birth')));
+
+/* Smart Document Converter — PETUGAS only, read-only and RLS scoped. */
+const reportState={report:null,loadedYear:null,loading:false};
+const reportSheets=["ib","pkb","birth"];
+function reportMessage(message,bad=false){const el=$("reportMsg");el.textContent=message;el.className="notice "+(bad?"error":"ok");el.classList.remove("hide");}
+function reportDownload(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+async function reportFetchAll(table,select,filterColumn,ids){
+ const out=[],pageSize=500;
+ for(let start=0;start<10000;start+=pageSize){
+  let q=sb.from(table).select(select).order(table==="inseminations"?"ib_date":table==="pkb_records"?"exam_date":"birth_date",{ascending:true}).range(start,start+pageSize-1);
+  if(filterColumn==="created_by")q=q.eq("created_by",me.id);
+  else if(filterColumn==="insemination_id")q=q.in("insemination_id",ids);
+  else if(filterColumn==="id")q=q.in("id",ids);
+  const {data,error}=await q;if(error)throw error;out.push(...(data||[]));if(!data||data.length<pageSize)break;
+ }
+ return out;
+}
+async function loadPetugasReport(){
+ if(me?.role!=="PETUGAS"){reportMessage("Fitur dokumen saat ini hanya tersedia untuk akun PETUGAS.",true);return;}
+ if(reportState.loading)return;
+ reportState.loading=true;$("refreshReport").disabled=true;$("reportPreview").textContent="Mengambil data operasional…";
+ try{
+  const year=Number($("reportYear").value);
+  const inseminations=await reportFetchAll("inseminations","*","created_by");
+  const ids=inseminations.map(x=>x.id);
+  let pkbRecords=[],birthRecords=[];
+  for(let i=0;i<ids.length;i+=100){
+   const chunk=ids.slice(i,i+100);
+   const [p,b]=await Promise.all([
+    sb.from("pkb_records").select("*").in("insemination_id",chunk).order("exam_date").limit(5000),
+    sb.from("birth_records").select("*").in("insemination_id",chunk).order("birth_date").limit(5000)
+   ]);
+   if(p.error)throw p.error;if(b.error)throw b.error;
+   pkbRecords.push(...(p.data||[]));birthRecords.push(...(b.data||[]));
+  }
+  const animalIds=[...new Set(inseminations.map(x=>x.animal_id).filter(Boolean))],animals=[];
+  for(let i=0;i<animalIds.length;i+=100){
+   const {data,error}=await sb.from("animals").select("*").in("id",animalIds.slice(i,i+100));
+   if(error)throw error;animals.push(...(data||[]));
+  }
+  const {buildCanonicalReport}=await import("./src/document-converter/canonical-report.js");
+  reportState.report=buildCanonicalReport({inseminations,animals,pkbRecords,birthRecords},{year});
+  reportState.loadedYear=year;
+  const r=reportState.report;
+  $("reportSummary").textContent="Tahun "+year+" · IB "+r.sheets.ib.length+" · PKB "+r.sheets.pkb.length+" · Kelahiran "+r.sheets.birth.length+" · Pengecualian "+r.exceptions.length;
+  renderPetugasReportPreview();reportMessage("Data berhasil dimuat dari tabel operasional sesuai akses Petugas. Tidak ada data yang diubah.");
+ }catch(error){reportState.report=null;$("reportPreview").textContent="Data laporan gagal dimuat. "+(error?.message||"Kesalahan tidak diketahui");reportMessage("Pemuatan laporan gagal; tidak ada file yang dibuat.",true);}
+ finally{reportState.loading=false;$("refreshReport").disabled=false;}
+}
+function renderPetugasReportPreview(){
+ const r=reportState.report;if(!r)return;
+ const selected=$("reportType").value,keys=selected==="all"?reportSheets:[selected];
+ const labels={ib:"IB",pkb:"PKB",birth:"Kelahiran"};
+ $("reportPreview").innerHTML=keys.map(key=>{
+  const rows=r.sheets[key],columns=({ib:["no","farmer","animalName","ibDate","damType","damAge"],pkb:["no","farmer","animalName","ibDate","pkbDate","result","notes"],birth:["no","farmer","motherName","ibDate","positivePkbDate","birthDate","childName","sex"]})[key];
+  const heads=({ib:["No","Peternak","Nama Ternak","Tanggal IB","Jenis Indukan","Usia"],pkb:["No","Peternak","Nama Ternak","Tanggal IB","Tanggal PKB","Hasil","Keterangan"],birth:["No","Peternak","Indukan","Tanggal IB","PKB Positif","Tanggal Lahir","Nama Anak","Kelamin"]})[key];
+  return '<div class="panel" style="overflow:auto"><h3>'+labels[key]+' ('+rows.length+')</h3><table style="border-collapse:collapse;width:100%;font-size:12px"><thead><tr>'+heads.map(h=>'<th style="text-align:left;padding:8px;background:#eaf2fb;border-bottom:1px solid #d8e7f7">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.slice(0,20).map((row,i)=>'<tr style="background:'+(i%2?'#fff':'#f3f6f9')+'">'+columns.map(c=>'<td style="padding:8px;border-bottom:1px solid #e5edf5">'+String(row[c]??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(rows.length>20?'<small class="muted">Pratinjau 20 baris pertama.</small>':'')+'</div>';
+ }).join("");
+}
+$("refreshReport").onclick=loadPetugasReport;
+$("reportType").onchange=renderPetugasReportPreview;
+$("exportCsv").onclick=async()=>{
+ if(!reportState.report||reportState.loadedYear!==Number($("reportYear").value))await loadPetugasReport();
+ if(!reportState.report)return;
+ const {CSV_HEADERS,sheetCSV}=await import("./src/document-converter/canonical-report.js"),selected=$("reportType").value,keys=selected==="all"?reportSheets:[selected];
+ for(const key of keys)reportDownload("KIBAR_"+key.toUpperCase()+"_"+reportState.loadedYear+".csv","\ufeff"+sheetCSV(reportState.report,key),"text/csv;charset=utf-8");
+ reportMessage("CSV dibuat: "+keys.length+" file terpisah (satu file per sheet).");
+};
+$("exportXlsx").onclick=async()=>{
+ if(!reportState.report||reportState.loadedYear!==Number($("reportYear").value))await loadPetugasReport();
+ if(!reportState.report)return;
+ try{
+  const XLSX=await import("https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs");
+  const {CSV_HEADERS,CSV_FIELDS_BY_SHEET}=await import("./src/document-converter/canonical-report.js");
+  const wb=XLSX.utils.book_new(),selected=$("reportType").value,keys=selected==="all"?reportSheets:[selected];
+  for(const key of keys){const fields=CSV_FIELDS_BY_SHEET[key],rows=reportState.report.sheets[key].map(row=>Object.fromEntries(fields.map((field,i)=>[CSV_HEADERS[key][i],row[field]??""])));const ws=XLSX.utils.json_to_sheet(rows);ws["!cols"]=CSV_HEADERS[key].map(h=>({wch:Math.max(12,h.length+2)}));XLSX.utils.book_append_sheet(wb,ws,key.toUpperCase());}
+  XLSX.writeFile(wb,"KIBAR_PETUGAS_"+reportState.loadedYear+".xlsx");reportMessage("File Excel berhasil dibentuk di browser.");
+ }catch(error){reportMessage("Excel belum dapat dibuat karena pustaka spreadsheet tidak berhasil dimuat: "+(error?.message||"koneksi CDN gagal"),true);}
+};
+$("exportPdf").onclick=async()=>{
+ if(!reportState.report||reportState.loadedYear!==Number($("reportYear").value))await loadPetugasReport();
+ if(!reportState.report)return;
+ const {CSV_HEADERS,CSV_FIELDS_BY_SHEET}=await import("./src/document-converter/canonical-report.js"),selected=$("reportType").value,keys=selected==="all"?reportSheets:[selected],r=reportState.report;
+ const html=keys.map(key=>{const fields=CSV_FIELDS_BY_SHEET[key],rows=r.sheets[key];return '<section><h2>'+key.toUpperCase()+'</h2><table><thead><tr>'+CSV_HEADERS[key].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+fields.map(f=>'<td>'+String(row[f]??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></section>';}).join("");
+ const w=window.open("","_blank");if(!w){reportMessage("Popup diblokir browser. Izinkan popup untuk mencetak PDF.",true);return;}
+ w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>KIBAR Petugas '+r.year+'</title><style>@page{size:A4 landscape;margin:12mm}body{font:9px Arial,sans-serif;color:#172b40}h1{font-size:18px}h2{font-size:14px;margin:18px 0 8px}table{width:100%;border-collapse:collapse;table-layout:auto}thead{display:table-header-group}tr{break-inside:avoid}th,td{border:1px solid #ccd7e2;padding:4px;text-align:left;vertical-align:top}th{background:#eaf2fb}tbody tr:nth-child(odd){background:#f1f4f7}section{break-after:page}section:last-child{break-after:auto}.meta{margin-bottom:12px}</style></head><body><h1>KIBAR — Laporan Petugas</h1><div class="meta">Tahun transaksi: '+r.year+' · Dibuat: '+new Date().toLocaleString("id-ID")+'</div>'+html+'</body></html>');w.document.close();w.focus();setTimeout(()=>w.print(),500);reportMessage("Dokumen siap dicetak atau disimpan sebagai PDF melalui dialog cetak browser.");
+};
+(function initReportYear(){const el=$("reportYear"),now=new Date().getFullYear();for(let y=now;y>=now-10;y--)el.add(new Option(String(y),String(y)));})();
+
 function showPage(n,fromBack=false,skipHomeRefresh=false){if(!fromBack&&n!==currentPage)pageHistory.push(currentPage);currentPage=n;['home','profile','reminder-pkb','reminder-birth','history-all','ib-history','pkb-history','birth-history','spam','approvals','create','users','staff','ib','pkb','birth','records','reports','repair','animals'].forEach(x=>{const el=$('page-'+x);if(el)el.classList.toggle('hide',x!==n)});document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===n));$('pageTitle').textContent=({home:'Ringkasan',profile:'Profil Petugas','reminder-pkb':'Perlu Kunjungan PKB','reminder-birth':'Perlu Kunjungan Kelahiran','history-all':'Semua Riwayat','ib-history':'Riwayat IB','pkb-history':'Riwayat PKB','birth-history':'Riwayat Kelahiran',approvals:'Persetujuan Akun',create:'Buat Akun Cepat',users:'Pengguna',staff:'Data Petugas',ib:'Input IB',pkb:'Input PKB',birth:'Kelahiran',records:'Pencarian Data',reports:'Unduh Dokumen',repair:'Antrian Revisi',spam:'Spam',animals:'Data Ternak'})[n];document.querySelectorAll('.kb-bottom [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===n));if(n==='home'&&!skipHomeRefresh)loadDashboard();if(n==='profile')loadMyProfile();if(n==='reminder-pkb'||n==='reminder-birth')loadReminders();if(n==='history-all')loadUnifiedHistory();if(n==='ib-history')loadIbHistory();if(n==='pkb-history')loadPkbHistory();if(n==='birth-history')loadBirthHistory();if(n==='spam')loadSpam();if(n==='approvals')loadPending();if(n==='users')loadUsers();if(n==='staff')loadStaff();if(['ib','pkb','birth'].includes(n))loadOperationalOptions();if(n==='records'){setupRecordsFilters();loadRecords();}if(n==='repair')loadRepairQueue();if(n==='animals')loadAnimals();if(n==='home')loadSpamBadge()}$('backButton').onclick=()=>{const previous=pageHistory.pop()||'home';if(previous!==currentPage)showPage(previous,true)};document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.page));async function loadPending(){const {data,error}=await sb.from('profiles').select('id,full_name,phone,requested_role,approval_status,created_at').eq('approval_status','PENDING').order('created_at');if(error){$('pendingList').textContent='Gagal memuat: '+error.message;return}if(!data?.length){$('pendingList').textContent='Tidak ada permohonan yang menunggu.';return}$('pendingList').innerHTML=data.map(p=>'<div class="row"><div><b>'+esc(p.full_name)+'</b><small>'+esc(p.phone)+' · '+esc(p.requested_role)+'</small></div><div><span class="status">PENDING</span> '+(p.requested_role==='ADMIN'&&me.role!=='SUPERADMIN'?'<small>Perlu SUPERADMIN</small>':'<button class="approve" data-approve="'+p.id+'">Setujui</button>')+'</div></div>').join('');document.querySelectorAll('[data-approve]').forEach(b=>b.onclick=()=>approve(b.dataset.approve,data.find(p=>p.id===b.dataset.approve)))}
 async function approve(id,p){if(p.requested_role==='ADMIN'&&me.role!=='SUPERADMIN')return alert('Hanya SUPERADMIN dapat menyetujui ADMIN.');const {error}=await sb.from('profiles').update({role:p.requested_role,approval_status:'APPROVED',approved_at:new Date().toISOString(),approved_by:me.id}).eq('id',id);if(error)return alert(error.message);await sb.from('kibar_audit_logs').insert({actor_id:me.id,entity_type:'profile',entity_id:id,action:'REGISTRATION_APPROVED',new_values:{role:p.requested_role,approval_status:'APPROVED'},source:'admin_approval'});loadPending()}
 
