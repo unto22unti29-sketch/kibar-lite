@@ -9,6 +9,8 @@ on:
     branches:
       - main
       - master
+      - feat/petugas-password-approval
+  workflow_dispatch:
 
 jobs:
   unit:
