@@ -1025,7 +1025,42 @@ $('myProfileForm').onsubmit=async e=>{e.preventDefault();const btn=$('saveMyProf
  }catch(err){profileNotice('profileUploadMsg','Gagal menyimpan profil: '+err.message,true)}finally{btn.disabled=false;btn.textContent='SIMPAN PROFIL';}};
 $('profileSupportFiles').onchange=()=>{const files=[...($('profileSupportFiles').files||[])],box=$('profileFilesPreview');box.innerHTML='';if(files.length>3){box.textContent='Maksimal 3 file dalam satu pengiriman.';return;}if(!files.length){box.textContent='Belum ada file dipilih.';return;}files.forEach((f,i)=>{const item=document.createElement('div');item.className='row';const label=document.createElement('div');const name=document.createElement('b');name.textContent=(i+1)+'. '+f.name;const meta=document.createElement('small');meta.textContent=(f.type||'Format tidak dikenal')+' · '+Math.ceil(f.size/1024)+' KB · '+(f.size<=5242880?'Siap diunggah':'Melebihi 5 MB');label.append(name,meta);item.append(label);box.append(item);});};
 async function loadMyProfileDocuments(){const box=$('myProfileDocuments');const {data,error}=await sb.from('staff_support_documents').select('id,file_name,file_size,storage_path,created_at').eq('user_id',me.id).order('created_at',{ascending:false});if(error){box.textContent='Gagal memuat dokumen: '+error.message;return;}if(!data?.length){box.textContent='Belum ada dokumen yang dikirim.';return;}box.innerHTML=data.map(d=>'<div class="row"><div><b>'+esc(d.file_name)+'</b><small>'+new Date(d.created_at).toLocaleString('id-ID')+' · '+Math.ceil(d.file_size/1024)+' KB</small></div><button type="button" class="approve" data-own-doc="'+d.id+'">Lihat</button></div>').join('');box.querySelectorAll('[data-own-doc]').forEach(b=>b.onclick=async()=>{const d=data.find(x=>x.id===b.dataset.ownDoc);const s=await sb.storage.from('staff-private').createSignedUrl(d.storage_path,300);if(s.error)return alert(s.error.message);window.open(s.data.signedUrl,'_blank','noopener');});}
-$('sendProfileDocuments').onclick=async()=>{const files=[...($('profileSupportFiles').files||[])],btn=$('sendProfileDocuments');if(!files.length)return profileNotice('profileUploadMsg','Pilih dokumen terlebih dahulu.',true);if(files.length>3)return profileNotice('profileUploadMsg','Maksimal 3 file dalam satu pengiriman.',true);if(files.some(f=>!['application/pdf','image/jpeg'].includes(f.type)||f.size>5242880))return profileNotice('profileUploadMsg','Format hanya PDF/JPG, maksimal 5 MB per file.',true);btn.disabled=true;try{for(const f of files){const path='documents/'+me.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');const up=await sb.storage.from('staff-private').upload(path,f,{contentType:f.type,upsert:false});if(up.error)throw up.error;const row=await sb.from('staff_support_documents').insert({user_id:me.id,file_name:f.name,mime_type:f.type,file_size:f.size,storage_path:path});if(row.error){await sb.storage.from('staff-private').remove([path]);throw row.error;}}$('profileSupportFiles').value='';$('profileFilesPreview').textContent='Belum ada file dipilih.';profileNotice('profileUploadMsg','Dokumen berhasil dikirim. Admin dan Superadmin dapat memeriksanya.');await loadMyProfileDocuments();}catch(err){profileNotice('profileUploadMsg','Pengiriman gagal: '+err.message,true)}finally{btn.disabled=false;}};
+$('sendProfileDocuments').onclick=async()=>{
+ const files=[...($('profileSupportFiles').files||[])],btn=$('sendProfileDocuments');
+ if(!files.length)return profileNotice('profileUploadMsg','Pilih dokumen terlebih dahulu.',true);
+ if(files.length>3)return profileNotice('profileUploadMsg','Maksimal 3 file dalam satu pengiriman.',true);
+ if(files.some(f=>!['application/pdf','image/jpeg'].includes(f.type)||f.size>5242880))return profileNotice('profileUploadMsg','Format hanya PDF/JPG, maksimal 5 MB per file.',true);
+ btn.disabled=true;
+ const uploadedPaths=[],insertedDocumentIds=[];
+ try{
+  for(const f of files){
+   const path='documents/'+me.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+   const up=await sb.storage.from('staff-private').upload(path,f,{contentType:f.type,upsert:false});
+   if(up.error)throw up.error;
+   uploadedPaths.push(path);
+   const row=await sb.from('staff_support_documents').insert({user_id:me.id,file_name:f.name,mime_type:f.type,file_size:f.size,storage_path:path}).select('id').single();
+   if(row.error)throw row.error;
+   insertedDocumentIds.push(row.data.id);
+  }
+  $('profileSupportFiles').value='';
+  $('profileFilesPreview').textContent='Belum ada file dipilih.';
+  profileNotice('profileUploadMsg','Dokumen berhasil dikirim.');
+  await loadMyProfileDocuments();
+ }catch(err){
+  let cleanupMessage='';
+  let metadataCleanupFailed=false;
+  if(insertedDocumentIds.length){
+   const cleanupRows=await sb.from('staff_support_documents').delete().in('id',insertedDocumentIds).eq('user_id',me.id);
+   if(cleanupRows.error){metadataCleanupFailed=true;cleanupMessage=' Metadata unggahan parsial belum berhasil dibersihkan: '+cleanupRows.error.message;}
+  }
+  if(!metadataCleanupFailed&&uploadedPaths.length){
+   const cleanupFiles=await sb.storage.from('staff-private').remove(uploadedPaths);
+   if(cleanupFiles.error)cleanupMessage=' Sebagian file unggahan gagal dibersihkan otomatis: '+cleanupFiles.error.message;
+  }
+  profileNotice('profileUploadMsg','Pengiriman gagal: '+err.message+'. Sistem mencoba membatalkan seluruh unggahan dalam batch.'+cleanupMessage,true);
+  await loadMyProfileDocuments();
+ }finally{btn.disabled=false;}
+};
 $('profilePasswordForm').onsubmit=async e=>{e.preventDefault();const next=$('profileNewPassword').value,confirmPass=$('profileConfirmPassword').value;if(next.length<8)return profileNotice('profilePasswordMsg','Password baru minimal 8 karakter.',true);if(next!==confirmPass)return profileNotice('profilePasswordMsg','Konfirmasi password tidak sama.',true);profileNotice('profilePasswordMsg','Pengiriman konfirmasi WhatsApp belum diaktifkan: proyek belum memiliki penyedia/pengirim WhatsApp terhubung. Password tidak diubah dan tidak ada tautan palsu yang diklaim terkirim.',true);};
 async function loadStaff(){
  const box=$('staffList');box.textContent='Memuat data petugas…';
