@@ -1124,11 +1124,19 @@ $('sendProfileDocuments').onclick=async()=>{
 async function checkPetugasPasswordRequest(showPending=true){
  const {data,error}=await sb.functions.invoke('petugas-password-status',{body:{}});
  if(error||data?.error){if(showPending)profileNotice('profilePasswordMsg','Status pengajuan belum dapat diperiksa. Coba lagi.',true);return}
- if(data.status==='APPROVED'&&data.notify_approval===true){
-  const modal=$('passwordApprovedModal');modal.classList.remove('hide');modal.style.display='flex';return;
+ if(data.status==='APPROVED'&&data.notify_approval===true&&data.request_id){
+  const seenKey='kibar_password_approval_seen_'+data.request_id;
+  let alreadySeen=false;
+  try{alreadySeen=localStorage.getItem(seenKey)==='1'}catch{window.__kibarPasswordApprovalSeen??=new Set();alreadySeen=window.__kibarPasswordApprovalSeen.has(data.request_id)}
+  if(!alreadySeen){
+   try{localStorage.setItem(seenKey,'1')}catch{window.__kibarPasswordApprovalSeen??=new Set();window.__kibarPasswordApprovalSeen.add(data.request_id)}
+   const modal=$('passwordApprovedModal');modal.classList.remove('hide');modal.style.display='flex';
+   sb.functions.invoke('petugas-password-status',{body:{acknowledge_request_id:data.request_id}}).catch(err=>console.warn('Acknowledgement not persisted yet:',err));
+  }
+  return;
  }
  if(data.status==='APPROVED'){
-  if(showPending)profileNotice('profilePasswordMsg','Password telah disetujui. Silakan login ulang jika notifikasi persetujuan sudah ditampilkan pada sesi ini.',false);
+  if(showPending)profileNotice('profilePasswordMsg','Password telah disetujui. Jika popup persetujuan sudah muncul, silakan login ulang.',false);
   return;
  }
  if(data.status==='PENDING'||data.status==='PROCESSING')profileNotice('profilePasswordMsg','Pengajuan password masih menunggu persetujuan Admin/Super Admin.',false);
