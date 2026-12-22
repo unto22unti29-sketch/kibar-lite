@@ -888,26 +888,45 @@ body.staff-portal-body>div:first-child{display:none!important}
 </section>
 <section id="page-reminder-pkb" class="panel hide kb-reminder-page"><div class="kb-reminder-page-head"><div><span class="kb-reminder-kicker">PUSAT PENGINGAT</span><h2>☑️ Perlu Kunjungan PKB</h2><p class="muted">Daftar ternak yang perlu diperiksa PKB. Pilih ternak untuk membuka formulir PKB Ulang.</p></div><div class="kb-reminder-head-actions"><span id="reminderPkbListCount" class="kb-reminder-count" aria-live="polite">Memuat…</span><button type="button" class="approve" id="refreshRemindersPkb">↻ Muat ulang</button></div></div><div id="reminderPkbList" class="kb-reminder-list"><div class="kb-empty">Memuat daftar PKB…</div></div></section><section id="page-reminder-birth" class="panel hide kb-reminder-page"><div class="kb-reminder-page-head"><div><span class="kb-reminder-kicker">PUSAT PENGINGAT</span><h2>🐮 Perlu Kunjungan Kelahiran</h2><p class="muted">Daftar ternak dengan hasil PKB positif yang perlu diperiksa kelahirannya. Pilih ternak untuk membuka formulir Kelahiran.</p></div><div class="kb-reminder-head-actions"><span id="reminderBirthListCount" class="kb-reminder-count" aria-live="polite">Memuat…</span><button type="button" class="approve" id="refreshRemindersBirth">↻ Muat ulang</button></div></div><div id="reminderBirthList" class="kb-reminder-list"><div class="kb-empty">Memuat daftar kelahiran…</div></div></section><section id="page-reports" class="panel hide"><h2>Unduh Dokumen</h2><p class="muted">Unduh rekap data IB, PKB, dan kelahiran sesuai akses akun yang sedang masuk.</p><label class="field"><span>Jenis laporan</span><select id="reportType"><option value="all">Laporan Rekap Semua</option><option value="ib">Laporan IB</option><option value="pkb">Laporan PKB</option><option value="birth">Laporan Kelahiran</option></select></label><button class="primary" id="downloadReport">⇩ Unduh Laporan CSV</button><div id="reportMsg" class="notice hide"></div></section>
 <nav class="kb-bottom"><button data-page="home" class="active"><b>⌂</b>Beranda</button><button data-page="records"><b>▤</b>Riwayat</button><button data-page="reports"><b>▥</b>Laporan</button><button data-page="users" id="mobileProfile"><b><svg class="kb-icon" viewBox="0 0 64 64" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="21" r="12" fill="currentColor"/><path d="M9 56c1-13 10-21 23-21s22 8 23 21" fill="currentColor"/></svg></b>Profil</button></nav>
-</div></section></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+</div></section></main><script>
+/* KIBAR login controls: isolated from the application bootstrap. */
+(function(){
+  const params=new URLSearchParams(location.search);
+  const petugas=params.get('portal')==='petugas';
+  let chosen=(petugas?'PETUGAS':(params.get('demoRole')||'SUPERADMIN')).toUpperCase();
+  window.__kibarSelectedLoginRole=chosen;
+  const $=id=>document.getElementById(id);
+  function applyRole(role){
+    chosen=role;
+    window.__kibarSelectedLoginRole=role;
+    document.querySelectorAll('[data-role]').forEach(el=>el.classList.toggle('active',el.dataset.role===role));
+    $('loginPane')?.classList.remove('hide');
+    $('registerPane')?.classList.add('hide');
+    $('tabIn')?.classList.add('active');
+    $('tabUp')?.classList.remove('active');
+    $('loginEmail')?.classList.toggle('hide',role!=='SUPERADMIN');
+    $('loginPhone')?.classList.toggle('hide',role==='SUPERADMIN');
+  }
+  if(petugas){
+    $('auth')?.classList.add('staff-portal');
+    document.querySelector('.roles')?.classList.add('hide');
+    $('tabUp')?.classList.add('hide');
+    $('loginEmail')?.classList.add('hide');
+    $('loginPhone')?.classList.remove('hide');
+  }else{
+    document.querySelectorAll('[data-role]').forEach(button=>{
+      button.addEventListener('click',()=>applyRole(button.dataset.role));
+    });
+    applyRole(chosen);
+  }
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 (function(){
   const loginParams=new URLSearchParams(location.search);
   const staffPortal=loginParams.get('portal')==='petugas';
   let selectedLoginRole=(staffPortal?'PETUGAS':(loginParams.get('demoRole')||'SUPERADMIN')).toUpperCase();
-  // Keep role selection responsive even while the Supabase SDK is still loading.
-  if(!staffPortal){
-    document.querySelectorAll('[data-role]').forEach(button=>{
-      button.addEventListener('click',()=>{
-        selectedLoginRole=button.dataset.role;
-        document.querySelectorAll('[data-role]').forEach(item=>item.classList.toggle('active',item===button));
-        document.getElementById('loginPane')?.classList.remove('hide');
-        document.getElementById('registerPane')?.classList.add('hide');
-        document.getElementById('tabIn')?.classList.add('active');
-        document.getElementById('tabUp')?.classList.remove('active');
-        document.getElementById('loginEmail')?.classList.toggle('hide',selectedLoginRole!=='SUPERADMIN');
-        document.getElementById('loginPhone')?.classList.toggle('hide',selectedLoginRole==='SUPERADMIN');
-      });
-    });
-  }
+  selectedLoginRole=window.__kibarSelectedLoginRole||selectedLoginRole;
   function showSdkError(){
     const box=document.getElementById('authMsg');
     if(box){box.textContent='Koneksi pustaka aplikasi gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.';box.className='notice error';}
