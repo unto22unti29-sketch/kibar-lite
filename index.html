@@ -783,7 +783,7 @@ body.staff-portal-body>div:first-child{display:none!important}
 </section><section id="page-ib-history" class="panel hide"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h2>💉 Riwayat Inseminasi Buatan</h2><p class="muted">Seluruh catatan IB yang dapat diakses oleh akun Anda, diurutkan dari pencatatan terbaru.</p></div><button type="button" class="approve" id="refreshIbHistory">↻ Muat ulang</button></div><div id="ibHistoryCount" class="muted">Memuat seluruh riwayat IB…</div><div id="ibHistoryList" class="ib-history-list"><div class="kb-empty">Mengambil data IB…</div></div></section><section id="page-pkb-history" class="panel hide"><div class="history-head"><div><h2>☑️ Riwayat PKB</h2><p class="muted">Khusus catatan PKB yang dibuat oleh akun petugas ini.</p></div><button type="button" class="approve" id="refreshPkbHistory">↻ Muat ulang</button></div><div id="pkbHistoryCount" class="muted">Memuat riwayat PKB…</div><div id="pkbHistoryList" class="history-list"><div class="kb-empty">Mengambil data PKB…</div></div></section><section id="page-birth-history" class="panel hide"><div class="history-head"><div><h2>🐮 Riwayat Kelahiran</h2><p class="muted">Khusus catatan kelahiran yang dibuat oleh akun petugas ini.</p></div><button type="button" class="approve" id="refreshBirthHistory">↻ Muat ulang</button></div><div id="birthHistoryCount" class="muted">Memuat riwayat kelahiran…</div><div id="birthHistoryList" class="history-list"><div class="kb-empty">Mengambil data kelahiran…</div></div></section><section id="page-spam" class="panel hide"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>🗑️ Spam — Pemulihan Data</h2><p class="muted">Data aman selama 7 hari. Pulihkan sebelum masa berlaku habis; setelah itu sistem menghapus arsip secara permanen.</p></div><button class="approve" id="refreshSpam">↻ Muat ulang</button></div><div class="notice ok">Data IB yang dipindahkan juga membawa riwayat PKB dan Kelahiran terkait.</div><div id="spamList" class="kb-empty">Memuat Spam…</div></section><section id="page-approvals" class="panel hide"><h2>Persetujuan Pendaftaran</h2><p class="muted">ADMIN dan SUPERADMIN dapat menyetujui akun. ADMIN tidak dapat menyetujui role ADMIN.</p><div id="pendingList">Memuat…</div></section><section id="page-create" class="panel hide"><h2>Buat Akun Cepat</h2><form id="createForm"><div class="formgrid"><label class="field"><span>Nama</span><input id="newName" required></label><label class="field"><span>WhatsApp</span><input id="newPhone" required></label><label class="field"><span>Role</span><select id="newRole"><option>ADMIN</option><option>PETUGAS</option><option value="PETERNAK" hidden>PETERNAK</option></select></label><label class="field"><span>Password awal</span><input id="newPass" type="password" minlength="8" required></label></div><button class="primary">Buat Akun Aktif</button></form><div id="createMsg" class="notice hide"></div></section><section id="page-profile" class="panel hide">
 <h2>Profil Petugas</h2><p class="muted">Kelola identitas, lokasi, keamanan, dan dokumen pendukung. Dokumen opsional dan tidak memengaruhi registrasi atau login.</p>
 <div class="profile-hero" style="display:flex;align-items:center;gap:14px;padding:15px;background:#f2f8ff;border:1px solid #d8e7f7;border-radius:16px"><img id="profilePhotoPreview" alt="Foto petugas" style="width:84px;height:84px;object-fit:cover;border-radius:50%;background:#dcecff"><div><b id="profileDisplayName">Petugas</b><p class="muted" id="profileDisplayMeta"></p><span class="status" id="profileAccountStatus">AKTIF</span></div></div>
-<form id="myProfileForm"><h3>Identitas Petugas</h3><label class="field"><span>Foto Petugas (JPG/PNG, maksimal 5 MB)</span><input id="profilePhotoFile" type="file" accept="image/jpeg,image/png"></label>
+<form id="myProfileForm"><h3>Identitas Petugas</h3><label class="field"><span>Foto Petugas (JPG/PNG, otomatis dikompres, maksimal 5 MB sebelum kompresi)</span><input id="profilePhotoFile" type="file" accept="image/jpeg,image/png"></label>
 <div class="formgrid"><label class="field"><span>Nama lengkap</span><input id="profileFullName" required></label><label class="field"><span>Nomor WhatsApp</span><input id="profilePhone" inputmode="tel" required></label><label class="field"><span>Kecamatan / Wilayah Kerja</span><select id="profileDistrict" required><option value="">Pilih Kecamatan</option><option>Bancar</option><option>Bangilan</option><option>Grabagan</option><option>Jatirogo</option><option>Jenu</option><option>Kenduruan</option><option>Kerek</option><option>Merakurak</option><option>Montong</option><option>Palang</option><option>Parengan</option><option>Plumpang</option><option>Rengel</option><option>Semanding</option><option>Senori</option><option>Singgahan</option><option>Soko</option><option>Tambakboyo</option><option>Tuban</option><option>Widang</option></select></label><label class="field"><span>ID Resmi Petugas (opsional)</span><input id="profileOfficialId" maxlength="80"></label></div>
 <h3>Lokasi Rumah (opsional)</h3><p class="muted">Peta akan membantu menentukan titik rumah. Izinkan akses lokasi untuk menampilkan posisi terkini, lalu geser pin bila perlu.</p><div id="profileMap" style="height:320px;border:1px solid #cbdcf0;border-radius:16px;overflow:hidden;background:#eaf2fb"></div><div class="kb-toolbar"><button type="button" class="approve" id="locateProfile">◎ LOKASI TERKINI</button><button type="button" class="approve" id="saveProfileLocation">SIMPAN LOKASI</button><button type="button" class="approve" id="openProfileMap">Buka di Google Maps</button></div><div class="formgrid"><label class="field"><span>Latitude</span><input id="profileHomeLat" type="number" step="any" min="-90" max="90" readonly></label><label class="field"><span>Longitude</span><input id="profileHomeLng" type="number" step="any" min="-180" max="180" readonly></label></div><div id="profileMapMsg" class="notice hide"></div><div class="staff-edit-actions"><button type="button" id="reloadMyProfile">MUAT ULANG</button><button type="submit" id="saveMyProfile">SIMPAN PROFIL</button></div></form>
 <hr><h3>Upload Data Pendukung (opsional)</h3><p class="muted">Maksimal 3 file dalam satu pengiriman. Format PDF/JPG, maksimal 5 MB per file. Hanya dapat diakses petugas pemilik, Admin, dan Superadmin.</p><input id="profileSupportFiles" type="file" accept="application/pdf,image/jpeg" multiple><div id="profileFilesPreview" class="kb-empty">Belum ada file dipilih.</div><button type="button" class="primary" id="sendProfileDocuments">KIRIM DATA PENDUKUNG</button><div id="profileUploadMsg" class="notice hide"></div><h3>Dokumen Terkirim</h3><div id="myProfileDocuments" class="kb-empty">Memuat…</div>
@@ -1049,8 +1049,9 @@ $('myProfileForm').onsubmit=async e=>{e.preventDefault();const btn=$('saveMyProf
  const photo=$('profilePhotoFile').files?.[0];
  if(photo){
    try{
-     const path='photos/'+me.id+'/'+Date.now()+'-'+photo.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-     const up=await sb.storage.from('staff-private').upload(path,photo,{contentType:photo.type,upsert:false});
+     const compressed=await compressStaffPhoto(photo);
+     const path='photos/'+me.id+'/'+Date.now()+'-'+photo.name.replace(/[^a-zA-Z0-9._-]/g,'_').replace(/\.[^.]+$/,'')+'.jpg';
+     const up=await sb.storage.from('staff-private').upload(path,compressed,{contentType:'image/jpeg',upsert:false});
      if(up.error)throw up.error;
      const photoSave=await sb.from('profiles').update({profile_photo_path:path}).eq('id',me.id).eq('role','PETUGAS');
      if(photoSave.error)throw photoSave.error;
@@ -1341,11 +1342,40 @@ function renderRecentActivity(){
 }
 $('activityFilterIb').onclick=()=>{recentActivityFilter='IB';$('activityFilterIb').classList.add('active');$('activityFilterIb').setAttribute('aria-pressed','true');$('activityFilterAll').classList.remove('active');$('activityFilterAll').setAttribute('aria-pressed','false');renderRecentActivity()};
 $('activityFilterAll').onclick=()=>{recentActivityFilter='ALL';$('activityFilterAll').classList.add('active');$('activityFilterAll').setAttribute('aria-pressed','true');$('activityFilterIb').classList.remove('active');$('activityFilterIb').setAttribute('aria-pressed','false');renderRecentActivity()};
+async function compressStaffPhoto(file){
+ // Resize a copy on-device; the original selected file is never modified.
+ const maxSide=1200,quality=0.82;
+ const imageUrl=URL.createObjectURL(file);
+ try{
+  const img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=()=>reject(new Error('Foto tidak dapat dibaca.'));el.src=imageUrl;});
+  const scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Kompresi foto gagal.')),'image/jpeg',quality));
+  return new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg',lastModified:Date.now()});
+ }finally{URL.revokeObjectURL(imageUrl);}
+}
+async function refreshDashboardStaffAvatar(){
+ const box=$('page-home')?.querySelector('.kb-avatar');if(!box)return;
+ const fallback='<svg class="kb-icon" viewBox="0 0 64 64" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="21" r="12" fill="currentColor"/><path d="M9 56c1-13 10-21 23-21s22 8 23 21" fill="currentColor"/></svg>';
+ if(me?.role!=='PETUGAS'||!me?.profile_photo_path){box.innerHTML=fallback;return;}
+ try{
+  const signed=await sb.storage.from('staff-private').createSignedUrl(me.profile_photo_path,900);
+  if(signed.error)throw signed.error;
+  const img=document.createElement('img');img.src=signed.data.signedUrl;img.alt='Foto '+(me.full_name||'Petugas');img.loading='eager';
+  img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%;display:block';
+  img.onerror=()=>{box.innerHTML=fallback;};
+  box.replaceChildren(img);
+ }catch(err){box.innerHTML=fallback;console.warn('Foto dashboard tidak dapat dimuat:',err.message);}
+}
 async function loadDashboard(){
  const activity=$('recentActivity');
  try{
   const isFarmer=me?.role==='PETERNAK',isOfficer=me?.role==='PETUGAS';
   $('whoRole').textContent=me?.role||'';
+  $('whoName').textContent=me?.full_name||'Petugas IB';
+  await refreshDashboardStaffAvatar();
   $('whoDistrict').textContent=me?.work_district||'Kabupaten Tuban';
   $('pageTitle').textContent=isFarmer?'Dashboard Peternak':isOfficer?'Dashboard Petugas':me?.role==='ADMIN'?'Dashboard Admin':'Dashboard Superadmin';
   const welcome=$('page-home').querySelector('.welcome p');
