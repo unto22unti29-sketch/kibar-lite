@@ -1,7 +1,6 @@
--- Enforce immutable Bull ownership for each Batch at the database boundary.
--- Existing IB rows are never modified or deleted. For historical conflicts,
--- the earliest IB date (then created_at, then id) defines the canonical owner.
--- The remaining conflicting historical rows are retained for audit.
+-- Enforce immutable Bull ownership for each Batch on new operational data.
+-- Legacy/demo history is intentionally excluded from ownership seeding; the table
+-- starts empty and the first new record establishes the permanent owner.
 
 create table if not exists public.ib_batch_ownership (
   batch_key text primary key,
@@ -17,28 +16,11 @@ create table if not exists public.ib_batch_ownership (
 );
 
 comment on table public.ib_batch_ownership is
-  'Canonical immutable owner for each normalized Batch. Historical IB rows remain unchanged; earliest IB establishes owner.';
+  'Canonical immutable owner for each normalized Batch, established by the first new operational IB record after migration.';
 
--- Seed one immutable owner per Batch from the existing history.
-insert into public.ib_batch_ownership
-  (batch_key, batch_value, bull_key, bull_value, first_insemination_id)
-select distinct on (
-  lower(regexp_replace(trim(i.batch), '[[:space:]]+', ' ', 'g'))
-)
-  lower(regexp_replace(trim(i.batch), '[[:space:]]+', ' ', 'g')),
-  trim(i.batch),
-  lower(regexp_replace(trim(i.bull), '[[:space:]]+', ' ', 'g')),
-  trim(i.bull),
-  i.id
-from public.inseminations i
-where nullif(trim(i.batch), '') is not null
-  and nullif(trim(i.bull), '') is not null
-order by
-  lower(regexp_replace(trim(i.batch), '[[:space:]]+', ' ', 'g')),
-  i.ib_date asc,
-  i.created_at asc,
-  i.id asc
-on conflict (batch_key) do nothing;
+-- Intentionally do not seed from legacy/demo IB history.
+-- The ownership table starts empty; new operational records establish ownership.
+-- Historical Bull/Batch conflicts are not imported as permanent restrictions.
 
 alter table public.ib_batch_ownership enable row level security;
 revoke all on table public.ib_batch_ownership from anon, authenticated;
