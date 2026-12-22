@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/kibar-mandiri-8.1A
+      - feat/petugas-profile-documents
     paths:
       - 'index.html'
       - 'package.json'
@@ -11,6 +12,7 @@ on:
       - 'tests/e2e/**'
       - 'tests/api/**'
       - 'api/**'
+      - 'supabase/migrations/**'
       - 'tests/api/**'
       - 'api/**'
       - '.github/workflows/kibar-81a-playwright.yml'
@@ -23,6 +25,7 @@ on:
       - 'tests/api/**'
       - 'api/**'
       - 'package.json'
+      - 'supabase/migrations/**'
       - '.github/workflows/kibar-81a-playwright.yml'
   workflow_dispatch:
 
@@ -38,6 +41,22 @@ jobs:
     name: Playwright smoke (Chromium)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: kibar_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d kibar_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      KIBAR_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/kibar_test
     steps:
       - name: Checkout 8.1A source
         uses: actions/checkout@v4
