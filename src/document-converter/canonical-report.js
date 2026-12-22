@@ -69,12 +69,12 @@ export function buildCanonicalReport(input, { year = null, classifyExpiredBefore
       no: ++no,
       farmer: text(animal?.farmer_name) || text(first.farmer_name),
       address: [text(animal?.village) || text(first.village), text(animal?.district) || text(first.district)].filter(Boolean).join(", "),
-      animalName: markIf(displayName, status),
-      ibDate: markIf(formatDate(first.ib_date), status),
-      damType: markIf(text(animal?.dam_type) || text(first.dam_type), status),
-      damAge: markIf(ageAt(first.dam_age_years, 0, first.ib_date), first.dam_age_years == null ? MARK.DOUBTFUL : status),
-      bull: markIf(text(first.bull), status),
-      batch: markIf(text(first.batch), status),
+      animalName: displayName,
+      ibDate: formatDate(first.ib_date),
+      damType: text(animal?.dam_type) || text(first.dam_type),
+      damAge: first.dam_age_years == null ? MARK.DOUBTFUL : ageAt(first.dam_age_years, 0, first.ib_date),
+      bull: text(first.bull),
+      batch: text(first.batch),
       ib1:"", ib2:"", ib3:"", ibOther:"",
       _key:key, _order:firstSeen.get(key), _groupSize:group.length
     };
@@ -101,8 +101,8 @@ export function buildCanonicalReport(input, { year = null, classifyExpiredBefore
     const status=valid ? "" : MARK.DOUBTFUL;
     if (!valid) exceptions.push({record:"PKB",id:text(p.id),status:MARK.DOUBTFUL,reason:"Relasi PKB ke IB/identitas ternak tidak lengkap"});
     return {no:i+1,farmer:text(animal?.farmer_name)||text(ib?.farmer_name),animalName:markIf(text(animal?.animal_name)||text(ib?.animal_name),status),
-      ibNumber:ib?.ib_number ?? "",ibDate:formatDate(ib?.ib_date),pkbDate:markIf(formatDate(p.exam_date),status),
-      result:markIf(text(p.status),status),notes:p.is_superseded ? "EXPIRED" : "" ,_key:ib?stableAnimalKey(ib):""};
+      ibNumber:ib?.ib_number ?? "",ibDate:formatDate(ib?.ib_date),pkbDate:formatDate(p.exam_date),
+      result:text(p.status),notes:p.is_superseded ? "EXPIRED" : "" ,_key:ib?stableAnimalKey(ib):""};
   });
 
   const birthRows = births.filter(b=>inYear(b.birth_date,year)).sort((a,b)=>{
@@ -116,8 +116,8 @@ export function buildCanonicalReport(input, { year = null, classifyExpiredBefore
     const status=valid ? "" : MARK.DOUBTFUL;
     if (!valid) exceptions.push({record:"Kelahiran",id:text(b.id),status:MARK.DOUBTFUL,reason:"Relasi kelahiran ke IB/identitas ternak tidak lengkap"});
     return {no:i+1,farmer:text(animal?.farmer_name)||text(ib?.farmer_name),motherName:markIf(text(animal?.animal_name)||text(ib?.animal_name),status),
-      ibDate:formatDate(ib?.ib_date),positivePkbDate:"",birthDate:markIf(formatDate(b.birth_date),status),childNumber:1,
-      childName:text(b.calf_name),sex:markIf(text(b.calf_sex),status),_key:ib?stableAnimalKey(ib):""};
+      ibDate:formatDate(ib?.ib_date),positivePkbDate:"",birthDate:formatDate(b.birth_date),childNumber:1,
+      childName:text(b.calf_name),sex:text(b.calf_sex),_key:ib?stableAnimalKey(ib):""};
   });
 
   // Current operational birth_records is one row per insemination, with a single calf_name/calf_sex.
