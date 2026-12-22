@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/kibar-mandiri-8.1A
+      - feat/petugas-profile-documents
     paths:
       - 'index.html'
       - 'package.json'
