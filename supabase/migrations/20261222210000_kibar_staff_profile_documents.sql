@@ -102,7 +102,8 @@ for update to authenticated
 using (id = auth.uid() and role = 'PETUGAS'::kibar_role)
 with check (id = auth.uid() and role = 'PETUGAS'::kibar_role);
 
--- Oncreate or replace function public.kibar_guard_staff_admin_fields()
+-- Guard privileged profile changes. Role assignment is SUPERADMIN-only.
+create or replace function public.kibar_guard_staff_admin_fields()
 returns trigger
 language plpgsql
 security definer
@@ -113,12 +114,12 @@ declare
   v_actor_approval public.kibar_approval_status;
   v_jwt_role text;
 begin
-  -- Trusted service-role operations (for example the existing account-update
-  -- Edge Function) retain their existing server-side capability.
   v_jwt_role := coalesce(
     nullif(current_setting('request.jwt.claim.role', true), ''),
     nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'
   );
+
+  -- Preserve trusted server-side account management.
   if v_jwt_role = 'service_role' then
     return new;
   end if;
@@ -140,30 +141,19 @@ begin
       using errcode = '42501';
   end if;
 
-  -- Role assignment is a SUPERADMIN-only privilege. ADMIN may manage
-  -- ordinary account fields but cannot promote/demote any account.
-  if new.role is distinct from old.role
-     or new.requested_role is distinct from old.requested_role then
-    if v_actor_role <> 'SUPERADMIN'::public.kibar_role then
-      raise exception 'Hanya SUPERADMIN yang boleh mengubah role akun.'
-        using errcode = '42501';
-    end if;
+  if (new.role is distinct from old.role
+      or new.requested_role is distinct from old.requested_role)
+     and v_actor_role <> 'SUPERADMIN'::public.kibar_role then
+    raise exception 'Hanya SUPERADMIN yang boleh mengubah role akun.'
+      using errcode = '42501';
   end if;
 
-  -- ADMIN cannot alter protected fields on a SUPERADMIN account.
   if old.role = 'SUPERADMIN'::public.kibar_role
      and v_actor_role <> 'SUPERADMIN'::public.kibar_role then
     raise exception 'ADMIN tidak memiliki kewenangan mengubah akun SUPERADMIN.'
       using errcode = '42501';
   end if;
 
-  return new;
-end;
-$$;)
-  then
-    raise exception 'Perubahan role, persetujuan, nomor login, dan status Petugas hanya boleh dilakukan ADMIN/SUPERADMIN.'
-      using errcode = '42501';
-  end if;
   return new;
 end;
 $$;
