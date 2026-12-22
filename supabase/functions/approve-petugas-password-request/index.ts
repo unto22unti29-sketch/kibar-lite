@@ -4,7 +4,7 @@ const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return reply({error:"Method tidak diizinkan."},405);
- let admin:any=null,requestId="",actorId="";
+ let admin:any=null,requestId="",actorId="",authUpdated=false;
  try{
   const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"");
   const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")??JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")??"{}").default;
@@ -34,12 +34,14 @@ Deno.serve(async(req)=>{
   if(password.length<8||password.length>128)throw new Error("INVALID_PASSWORD");
   const {error:updateError}=await admin.auth.admin.updateUserById(target.id,{password});
   if(updateError)throw new Error("AUTH_UPDATE_FAILED");
+  authUpdated=true;
   const {error:doneError}=await admin.from("petugas_password_requests").update({status:"APPROVED",decided_at:new Date().toISOString(),password_ciphertext:"",password_iv:""}).eq("id",requestId).eq("status","PROCESSING");
   if(doneError)throw new Error("STATUS_UPDATE_FAILED");
   await admin.from("kibar_audit_logs").insert({actor_id:actorId,entity_type:"profile",entity_id:target.id,action:"PETUGAS_PASSWORD_APPROVED",old_values:{status:"PENDING"},new_values:{status:"APPROVED"},source:"user_management"});
   return reply({ok:true,status:"APPROVED"});
  }catch(e){
-  if(admin&&requestId)await admin.from("petugas_password_requests").update({status:"FAILED",password_ciphertext:"",password_iv:"",failure_code:"PROCESS_FAILED"}).eq("id",requestId).eq("status","PROCESSING");
-  return reply({error:"Persetujuan gagal. Password Petugas tidak boleh dianggap berubah; periksa status akun sebelum mencoba kembali."},500);
+  if(admin&&requestId&&!authUpdated)await admin.from("petugas_password_requests").update({status:"FAILED",password_ciphertext:"",password_iv:"",failure_code:"PROCESS_FAILED"}).eq("id",requestId).eq("status","PROCESSING");
+  if(authUpdated)return reply({error:"Password Auth sudah berhasil diperbarui, tetapi pencatatan status akhir belum terkonfirmasi. Jangan ulangi reset; periksa status pengajuan dan akun Petugas."},500);
+  return reply({error:"Persetujuan gagal. Password belum berhasil diperbarui; pengajuan ditandai gagal."},500);
  }
 });
