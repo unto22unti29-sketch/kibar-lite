@@ -13,6 +13,7 @@ create table if not exists public.petugas_password_requests (
 );
 create index if not exists petugas_password_requests_status_created_idx on public.petugas_password_requests(status, requested_at desc);
 create index if not exists petugas_password_requests_user_status_idx on public.petugas_password_requests(user_id, status, requested_at desc);
+create unique index if not exists petugas_password_requests_one_pending_per_user on public.petugas_password_requests(user_id) where status in ('PENDING','PROCESSING');
 alter table public.petugas_password_requests enable row level security;
 revoke all on public.petugas_password_requests from anon, authenticated;
 grant all on public.petugas_password_requests to service_role;
@@ -20,7 +21,7 @@ grant all on public.petugas_password_requests to service_role;
 do $$
 begin
   if not exists (select 1 from vault.secrets where name = 'kibar_petugas_password_aes256') then
-    perform vault.create_secret(encode(gen_random_bytes(32), 'hex'), 'kibar_petugas_password_aes256', 'AES-256 key for encrypted, short-lived Petugas password approval requests');
+    perform vault.create_secret((replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')), 'kibar_petugas_password_aes256', 'AES-256 key for encrypted, short-lived Petugas password approval requests');
   end if;
 end $$;
 
