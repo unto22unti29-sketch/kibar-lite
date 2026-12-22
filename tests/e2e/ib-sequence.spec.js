@@ -1,4 +1,6 @@
 const { test, expect } = require('@playwright/test');
+const fs = require('node:fs');
+const path = require('node:path');
 
 test.describe('KIBAR 8.1A - IB sequence source contract', () => {
   test.beforeEach(async ({ page }) => {
@@ -116,4 +118,36 @@ test.describe('KIBAR 8.1A - Bull and Batch pairing contract', () => {
     expect(source).toContain("ibBullBatchPairs.filter(p=>p.bull_normalized===selectedBull).map(p=>p.batch)");
   });
 
+});
+
+
+test.describe('KIBAR 8.1A - migration security contracts', () => {
+  test('Batch ownership migration excludes legacy rows and serializes first operational inserts', async () => {
+    const migration = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations/20261221203000_kibar_81a_immutable_batch_owner.sql'), 'utf8');
+    expect(migration).toContain("ownership_basis text not null default 'FIRST_NEW_OPERATIONAL_IB'");
+    expect(migration).toContain('pg_advisory_xact_lock(hashtextextended(v_batch_key, 81081))');
+    expect(migration).toContain("if tg_op = 'UPDATE' then");
+    expect(migration).toContain('insert into public.ib_batch_ownership');
+    expect(migration).toContain("before insert or update of bull, batch");
+    expect(migration).not.toMatch(/insert\s+into\s+public\.ib_batch_ownership[\s\S]*?select[\s\S]*?from\s+public\.inseminations/i);
+  });
+
+  test('staff documents stay private and admin access requires approved ADMIN/SUPERADMIN', async () => {
+    const migration = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations/20261222210000_kibar_staff_profile_documents.sql'), 'utf8');
+    expect(migration).toContain("values ('staff-private','staff-private',false,5242880");
+    expect(migration).toContain("bucket_id = 'staff-private'");
+    expect(migration).toContain("(storage.foldername(name))[2] = auth.uid()::text");
+    expect(migration).toContain("p.role in ('ADMIN','SUPERADMIN') and p.approval_status = 'APPROVED'");
+    expect(migration).toContain("actor.role in ('ADMIN','SUPERADMIN')");
+    expect(migration).toContain("actor.approval_status = 'APPROVED'");
+    expect(migration).toContain('revoke all on function public.kibar_guard_staff_admin_fields() from public, anon, authenticated');
+  });
+
+  test('staff document metadata enforces owner identity, allowed MIME types and 5 MB maximum', async () => {
+    const migration = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations/20261222210000_kibar_staff_profile_documents.sql'), 'utf8');
+    expect(migration).toContain("mime_type in ('application/pdf','image/jpeg')");
+    expect(migration).toContain('file_size <= 5242880');
+    expect(migration).toContain('with check (user_id = auth.uid())');
+    expect(migration).toContain('storage_path text not null unique');
+  });
 });
