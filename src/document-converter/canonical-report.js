@@ -110,7 +110,7 @@ export function buildCanonicalReport(input={}, {year=null,classifyExpiredBefore=
    childNumber:1,childName:s(b.calf_name),sex:s(b.calf_sex),notes:expired(b.birth_date,b.is_superseded,classifyExpiredBefore),
    _key:ib?animalKey(ib):"",_shade:ib?(groupOrder.get(animalKey(ib))??0)%2:0};
  });
- return {version:CONVERTER_VERSION,year:year?Number(year):null,sheets:{ib:ibRows,pkb:pkbRows,birth:birthRows,exceptions},
+ return {version:CONVERTER_VERSION,year:year?Number(year):null,exceptions,sheets:{ib:ibRows,pkb:pkbRows,birth:birthRows,exceptions},
   metadata:{source:"operational tables only",readOnly:true,generatedAt:new Date().toISOString(),
    limitation:"Skema birth_records saat ini hanya menyimpan satu anak per record; data kembar tidak dapat direkonstruksi tanpa tabel anak terpisah."}};
 }
