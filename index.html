@@ -1031,33 +1031,30 @@ $('sendProfileDocuments').onclick=async()=>{
  if(files.length>3)return profileNotice('profileUploadMsg','Maksimal 3 file dalam satu pengiriman.',true);
  if(files.some(f=>!['application/pdf','image/jpeg'].includes(f.type)||f.size>5242880))return profileNotice('profileUploadMsg','Format hanya PDF/JPG, maksimal 5 MB per file.',true);
  btn.disabled=true;
- const uploadedPaths=[],insertedDocumentIds=[];
+ const uploadedPaths=[],metadataRows=[];
  try{
   for(const f of files){
    const path='documents/'+me.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
    const up=await sb.storage.from('staff-private').upload(path,f,{contentType:f.type,upsert:false});
    if(up.error)throw up.error;
    uploadedPaths.push(path);
-   const row=await sb.from('staff_support_documents').insert({user_id:me.id,file_name:f.name,mime_type:f.type,file_size:f.size,storage_path:path}).select('id').single();
-   if(row.error)throw row.error;
-   insertedDocumentIds.push(row.data.id);
+   metadataRows.push({user_id:me.id,file_name:f.name,mime_type:f.type,file_size:f.size,storage_path:path});
   }
+  // Persist all metadata in one database statement: either the whole batch
+  // is recorded, or none of it is. Storage objects are rolled back on failure.
+  const saved=await sb.from('staff_support_documents').insert(metadataRows).select('id');
+  if(saved.error)throw saved.error;
   $('profileSupportFiles').value='';
   $('profileFilesPreview').textContent='Belum ada file dipilih.';
   profileNotice('profileUploadMsg','Dokumen berhasil dikirim.');
   await loadMyProfileDocuments();
  }catch(err){
   let cleanupMessage='';
-  let metadataCleanupFailed=false;
-  if(insertedDocumentIds.length){
-   const cleanupRows=await sb.from('staff_support_documents').delete().in('id',insertedDocumentIds).eq('user_id',me.id);
-   if(cleanupRows.error){metadataCleanupFailed=true;cleanupMessage=' Metadata unggahan parsial belum berhasil dibersihkan: '+cleanupRows.error.message;}
-  }
-  if(!metadataCleanupFailed&&uploadedPaths.length){
+  if(uploadedPaths.length){
    const cleanupFiles=await sb.storage.from('staff-private').remove(uploadedPaths);
-   if(cleanupFiles.error)cleanupMessage=' Sebagian file unggahan gagal dibersihkan otomatis: '+cleanupFiles.error.message;
+   if(cleanupFiles.error)cleanupMessage=' Sebagian file unggahan gagal dibersihkan otomatis; diperlukan pemeriksaan admin: '+cleanupFiles.error.message;
   }
-  profileNotice('profileUploadMsg','Pengiriman gagal: '+err.message+'. Sistem mencoba membatalkan seluruh unggahan dalam batch.'+cleanupMessage,true);
+  profileNotice('profileUploadMsg','Pengiriman gagal: '+err.message+'. Tidak ada metadata batch yang dinyatakan berhasil.'+cleanupMessage,true);
   await loadMyProfileDocuments();
  }finally{btn.disabled=false;}
 };
