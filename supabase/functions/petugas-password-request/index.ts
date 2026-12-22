@@ -25,7 +25,7 @@ Deno.serve(async(req)=>{
   const iv=crypto.getRandomValues(new Uint8Array(12));
   const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(password));
   const cipher=b64(new Uint8Array(encrypted));
-  const {error:expireError}=await admin.from("petugas_password_requests").update({status:"SUPERSEDED"}).eq("user_id",u.user.id).eq("status","PENDING");
+  const {error:expireError}=await admin.from("petugas_password_requests").update({status:"SUPERSEDED",password_ciphertext:"",password_iv:""}).eq("user_id",u.user.id).eq("status","PENDING");
   if(expireError)return reply({error:"Pengajuan sebelumnya gagal diperbarui."},500);
   const {error:insertError}=await admin.from("petugas_password_requests").insert({user_id:u.user.id,password_ciphertext:cipher,password_iv:b64(iv),status:"PENDING",expires_at:new Date(Date.now()+86400000).toISOString()});
   if(insertError)return reply({error:"Pengajuan gagal disimpan."},500);
