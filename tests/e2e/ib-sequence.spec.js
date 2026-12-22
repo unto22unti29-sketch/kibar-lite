@@ -86,11 +86,12 @@ test.describe('KIBAR 8.1A - Bull and Batch pairing contract', () => {
     expect(source).not.toContain('Batch sudah menjadi milik Bull');
   });
 
-  test('repeat IB also enforces the permanent Batch owner before inserting a new history row', async ({ page }) => {
+  test('repeat IB refreshes suggestions and delegates permanent ownership enforcement to the database trigger', async ({ page }) => {
     const source = (await page.locator('script').allTextContents()).join('\\n');
     expect(source).toContain('const ownershipLoaded=await refreshIbBullBatchPairs()');
-    expect(source).toContain('const batchOwner=ibBatchOwners.get(normalizeIbPairValue(changes.batch))');
-    expect(source).toContain('IB ulang tidak disimpan; coba muat ulang.');
+    expect(source).toContain('Histori lama tidak menjadi kunci; trigger DB mengunci pasangan baru secara atomik.');
+    expect(source).toContain("sb.from('inseminations').insert({created_by:me.id");
+    expect(source).not.toContain('ibBatchOwners.get(normalizeIbPairValue(changes.batch))');
   });
 
   test('startup uses the same ownership resolver before exposing Bull and Batch recommendations', async ({ page }) => {
