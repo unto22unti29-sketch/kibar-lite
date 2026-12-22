@@ -16,34 +16,26 @@ Deno.serve(async(req)=>{
   const {data:p,error:pe}=await uc.from("profiles").select("role,approval_status").eq("id",u.user.id).maybeSingle();
   if(pe||!p||p.role!=="PETUGAS"||p.approval_status!=="APPROVED")return reply({error:"Akses ditolak."},403);
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  const body=await req.json().catch(()=>({}));
+  const acknowledgeId=String(body?.acknowledge_request_id??"");
+  if(acknowledgeId){
+   const {data:ack,error:ackError}=await admin.from("petugas_password_requests")
+    .update({notification_shown_at:new Date().toISOString()})
+    .eq("id",acknowledgeId).eq("user_id",u.user.id).eq("status","APPROVED")
+    .is("notification_shown_at",null).select("id").maybeSingle();
+   if(ackError)return reply({error:"Konfirmasi tampilan notifikasi belum tersimpan."},500);
+   return reply({ok:true,acknowledged:!!ack});
+  }
   const {data:r,error}=await admin.from("petugas_password_requests")
    .select("id,status,requested_at,expires_at,notification_shown_at")
    .eq("user_id",u.user.id).order("requested_at",{ascending:false}).limit(1).maybeSingle();
   if(error)return reply({error:"Status pengajuan tidak dapat dibaca."},500);
   if(r?.status==="PENDING"&&new Date(r.expires_at).getTime()<=Date.now()){
    const {error:expireError}=await admin.from("petugas_password_requests")
-    .update({status:"EXPIRED",password_ciphertext:"",password_iv:""})
-    .eq("id",r.id).eq("status","PENDING");
+    .update({status:"EXPIRED",password_ciphertext:"",password_iv:""}).eq("id",r.id).eq("status","PENDING");
    if(expireError)return reply({error:"Status pengajuan belum dapat diperbarui."},500);
    r.status="EXPIRED";
   }
-  let notifyApproval=false;
-  if(r?.status==="APPROVED"&&!r.notification_shown_at){
-   const {data:claimed,error:claimError}=await admin.from("petugas_password_requests")
-    .update({notification_shown_at:new Date().toISOString()})
-    .eq("id",r.id).eq("status","APPROVED").is("notification_shown_at",null)
-    .select("id").maybeSingle();
-   if(claimError)return reply({error:"Penanda notifikasi persetujuan belum dapat disimpan."},500);
-   notifyApproval=!!claimed;
-  }
-  return reply({
-   status:r?.status??"NONE",
-   request_id:r?.id??null,
-   notify_approval:notifyApproval,
-   requested_at:r?.requested_at??null,
-   expires_at:r?.expires_at??null
-  });
- }catch{
-  return reply({error:"Gagal membaca status pengajuan."},500);
- }
+  return reply({status:r?.status??"NONE",request_id:r?.id??null,notify_approval:r?.status==="APPROVED"&&!r?.notification_shown_at,requested_at:r?.requested_at??null,expires_at:r?.expires_at??null});
+ }catch{return reply({error:"Gagal membaca status pengajuan."},500)}
 });
