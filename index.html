@@ -1144,6 +1144,7 @@ $('profilePasswordForm').onsubmit=async e=>{
  finally{btn.disabled=false;}
 };
 $('checkPasswordRequest').onclick=()=>checkPetugasPasswordRequest(true);
+if(!window.kibarPasswordApprovalPoll){window.kibarPasswordApprovalPoll=setInterval(()=>{if(me?.role==='PETUGAS'&&currentPage==='profile')checkPetugasPasswordRequest(false)},20000)}
 async function loadStaff(){
  const box=$('staffList');box.textContent='Memuat data petugas…';
  const {data,error}=await sb.from('profiles').select('id,full_name,phone,work_district,staff_account_status,created_at').eq('role','PETUGAS').eq('approval_status','APPROVED').order('full_name',{ascending:true}).limit(1000);
