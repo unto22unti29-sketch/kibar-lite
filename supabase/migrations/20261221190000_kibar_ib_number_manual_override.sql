@@ -1,6 +1,6 @@
 -- KIBAR 8.1A: persist editable insemination sequence numbers.
 -- Backfill only rows with a permanent animal identity. Legacy rows without animal_id
--- remain NULL until reconciled; do not infer their sequence from names or farmer details.
+-- remain NULL and excluded from legacy reconstruction; do not infer sequence from names or farmer details.
 -- New rows default to IB number 1; application logic supplies the next number for repeats.
 
 alter table public.inseminations
