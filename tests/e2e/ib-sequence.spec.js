@@ -147,7 +147,24 @@ test.describe('KIBAR 8.1A - migration security contracts', () => {
     const migration = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations/20261222210000_kibar_staff_profile_documents.sql'), 'utf8');
     expect(migration).toContain("mime_type in ('application/pdf','image/jpeg')");
     expect(migration).toContain('file_size <= 5242880');
-    expect(migration).toContain('with check (user_id = auth.uid())');
     expect(migration).toContain('storage_path text not null unique');
+    expect(migration).toContain("storage_path like ('documents/' || user_id::text || '/%')");
+    expect(migration).toContain("storage_path like ('documents/' || auth.uid()::text || '/%')");
+  });
+
+  test('ADMIN cannot change role; only approved SUPERADMIN can change role fields', async () => {
+    const migration = fs.readFileSync(path.join(process.cwd(), 'supabase/migrations/20261222210000_kibar_staff_profile_documents.sql'), 'utf8');
+    expect(migration).toContain("v_actor_role not in ('ADMIN'::public.kibar_role, 'SUPERADMIN'::public.kibar_role)");
+    expect(migration).toContain("v_actor_role <> 'SUPERADMIN'::public.kibar_role");
+    expect(migration).toContain("Hanya SUPERADMIN yang boleh mengubah role akun.");
+    expect(migration).toContain("old.role = 'SUPERADMIN'::public.kibar_role");
+  });
+
+  test('staff document batch uploads metadata atomically and cleans uploaded objects after failure', async ({ page }) => {
+    const source = (await page.locator('script').allTextContents()).join('\\n');
+    expect(source).toContain('const uploadedPaths=[],metadataRows=[]');
+    expect(source).toContain('insert(metadataRows).select');
+    expect(source).toContain('remove(uploadedPaths)');
+    expect(source).toContain('Tidak ada metadata batch yang dinyatakan berhasil.');
   });
 });
