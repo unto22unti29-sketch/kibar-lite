@@ -34,7 +34,7 @@ test('AUD-01/02/03/04: isolated PostgreSQL migration and RLS security regression
   };
 
   try {
-    await client.query(String.raw\`
+    await client.query(String.raw`
       create extension if not exists pgcrypto;
       do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
       do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
@@ -94,7 +94,7 @@ test('AUD-01/02/03/04: isolated PostgreSQL migration and RLS security regression
       grant select, insert, update, delete on storage.objects to authenticated, service_role;
       insert into public.inseminations (id, batch, bull)
       values ('20000000-0000-4000-8000-000000000001','Demo Batch','Legacy Demo Bull');
-    \`);
+    `);
     await client.query(
       "insert into public.profiles (id,phone,full_name,role,requested_role,approval_status) values ($1,'628111111111','Admin Test','ADMIN','ADMIN','APPROVED'),($2,'628222222222','Superadmin Test','SUPERADMIN','SUPERADMIN','APPROVED'),($3,'628333333333','Petugas Test','PETUGAS','PETUGAS','APPROVED'),($4,'628444444444','Petugas Lain','PETUGAS','PETUGAS','APPROVED')",
       [adminId, superadminId, staffId, otherStaffId],
