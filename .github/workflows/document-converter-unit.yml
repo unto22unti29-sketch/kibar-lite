@@ -1,5 +1,6 @@
 name: Document Converter Unit Tests
 # Isolated regression gate for the Petugas converter
+# Converter regression workflow — keep PR-base coverage enabled.
 
 on:
   push:
