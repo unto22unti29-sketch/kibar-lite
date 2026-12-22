@@ -137,4 +137,36 @@ before update of role, requested_role, approval_status, approved_at, approved_by
 on public.profiles
 for each row execute function public.kibar_guard_staff_admin_fields();
 
+-- Admin-only RPC used by the existing Petugas administration UI.
+create or replace function public.kibar_set_staff_account_status(p_user_id uuid, p_status text)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.profiles actor
+    where actor.id = auth.uid() and actor.role in ('ADMIN','SUPERADMIN')
+  ) then
+    raise exception 'Hanya ADMIN atau SUPERADMIN yang dapat mengubah status akun petugas.'
+      using errcode = '42501';
+  end if;
+
+  if p_status is null or p_status not in ('AKTIF','MENUNGGU_PERSETUJUAN','NONAKTIF') then
+    raise exception 'Status akun Petugas tidak valid.';
+  end if;
+
+  update public.profiles
+  set staff_account_status = p_status
+  where id = p_user_id and role = 'PETUGAS';
+
+  if not found then
+    raise exception 'Akun Petugas tidak ditemukan.';
+  end if;
+end;
+$;
+revoke all on function public.kibar_set_staff_account_status(uuid,text) from public, anon;
+grant execute on function public.kibar_set_staff_account_status(uuid,text) to authenticated;
+
 -- Registration and authentication flows are intentionally unchanged.
