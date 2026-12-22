@@ -3,22 +3,33 @@
 ## Scope and safety
 - Isolated feature branch: `feat/petugas-smart-document-converter`.
 - Base: `feat/petugas-password-approval` at `a64316dbc405d9398a597b0cf774a6dff91e3acd`.
-- This stage adds only a pure canonical mapping module and tests. It does not change operational tables, RLS, login, existing IB/PKB/birth workflows, navigation, or deployment.
-- The caller must fetch operational tables under the signed-in Petugas' existing Supabase/RLS session. Never use service-role credentials in the browser. Never pass QA tables into this converter.
+- Petugas-only, read-only UI. Data reads use the signed-in Supabase session and RLS; never use service-role credentials in the browser.
+- Operational tables only. QA tables are never queried or exported.
+- No schema, RLS, authentication, or existing transaction workflow changes in this feature.
 
-## Agreed workbook structure
-- IB: No, Nama Peternak / ID Peternak, Alamat, Nama Ternak, Tanggal IB, Jenis Indukan, Usia Indukan, Kode Bull, Kode Batch, IB 1, IB 2, IB 3, IB Lain.
-- PKB: all PKB transactions and rechecks, ordered by animal order in IB then date.
-- Kelahiran: one row per actual child record. Current production schema has one `birth_records` row per insemination with one `calf_name` and `calf_sex`; this code does not invent twins. A normalized child table/model is required before multiple children can be represented faithfully.
-- Date filter uses each sheet's own transaction date.
-- Stable `animal_id` is used for grouping; display name is not treated as identity.
+## Report structure
+- IB: one row per animal group, with Nama Ternak, IB transaction dates placed using the stored `ib_number`, dam type and age, bull and batch codes. No generated IB number is inferred.
+- PKB: every actual PKB record, including rechecks; ordered by animal group then examination date.
+- Kelahiran: one row per actual birth record/child. Current production schema has one `birth_records` row per insemination and only one `calf_name` and `calf_sex`. Twin rows and the associated IB spacer rows cannot be reconstructed reliably until a normalized child table/model exists. This converter does not fabricate them.
+- Exceptions: separate sheet/CSV for uncertain identity, invalid/missing IB number and other mapping exceptions. Exceptions are never mixed into operational sheets.
+- Each sheet filters on its own transaction date. Reference dates outside the selected year may remain visible when needed for traceability.
+- Stable `animal_id` is the grouping key; display name is never treated as identity.
 
-## Data quality labels
+## Data quality and age
 - `RAGU`: relation/identity cannot be verified, or a required field cannot be calculated safely.
-- `EXPIRED`: only when explicit source state says superseded/expired or a separately approved cutoff rule is supplied. No automatic assumption based only on age.
-- Truly absent values remain blank.
-- Valid fields remain visible even when another field in the same record is uncertain. Exceptions are returned separately.
-- No guesses, fabricated history, or write operations.
+- `EXPIRED`: only when source state explicitly marks the record superseded. Age alone never expires a record.
+- Truly absent values remain blank; no guesses or fabricated history.
+- The current `dam_age_years` values sampled in the operational table are integer years. The mapper renders integer values as years plus zero months. Confirm the data-entry convention before relying on fractional values as month precision.
+- The available source does not expose a verified Peternak ID, so the export does not invent one.
 
-## Current boundary
-This is not yet connected to the Petugas UI and does not yet generate XLSX/PDF. Next stage must inspect the current auth/session and Petugas navigation code, add a minimal isolated entry point, then implement workbook/CSV/PDF adapters and run integration/E2E tests. XLSX must be a genuine multi-sheet workbook; CSV must be delivered as one file per sheet (or a ZIP); PDF must be A4 landscape, ready to print, with repeated headings and stable group shading.
+## Export adapters
+- XLSX is a genuine multi-sheet workbook, with grouped animal shading, filters, frozen header row, readable column widths, A4 landscape fit-to-width print settings, and page numbering.
+- XLSX loads ExcelJS from a version-pinned CDN at export time; export reports a visible error if the library cannot be loaded.
+- CSV is one file per selected sheet; selecting all sheets triggers separate downloads.
+- PDF opens a print-ready A4 landscape document with repeated table headings, grouped shading, page breaks between sheets and page numbering. Browser print/save-to-PDF remains a user-controlled browser action.
+
+## Verification gates
+- Unit and existing KIBAR 8.1A Playwright smoke workflows passed on commit `adf67504857f881d7d9f3396801c6ebdc13bdcc8`.
+- Additional regression tests and XLSX/PDF adapter changes were committed after that SHA; those later changes still require fresh CI.
+- The converter itself still requires a browser preview and direct MATA/TANGAN testing of Petugas login, data loading, sheet selection, CSV/XLSX/PDF downloads and error states before it can be declared ready.
+- No merge, production deployment, or database mutation is authorized by this feature work.
