@@ -1,4 +1,5 @@
 name: Document Converter Unit Tests
+# Isolated regression gate for the Petugas converter
 
 on:
   push:
