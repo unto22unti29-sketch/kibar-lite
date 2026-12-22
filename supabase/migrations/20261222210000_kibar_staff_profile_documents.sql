@@ -1,4 +1,7 @@
--- KIBAR Mandiri 8.1A: optional staff profile completion and private supporting documents.
+-- KIBAR Mandiri 8.1A: staff profile metadata and private supporting documents.
+-- Canonical profile migration. Keep this migration self-contained; the earlier
+-- overlapping draft migration was removed before this branch is released.
+
 alter table public.profiles
   add column if not exists staff_official_id text,
   add column if not exists home_lat double precision,
@@ -18,108 +21,120 @@ create table if not exists public.staff_support_documents (
 );
 create index if not exists staff_support_documents_user_created_idx
   on public.staff_support_documents(user_id, created_at desc);
+
 alter table public.staff_support_documents enable row level security;
 revoke all on public.staff_support_documents from anon;
 grant select, insert, delete on public.staff_support_documents to authenticated;
+
 drop policy if exists staff_docs_select_owner_admin on public.staff_support_documents;
 create policy staff_docs_select_owner_admin on public.staff_support_documents
 for select to authenticated using (
   user_id = auth.uid() or exists (
-    select 1 from public.profiles p where p.id=auth.uid() and p.role in ('ADMIN','SUPERADMIN')
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.role in ('ADMIN','SUPERADMIN')
   )
 );
 drop policy if exists staff_docs_insert_owner on public.staff_support_documents;
 create policy staff_docs_insert_owner on public.staff_support_documents
-for insert to authenticated with check (user_id=auth.uid());
+for insert to authenticated with check (user_id = auth.uid());
 drop policy if exists staff_docs_delete_owner_admin on public.staff_support_documents;
 create policy staff_docs_delete_owner_admin on public.staff_support_documents
 for delete to authenticated using (
-  user_id=auth.uid() or exists (
-    select 1 from public.profiles p where p.id=auth.uid() and p.role in ('ADMIN','SUPERADMIN')
+  user_id = auth.uid() or exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.role in ('ADMIN','SUPERADMIN')
   )
 );
 
+-- One private bucket is shared by profile photos and support documents.
+-- PNG is allowed at bucket level for profile photos; document metadata remains PDF/JPEG only.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values ('staff-private','staff-private',false,5242880,array['application/pdf','image/jpeg','image/png'])
-on conflict (id) do update set public=false,file_size_limit=5242880,allowed_mime_types=array['application/pdf','image/jpeg','image/png'];
+on conflict (id) do update
+set public = false,
+    file_size_limit = 5242880,
+    allowed_mime_types = array['application/pdf','image/jpeg','image/png'];
 
 drop policy if exists staff_private_read on storage.objects;
-create policy staff_private_read on storage.objects for select to authenticated using (
- bucket_id='staff-private' and (
-  (storage.foldername(name))[2]=auth.uid()::text or
-  exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('ADMIN','SUPERADMIN'))
- )
+create policy staff_private_read on storage.objects
+for select to authenticated using (
+  bucket_id = 'staff-private' and (
+    (storage.foldername(name))[2] = auth.uid()::text or
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.role in ('ADMIN','SUPERADMIN')
+    )
+  )
 );
 drop policy if exists staff_private_upload on storage.objects;
-create policy staff_private_upload on storage.objects for insert to authenticated with check (
- bucket_id='staff-private' and (storage.foldername(name))[2]=auth.uid()::text
+create policy staff_private_upload on storage.objects
+for insert to authenticated with check (
+  bucket_id = 'staff-private' and (storage.foldername(name))[2] = auth.uid()::text
 );
 drop policy if exists staff_private_update on storage.objects;
-create policy staff_private_update on storage.objects for update to authenticated using (
- bucket_id='staff-private' and (storage.foldername(name))[2]=auth.uid()::text
-) with check (
- bucket_id='staff-private' and (storage.foldername(name))[2]=auth.uid()::text
-);
+create policy staff_private_update on storage.objects
+for update to authenticated
+using (bucket_id = 'staff-private' and (storage.foldername(name))[2] = auth.uid()::text)
+with check (bucket_id = 'staff-private' and (storage.foldername(name))[2] = auth.uid()::text);
 drop policy if exists staff_private_delete on storage.objects;
-create policy staff_private_delete on storage.objects for delete to authenticated using (
- bucket_id='staff-private' and (
-  (storage.foldername(name))[2]=auth.uid()::text or
-  exists(select 1 from public.profiles p where p.id=auth.uid() and p.role in ('ADMIN','SUPERADMIN'))
- )
+create policy staff_private_delete on storage.objects
+for delete to authenticated using (
+  bucket_id = 'staff-private' and (
+    (storage.foldername(name))[2] = auth.uid()::text or
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.role in ('ADMIN','SUPERADMIN')
+    )
+  )
 );
 
-create or replace function public.kibar_set_staff_account_status(p_user_id uuid,p_status text)
-returns void language plpgsql security definer set search_path=pg_catalog,public as $$
-begin
- if not exists(select 1 from public.profiles where id=auth.uid() and role in ('ADMIN','SUPERADMIN')) then
-  raise exception 'Hanya ADMIN atau SUPERADMIN yang dapat mengubah status akun petugas.';
- end if;
- if p_status not in ('AKTIF','MENUNGGU_PERSETUJUAN','NONAKTIF') then raise exception 'Status tidak valid.'; end if;
- update public.profiles set staff_account_status=p_status where id=p_user_id and role='PETUGAS';
- if not found then raise exception 'Akun Petugas tidak ditemukan.'; end if;
-end; $$;
-revoke all on function public.kibar_set_staff_account_status(uuid,text) from public,anon;
-grant execute on function public.kibar_set_staff_account_status(uuid,text) to authenticated;
-
--- Keep existing registration and authentication flow unchanged.
-
--- Petugas may update only their own profile row. Role and approval fields remain unchanged
--- by the profile form; registration and login rules are not modified.
+-- Petugas can edit their own profile row. Sensitive authorization and login
+-- identity fields are additionally protected by the trigger below.
 drop policy if exists profiles_staff_update_self on public.profiles;
 create policy profiles_staff_update_self
 on public.profiles
-for update
-to authenticated
+for update to authenticated
 using (id = auth.uid() and role = 'PETUGAS'::kibar_role)
 with check (id = auth.uid() and role = 'PETUGAS'::kibar_role);
 
--- Defense in depth: a profile self-update policy must never let PETUGAS
--- change their own administrative account status. Only ADMIN/SUPERADMIN may.
-create or replace function public.kibar_guard_staff_account_status()
+-- Only ADMIN/SUPERADMIN may change role, registration approval, login phone,
+-- or the administrative staff status. This protects columns that a row-level
+-- self-update policy alone cannot restrict.
+create or replace function public.kibar_guard_staff_admin_fields()
 returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
 as $$
 begin
-  if new.staff_account_status is distinct from old.staff_account_status
+  if (
+       new.role is distinct from old.role
+       or new.requested_role is distinct from old.requested_role
+       or new.approval_status is distinct from old.approval_status
+       or new.approved_at is distinct from old.approved_at
+       or new.approved_by is distinct from old.approved_by
+       or new.phone is distinct from old.phone
+       or new.staff_account_status is distinct from old.staff_account_status
+     )
      and not exists (
-       select 1
-       from public.profiles actor
+       select 1 from public.profiles actor
        where actor.id = auth.uid()
-         and actor.role in ('ADMIN', 'SUPERADMIN')
+         and actor.role in ('ADMIN','SUPERADMIN')
      )
   then
-    raise exception 'Hanya ADMIN atau SUPERADMIN yang dapat mengubah status akun petugas.'
+    raise exception 'Perubahan role, persetujuan, nomor login, dan status Petugas hanya boleh dilakukan ADMIN/SUPERADMIN.'
       using errcode = '42501';
   end if;
   return new;
 end;
 $$;
 
-revoke all on function public.kibar_guard_staff_account_status() from public, anon, authenticated;
+revoke all on function public.kibar_guard_staff_admin_fields() from public, anon, authenticated;
 drop trigger if exists trg_guard_staff_account_status on public.profiles;
-create trigger trg_guard_staff_account_status
-before update of staff_account_status on public.profiles
-for each row
-execute function public.kibar_guard_staff_account_status();
+drop trigger if exists trg_guard_staff_admin_fields on public.profiles;
+create trigger trg_guard_staff_admin_fields
+before update of role, requested_role, approval_status, approved_at, approved_by, phone, staff_account_status
+on public.profiles
+for each row execute function public.kibar_guard_staff_admin_fields();
+
+-- Registration and authentication flows are intentionally unchanged.
