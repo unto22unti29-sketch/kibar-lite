@@ -922,7 +922,7 @@ body.staff-portal-body>div:first-child{display:none!important}
   }
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="var b=document.getElementById('loginBtn');if(b)b.disabled=true;var m=document.getElementById('authMsg');if(m){m.textContent='Koneksi pustaka autentikasi gagal dimuat. Periksa koneksi lalu muat ulang halaman.';m.className='notice error';}"></script><script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="if(!window.supabase||typeof window.supabase.createClient!=='function'){var b=document.getElementById('loginBtn');if(b)b.disabled=true;var m=document.getElementById('authMsg');if(m){m.textContent='Koneksi pustaka autentikasi gagal dimuat. Periksa koneksi lalu muat ulang halaman.';m.className='notice error';}}"></script><script>
 (function(){
   const loginParams=new URLSearchParams(location.search);
   const staffPortal=loginParams.get('portal')==='petugas';
