@@ -12,7 +12,7 @@
 - PKB: every actual PKB record, including rechecks; ordered by animal group then examination date.
 - Kelahiran: one row per actual birth record/child. Current production schema has one `birth_records` row per insemination and only one `calf_name` and `calf_sex`. Twin rows and the associated IB spacer rows cannot be reconstructed reliably until a normalized child table/model exists. This converter does not fabricate them.
 - Exceptions: separate sheet/CSV for uncertain identity, invalid/missing IB number and other mapping exceptions. Exceptions are never mixed into operational sheets.
-- Each sheet filters on its own transaction date. Reference dates outside the selected year may remain visible when needed for traceability.
+- Each sheet filters independently on its own transaction date using the selected service year and optional service month. IB uses `ib_date`, PKB uses `exam_date`, and birth uses `birth_date`. Reference dates outside the selected period may remain visible when needed for traceability.
 - Stable `animal_id` is the grouping key; display name is never treated as identity.
 
 ## Data quality and age
@@ -33,3 +33,4 @@
 - Additional regression tests and XLSX/PDF adapter changes were committed after that SHA; those later changes still require fresh CI.
 - The converter itself still requires a browser preview and direct MATA/TANGAN testing of Petugas login, data loading, sheet selection, CSV/XLSX/PDF downloads and error states before it can be declared ready.
 - No merge, production deployment, or database mutation is authorized by this feature work.
+\n## Service period filters\n- The Petugas document page provides Tahun Pelayanan and Bulan Pelayanan. Month defaults to Semua Bulan.\n- Choosing a month filters each sheet by its own actual service date; exports (CSV/XLSX/PDF) use the same filtered canonical report.\n
