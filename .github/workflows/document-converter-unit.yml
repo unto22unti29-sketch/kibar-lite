@@ -5,12 +5,12 @@ name: Document Converter Unit Tests
 on:
   push:
     branches:
-      - feat/petugas-smart-document-converter
+      - feat/petugas-smart-document-converter\n      - feat/ib-checklist-report-20261223
   pull_request:
     branches:
       - main
       - master
-      - feat/petugas-password-approval
+      - feat/petugas-password-approval\n      - fix/login-syntax-20261223
   workflow_dispatch:
 
 jobs:
