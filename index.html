@@ -1857,7 +1857,16 @@ $('ibForm').onsubmit=async e=>{
   const {error}=await sb.from('inseminations').insert(row);
   if(error)throw new Error('Identitas ternak sudah tersedia, tetapi IB gagal disimpan: '+error.message);
   selectedIbAnimalId=animalId;
+  // Bull yang diketik ulang dan berhasil dipakai pada IB baru harus aktif kembali sebagai rekomendasi.
+  let bullReactivationError=null;
+  if(row.bull){
+   const normalizedBull=row.bull.toLocaleLowerCase('id');
+   const {error:reactivationError}=await sb.from('ib_suggestion_suppressions').delete().eq('kind','bull').eq('normalized_value',normalizedBull);
+   if(reactivationError){bullReactivationError=reactivationError;console.error('Bull tersimpan pada IB, tetapi pengaktifan ulang rekomendasi gagal:',reactivationError);}
+   else ibSuppressedSuggestions=ibSuppressedSuggestions.filter(x=>!(x.kind==='bull'&&x.normalized_value===normalizedBull));
+  }
   showSuccessToast('Data IB berhasil disimpan. Animal ID: '+animalId);
+  if(bullReactivationError)opMsg('ibMsg','IB berhasil disimpan, tetapi rekomendasi Bull belum dapat diaktifkan kembali: '+bullReactivationError.message,true);
   const pairsRefreshed=await refreshIbBullBatchPairs();
   if(!pairsRefreshed)console.warn('IB tersimpan, tetapi rekomendasi Bull-Batch perlu dimuat ulang saat input berikutnya.');
   if(row.bull&&row.batch){const normalizedBull=row.bull.toLocaleLowerCase('id');if(!ibBullBatchPairs.some(p=>p.bull_normalized===normalizedBull&&p.batch.toLocaleLowerCase('id')===row.batch.toLocaleLowerCase('id')))ibBullBatchPairs.push({bull:row.bull,bull_normalized:normalizedBull,batch:row.batch});}
