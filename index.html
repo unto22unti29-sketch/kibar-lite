@@ -1078,7 +1078,7 @@ $("exportCsv").onclick=async()=>{
  reportMessage("CSV dibuat: "+keys.length+" file terpisah (satu file per sheet).");
 };
 $("exportXlsx").onclick=async()=>{
- if(!reportState.report||reportState.loadedYear!==($("reportYear").value?Number($("reportYear").value):null))await loadPetugasReport();
+ if(!reportState.report||(reportState.loadedYear!==($("reportYear").value?Number($("reportYear").value):null)||reportState.loadedMonth!==($("reportMonth").value?Number($("reportMonth").value):null)))await loadPetugasReport();
  if(!reportState.report)return;
  try{
   if(!window.ExcelJS){
@@ -1119,7 +1119,7 @@ $("exportPdf").onclick=async()=>{
  const w=window.open("","_blank");
  if(!w){reportMessage("Popup diblokir browser. Izinkan popup untuk mencetak PDF.",true);return;}
  w.document.write("<!doctype html><title>KIBAR — Menyiapkan PDF…</title><p style='font:16px Arial;padding:24px'>Menyiapkan laporan KIBAR…</p>");
- if(!reportState.report||reportState.loadedYear!==($("reportYear").value?Number($("reportYear").value):null))await loadPetugasReport();
+ if(!reportState.report||(reportState.loadedYear!==($("reportYear").value?Number($("reportYear").value):null)||reportState.loadedMonth!==($("reportMonth").value?Number($("reportMonth").value):null)))await loadPetugasReport();
  if(!reportState.report){w.close();return;}
  const {CSV_HEADERS,CSV_FIELDS_BY_SHEET}=await import("./src/document-converter/canonical-report.js"),selected=$("reportType").value,keys=selected==="all"?reportSheets:[selected],r=reportState.report;
  const escPdf=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
