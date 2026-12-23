@@ -68,7 +68,7 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
   const first=group[0], animal=animalOf(first), slots=new Set(), otherNumbers=new Set();
   for(const ib of selected){
    const n=Number(ib.ib_number);
-   if(Number.isInteger(n)&&n>=1&&n<=15){
+   if(Number.isInteger(n)&&n>=1){
     if(slots.has(n)){addException("IB",ib.id,"Nomor IB tersimpan duplikat pada ternak yang sama");}
     else slots.add(n);
     if(n>3)otherNumbers.add(n);
