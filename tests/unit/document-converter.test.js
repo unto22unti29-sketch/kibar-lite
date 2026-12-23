@@ -89,7 +89,7 @@ test("filters IB, PKB and birth independently by selected service month",()=>{
   ]
  },{year:2026,month:3});
  assert.equal(r.sheets.ib.length,1);
- assert.equal(r.sheets.ib[0].ib2,"10/03/2026");
+ assert.equal(r.sheets.ib[0].ib2,"✓");
  assert.equal(r.sheets.pkb.length,1);
  assert.equal(r.sheets.pkb[0].pkbDate,"21/03/2026");
  assert.equal(r.sheets.birth.length,1);
@@ -102,7 +102,7 @@ test("all months retains all transactions in selected year",()=>{
   animals:[{id:"a"}]
  },{year:2026,month:null});
  assert.equal(r.sheets.ib.length,1);
- assert.equal(r.sheets.ib[0].ib2,"01/12/2026");
+ assert.equal(r.sheets.ib[0].ib2,"✓");
 });
 
 test("renders IB 1-3 as checkmarks and IB 4+ as an ascending number list",()=>{
