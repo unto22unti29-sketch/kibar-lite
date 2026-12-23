@@ -15,7 +15,7 @@ export const formatDate = v => {
   const d=date(v);
   return d ? [String(d.getUTCDate()).padStart(2,"0"),String(d.getUTCMonth()+1).padStart(2,"0"),d.getUTCFullYear()].join("/") : "";
 };
-const inYear = (v,y) => !y || date(v)?.getUTCFullYear()===Number(y);
+const inPeriod = (v,y,month) => { const d=date(v); return !!d && (!y || d.getUTCFullYear()===Number(y)) && (!month || d.getUTCMonth()+1===Number(month)); };
 const animalKey = ib => s(ib?.animal_id) || "unlinked:"+s(ib?.id);
 const ageAt = v => {
   if(v==null || !Number.isFinite(Number(v)) || Number(v)<0) return MARK.DOUBTFUL;
@@ -38,7 +38,7 @@ const fields = {
 };
 export const CSV_FIELDS_BY_SHEET = Object.freeze(fields);
 
-export function buildCanonicalReport(input={}, {year=null}={}) {
+export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
  const ibs=Array.isArray(input.inseminations)?input.inseminations:[];
  const animals=new Map((input.animals||[]).map(a=>[s(a.id),a]));
  const pkbs=Array.isArray(input.pkbRecords)?input.pkbRecords:[];
@@ -63,7 +63,7 @@ export function buildCanonicalReport(input={}, {year=null}={}) {
  const ibRows=[];
  let serial=0;
  for(const [key,group] of groups){
-  const selected=group.filter(x=>inYear(x.ib_date,year));
+  const selected=group.filter(x=>inPeriod(x.ib_date,year,month));
   if(!selected.length) continue;
   const first=group[0], animal=animalOf(first), slots=new Map();
   for(const ib of selected){
@@ -87,7 +87,7 @@ export function buildCanonicalReport(input={}, {year=null}={}) {
    _key:key,_order:groupOrder.get(key),_shade:groupOrder.get(key)%2
   });
  }
- const pkbRows=pkbs.filter(p=>inYear(p.exam_date,year)).sort((a,b)=>{
+ const pkbRows=pkbs.filter(p=>inPeriod(p.exam_date,year,month)).sort((a,b)=>{
   const ai=ibById.get(s(a.insemination_id)),bi=ibById.get(s(b.insemination_id));
   return (groupOrder.get(animalKey(ai))??Number.MAX_SAFE_INTEGER)-(groupOrder.get(animalKey(bi))??Number.MAX_SAFE_INTEGER)||millis(a.exam_date)-millis(b.exam_date)||s(a.id).localeCompare(s(b.id));
  }).map((p,i)=>{
@@ -97,7 +97,7 @@ export function buildCanonicalReport(input={}, {year=null}={}) {
    ibNumber:ib?.ib_number??"",ibDate:formatDate(ib?.ib_date),pkbDate:formatDate(p.exam_date),result:s(p.status),
    notes:expired(p.exam_date,p.is_superseded),_key:ib?animalKey(ib):"",_shade:ib?(groupOrder.get(animalKey(ib))??0)%2:0};
  });
- const birthRows=births.filter(b=>inYear(b.birth_date,year)).sort((a,b)=>{
+ const birthRows=births.filter(b=>inPeriod(b.birth_date,year,month)).sort((a,b)=>{
   const ai=ibById.get(s(a.insemination_id)),bi=ibById.get(s(b.insemination_id));
   return (groupOrder.get(animalKey(ai))??Number.MAX_SAFE_INTEGER)-(groupOrder.get(animalKey(bi))??Number.MAX_SAFE_INTEGER)||millis(a.birth_date)-millis(b.birth_date)||s(a.id).localeCompare(s(b.id));
  }).map((b,i)=>{
@@ -110,7 +110,7 @@ export function buildCanonicalReport(input={}, {year=null}={}) {
    childNumber:1,childName:s(b.calf_name),sex:s(b.calf_sex),notes:expired(b.birth_date,b.is_superseded),
    _key:ib?animalKey(ib):"",_shade:ib?(groupOrder.get(animalKey(ib))??0)%2:0};
  });
- return {version:CONVERTER_VERSION,year:year?Number(year):null,exceptions,sheets:{ib:ibRows,pkb:pkbRows,birth:birthRows,exceptions},
+ return {version:CONVERTER_VERSION,year:year?Number(year):null,month:month?Number(month):null,exceptions,sheets:{ib:ibRows,pkb:pkbRows,birth:birthRows,exceptions},
   metadata:{source:"operational tables only",readOnly:true,generatedAt:new Date().toISOString(),
    limitation:"Skema birth_records saat ini hanya menyimpan satu anak per record; data kembar tidak dapat direkonstruksi tanpa tabel anak terpisah."}};
 }
