@@ -72,3 +72,35 @@ test("formats stored integer maternal age without inventing fractional months",(
  const r=buildCanonicalReport({inseminations:[{id:"i",animal_id:"a",ib_date:"2026-01-01",dam_age_years:3}],animals:[{id:"a"}]});
  assert.equal(r.sheets.ib[0].damAge,"3 tahun 0 bulan");
 });
+
+test("filters IB, PKB and birth independently by selected service month",()=>{
+ const r=buildCanonicalReport({
+  inseminations:[
+   {id:"i-jan",animal_id:"a",ib_date:"2026-01-15",ib_number:1},
+   {id:"i-mar",animal_id:"a",ib_date:"2026-03-10",ib_number:2}
+  ],animals:[{id:"a",animal_name:"Mawar"}],
+  pkbRecords:[
+   {id:"p-feb",insemination_id:"i-jan",exam_date:"2026-02-20",status:"POSITIF"},
+   {id:"p-mar",insemination_id:"i-jan",exam_date:"2026-03-21",status:"NEGATIF"}
+  ],
+  birthRecords:[
+   {id:"b-mar",insemination_id:"i-jan",birth_date:"2026-03-29",calf_name:"Anak M",calf_sex:"female"},
+   {id:"b-apr",insemination_id:"i-mar",birth_date:"2026-04-02",calf_name:"Anak N",calf_sex:"male"}
+  ]
+ },{year:2026,month:3});
+ assert.equal(r.sheets.ib.length,1);
+ assert.equal(r.sheets.ib[0].ib2,"10/03/2026");
+ assert.equal(r.sheets.pkb.length,1);
+ assert.equal(r.sheets.pkb[0].pkbDate,"21/03/2026");
+ assert.equal(r.sheets.birth.length,1);
+ assert.equal(r.sheets.birth[0].birthDate,"29/03/2026");
+ assert.equal(r.month,3);
+});
+test("all months retains all transactions in selected year",()=>{
+ const r=buildCanonicalReport({
+  inseminations:[{id:"i1",animal_id:"a",ib_date:"2026-01-01",ib_number:1},{id:"i2",animal_id:"a",ib_date:"2026-12-01",ib_number:2}],
+  animals:[{id:"a"}]
+ },{year:2026,month:null});
+ assert.equal(r.sheets.ib.length,1);
+ assert.equal(r.sheets.ib[0].ib2,"01/12/2026");
+});
