@@ -1171,7 +1171,31 @@ $("exportPdf").onclick=async()=>{
  const escPdf=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
  const html=keys.map(key=>{const fields=CSV_FIELDS_BY_SHEET[key],rows=r.sheets[key];return '<section><h2>'+key.toUpperCase()+'</h2><table><thead><tr>'+CSV_HEADERS[key].map(x=>'<th>'+escPdf(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((row,i)=>'<tr style="background:'+(key==="exceptions"?(i%2?'#fff':'#f1f4f7'):(row._shade?'#fff':'#f1f4f7'))+'">'+fields.map(f=>'<td>'+escPdf(row[f])+'</td>').join('')+'</tr>').join('')+'</tbody></table></section>';}).join("");
  w.document.open();
- w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>KIBAR Petugas '+r.year+'</title><style>@page{size:A4 landscape;margin:13mm 12mm 15mm;@bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font:8px Arial;color:#526579}}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font:9px Arial,sans-serif;color:#172b40}h1{font-size:18px;margin:0 0 5mm}h2{font-size:14px;margin:8mm 0 3mm}table{width:100%;border-collapse:collapse;table-layout:auto}thead{display:table-header-group}tfoot{display:table-footer-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid #ccd7e2;padding:4px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eaf2fb}section{break-after:page;page-break-after:always}section:last-child{break-after:auto;page-break-after:auto}.meta{margin-bottom:5mm}</style></head><body><h1>KIBAR — Laporan Petugas</h1><div class="meta">Tahun pelayanan: '+(r.year||"Semua Tahun")+' · Bulan pelayanan: '+(r.month?$("reportMonth").selectedOptions[0].textContent:"Semua Bulan")+' · Dibuat: '+new Date().toLocaleString("id-ID")+'</div>'+html+'</body></html>');
+ w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>KIBAR Petugas '+r.year+'</title><style>@page{size:A4 landscape;margin:13mm 12mm 15mm;@bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font:8px Arial;color:#526579}}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font:9px Arial,sans-serif;color:#172b40}h1{font-size:18px;margin:0 0 5mm}h2{font-size:14px;margin:8mm 0 3mm}table{width:100%;border-collapse:collapse;table-layout:auto}thead{display:table-header-group}tfoot{display:table-footer-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid #ccd7e2;padding:4px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eaf2fb}section{break-after:page;page-break-after:always}section:last-child{break-after:auto;page-break-after:auto}.meta{margin-bottom:5mm}</style></head><body><h1>KIBAR — Laporan Petugas</h1><div class="meta">Tahun pelayanan: '+(r.year||"Semua Tahun")+' · Bulan pelayanan: '+(r.month?$("reportMonth").selectedOptions[0].textContent:"Semua Bulan")+' · Dibuat: '+new Date().toLocaleString("id-ID")+'</div>'+html+'<style id="kibar-dashboard-owner-order-v2">
+#page-home .kb-quick{
+ display:grid!important;
+ grid-template-columns:repeat(12,minmax(0,1fr))!important;
+ grid-auto-flow:row!important;
+ gap:10px!important;
+}
+#page-home .kb-quick>#quickIb{grid-row:1!important;grid-column:1 / span 4!important}
+#page-home .kb-quick>#quickPkb{grid-row:1!important;grid-column:5 / span 4!important}
+#page-home .kb-quick>#quickBirth{grid-row:1!important;grid-column:9 / span 4!important}
+#page-home .kb-quick>.kb-action.search{grid-row:2!important;grid-column:1 / span 3!important}
+#page-home .kb-quick>.kb-action.reports{grid-row:2!important;grid-column:4 / span 3!important}
+#page-home .kb-quick>#quickStaff{grid-row:2!important;grid-column:7 / span 3!important}
+#page-home .kb-quick>#quickSpam{grid-row:2!important;grid-column:10 / span 3!important}
+@media(max-width:600px){
+ #page-home .kb-quick{grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:8px!important}
+ #page-home .kb-quick>#quickIb{grid-row:1!important;grid-column:1 / span 4!important}
+ #page-home .kb-quick>#quickPkb{grid-row:1!important;grid-column:5 / span 4!important}
+ #page-home .kb-quick>#quickBirth{grid-row:1!important;grid-column:9 / span 4!important}
+ #page-home .kb-quick>.kb-action.search{grid-row:2!important;grid-column:1 / span 3!important}
+ #page-home .kb-quick>.kb-action.reports{grid-row:2!important;grid-column:4 / span 3!important}
+ #page-home .kb-quick>#quickStaff{grid-row:2!important;grid-column:7 / span 3!important}
+ #page-home .kb-quick>#quickSpam{grid-row:2!important;grid-column:10 / span 3!important}
+}
+</style></body></html>');
  w.document.close();w.focus();setTimeout(()=>w.print(),500);
  reportMessage("Dokumen PDF dibuka dalam tab cetak. Pilih Simpan sebagai PDF pada dialog browser.");
 };
