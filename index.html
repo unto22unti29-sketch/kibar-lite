@@ -1069,7 +1069,8 @@ function renderPetugasReportPreview(){
  }).join("");
 }
 $("refreshReport").onclick=loadPetugasReport;
-$("reportType").onchange=renderPetugasReportPreview;\n$("reportMonth").onchange=loadPetugasReport;
+$("reportType").onchange=renderPetugasReportPreview;
+$("reportMonth").onchange=loadPetugasReport;
 $("exportCsv").onclick=async()=>{
  if(!reportState.report||(reportState.loadedYear!==($("reportYear").value?Number($("reportYear").value):null)||reportState.loadedMonth!==($("reportMonth").value?Number($("reportMonth").value):null)))await loadPetugasReport();
  if(!reportState.report)return;
