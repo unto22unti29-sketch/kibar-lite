@@ -14,7 +14,7 @@ test("maps IB dates by stored ib_number, not transaction count",()=>{
   {id:"i2",animal_id:"a",ib_date:"2026-02-01",ib_number:3},
   {id:"i3",animal_id:"a",ib_date:"2026-03-01",ib_number:4}],
   animals:[{id:"a",animal_name:"Mawar"}]});
- const row=r.sheets.ib[0];assert.equal(row.ib1,"01/01/2026");assert.equal(row.ib2,"");assert.equal(row.ib3,"01/02/2026");assert.equal(row.ibOther,"01/03/2026");
+ const row=r.sheets.ib[0];assert.equal(row.ib1,"✓");assert.equal(row.ib2,"");assert.equal(row.ib3,"✓");assert.equal(row.ibOther,"4");
 });
 test("flags duplicate stored IB number instead of overwriting it",()=>{
  const r=buildCanonicalReport({inseminations:[
@@ -89,7 +89,7 @@ test("filters IB, PKB and birth independently by selected service month",()=>{
   ]
  },{year:2026,month:3});
  assert.equal(r.sheets.ib.length,1);
- assert.equal(r.sheets.ib[0].ib2,"10/03/2026");
+ assert.equal(r.sheets.ib[0].ib2,"✓");
  assert.equal(r.sheets.pkb.length,1);
  assert.equal(r.sheets.pkb[0].pkbDate,"21/03/2026");
  assert.equal(r.sheets.birth.length,1);
@@ -102,5 +102,28 @@ test("all months retains all transactions in selected year",()=>{
   animals:[{id:"a"}]
  },{year:2026,month:null});
  assert.equal(r.sheets.ib.length,1);
- assert.equal(r.sheets.ib[0].ib2,"01/12/2026");
+ assert.equal(r.sheets.ib[0].ib2,"✓");
+});
+
+test("renders IB 1-3 as checkmarks and IB 4+ as an ascending number list",()=>{
+ const r=buildCanonicalReport({inseminations:[
+  {id:"i5",animal_id:"a",ib_date:"2026-05-01",ib_number:5},
+  {id:"i1",animal_id:"a",ib_date:"2026-01-01",ib_number:1},
+  {id:"i4",animal_id:"a",ib_date:"2026-04-01",ib_number:4},
+  {id:"i2",animal_id:"a",ib_date:"2026-02-01",ib_number:2},
+  {id:"i3",animal_id:"a",ib_date:"2026-03-01",ib_number:3}
+ ],animals:[{id:"a",animal_name:"Mawar"}]});
+ const row=r.sheets.ib[0];
+ assert.equal(row.ib1,"✓");assert.equal(row.ib2,"✓");assert.equal(row.ib3,"✓");
+ assert.equal(row.ibOther,"4, 5");
+});
+test("IB Lain follows saved IB numbers, not transaction count or assumed sequence",()=>{
+ const r=buildCanonicalReport({inseminations:[
+  {id:"i1",animal_id:"a",ib_date:"2026-01-01",ib_number:1},
+  {id:"i5",animal_id:"a",ib_date:"2026-02-01",ib_number:5},
+  {id:"i7",animal_id:"a",ib_date:"2026-03-01",ib_number:7}
+ ],animals:[{id:"a"}]});
+ const row=r.sheets.ib[0];
+ assert.equal(row.ib1,"✓");assert.equal(row.ib2,"");assert.equal(row.ib3,"");
+ assert.equal(row.ibOther,"5, 7");
 });

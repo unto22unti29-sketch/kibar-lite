@@ -65,14 +65,13 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
  for(const [key,group] of groups){
   const selected=group.filter(x=>inPeriod(x.ib_date,year,month));
   if(!selected.length) continue;
-  const first=group[0], animal=animalOf(first), slots=new Map();
+  const first=group[0], animal=animalOf(first), slots=new Set(), otherNumbers=new Set();
   for(const ib of selected){
    const n=Number(ib.ib_number);
-   if(Number.isInteger(n)&&n>=1&&n<=3){
+   if(Number.isInteger(n)&&n>=1){
     if(slots.has(n)){addException("IB",ib.id,"Nomor IB tersimpan duplikat pada ternak yang sama");}
-    else slots.set(n,formatDate(ib.ib_date));
-   } else if(n>3&&Number.isInteger(n)){
-    slots.set("other",(slots.get("other")?[slots.get("other"),formatDate(ib.ib_date)]:[formatDate(ib.ib_date)]).join("; "));
+    else slots.add(n);
+    if(n>3)otherNumbers.add(n);
    } else addException("IB",ib.id,"Nomor IB kosong atau tidak valid; tanggal tidak dipaksakan ke slot IB");
    identity(ib,"IB",ib.id);
   }
@@ -83,7 +82,7 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
    address:[s(animal?.village)||s(first.village),s(animal?.district)||s(first.district)].filter(Boolean).join(", "),
    animalName:s(animal?.animal_name)||s(first.animal_name),ibDate:formatDate(selected[0]?.ib_date),
    damType:s(animal?.dam_type)||s(first.dam_type),damAge:age,bull:s(first.bull),batch:s(first.batch),
-   ib1:slots.get(1)||"",ib2:slots.get(2)||"",ib3:slots.get(3)||"",ibOther:slots.get("other")||"",
+   ib1:slots.has(1)?"✓":"",ib2:slots.has(2)?"✓":"",ib3:slots.has(3)?"✓":"",ibOther:[...otherNumbers].sort((a,b)=>a-b).join(", "),
    _key:key,_order:groupOrder.get(key),_shade:groupOrder.get(key)%2
   });
  }
