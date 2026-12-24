@@ -106,7 +106,7 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
    .sort((x,y)=>millis(y.exam_date)-millis(x.exam_date))[0];
   return {no:i+1,farmer:s(a?.farmer_name)||s(ib?.farmer_name),motherName:s(a?.animal_name)||s(ib?.animal_name)||idStatus,
    ibDate:formatDate(ib?.ib_date),positivePkbDate:formatDate(positive?.exam_date),birthDate:formatDate(b.birth_date),
-   childNumber:1,childName:s(b.calf_name),sex:s(b.calf_sex),childAge:Number.isInteger(Number(b.calf_age_months))&&Number(b.calf_age_months)>=0&&Number.isInteger(Number(b.calf_age_days))&&Number(b.calf_age_days)>=0?Number(b.calf_age_months)+" bulan "+Number(b.calf_age_days)+" hari":"",notes:expired(b.birth_date,b.is_superseded),
+   childNumber:1,childName:s(b.calf_name),sex:s(b.calf_sex),childAge:b.calf_age_months!=null&&b.calf_age_days!=null&&String(b.calf_age_months).trim()!==""&&String(b.calf_age_days).trim()!==""&&Number.isInteger(Number(b.calf_age_months))&&Number(b.calf_age_months)>=0&&Number.isInteger(Number(b.calf_age_days))&&Number(b.calf_age_days)>=0?Number(b.calf_age_months)+" bulan "+Number(b.calf_age_days)+" hari":"",notes:expired(b.birth_date,b.is_superseded),
    _key:ib?animalKey(ib):"",_shade:ib?(groupOrder.get(animalKey(ib))??0)%2:0};
  });
  return {version:CONVERTER_VERSION,year:year?Number(year):null,month:month?Number(month):null,exceptions,sheets:{ib:ibRows,pkb:pkbRows,birth:birthRows,exceptions},
