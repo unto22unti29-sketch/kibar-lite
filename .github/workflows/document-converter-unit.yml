@@ -8,6 +8,7 @@ on:
       - feat/petugas-smart-document-converter
       - feat/ib-checklist-report-20261223
       - feat/export-calf-age-20261224
+      - feat/login-baseline-plus-calf-age-export-20261224
   pull_request:
     branches:
       - main
