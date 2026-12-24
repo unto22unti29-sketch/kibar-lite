@@ -1154,7 +1154,7 @@ $("exportXlsx").onclick=async()=>{
   }
   const ExcelJS=window.ExcelJS;if(!ExcelJS?.Workbook)throw new Error("ExcelJS tidak tersedia");
   const {CSV_HEADERS,CSV_FIELDS_BY_SHEET}=await import("./src/document-converter/canonical-report.js");
-  const wb=new ExcelJS.Workbook();wb.creator="KIBAR";wb.subject="Rekap data operasional Petugas";wb.title="KIBAR Petugas "+(reportState.loadedYear||"Semua Tahun")+" "+(reportState.loadedMonth||"Semua Bulan");wb.created=new Date();wb.modified=new Date();
+  const wb=new ExcelJS.Workbook();wb.creator="KIBAR";wb.subject="Rekap data operasional";wb.title="KIBAR Laporan "+(reportState.loadedYear||"Semua Tahun")+" "+(reportState.loadedMonth||"Semua Bulan");wb.created=new Date();wb.modified=new Date();
   const selected=$("reportType").value,keys=selected==="all"?reportSheets:[selected];
   for(const key of keys){
    const fields=CSV_FIELDS_BY_SHEET[key],headers=CSV_HEADERS[key],rows=reportState.report.sheets[key];
@@ -1165,16 +1165,24 @@ $("exportXlsx").onclick=async()=>{
    ws.headerFooter={oddFooter:"&LKIBAR Petugas&RHalaman &P dari &N"};
    ws.columns=headers.map((header,i)=>({header,key:fields[i],width:Math.min(34,Math.max(13,header.length+3))}));
    const h=ws.getRow(1);h.height=28;h.eachCell(cell=>{cell.font={bold:true,color:{argb:"FF17324D"}};cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFEAF2FB"}};cell.alignment={vertical:"middle",wrapText:true};cell.border={bottom:{style:"thin",color:{argb:"FFB8C9D8"}}};});
-   rows.forEach((item,index)=>{
+   const appendDataRows=(items)=>items.forEach((item,index)=>{
     const row=ws.addRow(Object.fromEntries(fields.map(field=>[field,item[field]??""])));row.height=22;
     const shade=key==="exceptions"?(index%2===0?0:1):(item._shade?1:0);
     row.eachCell(cell=>{cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:shade?"FFFFFFFF":"FFF1F4F7"}};cell.alignment={vertical:"middle",wrapText:true};cell.border={bottom:{style:"hair",color:{argb:"FFE0E7EE"}}};});
    });
+   if(reportState.groupByStaff&&key!=="exceptions"){
+    for(const [staffName,staffRows] of reportStaffGroups(rows)){
+     const titleRow=ws.addRow(["PETUGAS: "+staffName+" ("+staffRows.length+" data)"]);ws.mergeCells(titleRow.number,1,titleRow.number,headers.length);titleRow.height=24;
+     titleRow.getCell(1).font={bold:true,color:{argb:"FF073B83"}};titleRow.getCell(1).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFDCEBFA"}};titleRow.getCell(1).alignment={vertical:"middle"};
+     appendDataRows(staffRows);
+     const subtotal=ws.addRow(["Subtotal "+staffName+": "+staffRows.length+" data"]);ws.mergeCells(subtotal.number,1,subtotal.number,headers.length);subtotal.getCell(1).font={bold:true};subtotal.getCell(1).alignment={horizontal:"right"};
+    }
+   }else appendDataRows(rows);
    ws.autoFilter={from:{row:1,column:1},to:{row:1,column:headers.length}};
    ws.pageSetup.printArea="A1:"+ws.getColumn(headers.length).letter+Math.max(1,rows.length+1);
   }
   const buffer=await wb.xlsx.writeBuffer();
-  reportDownload("KIBAR_PETUGAS_"+(reportState.loadedYear||"SEMUA-TAHUN")+"_"+(reportState.loadedMonth||"SEMUA-BULAN")+".xlsx",new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  reportDownload("KIBAR_LAPORAN_"+(reportState.loadedYear||"SEMUA-TAHUN")+"_"+(reportState.loadedMonth||"SEMUA-BULAN")+".xlsx",new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   reportMessage("Excel berhasil dibuat: "+keys.length+" sheet, warna kelompok ternak, filter, header beku, dan setelan cetak A4 landscape.");
  }catch(error){reportMessage("Excel belum dapat dibuat: "+(error?.message||"kesalahan tidak diketahui"),true);}
 };
