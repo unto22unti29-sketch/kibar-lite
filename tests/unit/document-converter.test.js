@@ -127,3 +127,16 @@ test("IB Lain follows saved IB numbers, not transaction count or assumed sequenc
  assert.equal(row.ib1,"✓");assert.equal(row.ib2,"");assert.equal(row.ib3,"");
  assert.equal(row.ibOther,"5, 7");
 });
+
+
+test("maps stored calf age consistently into canonical birth export and CSV",()=>{
+ const r=buildCanonicalReport({inseminations:[{id:"i-age",animal_id:"a",ib_date:"2026-01-01"}],animals:[{id:"a",animal_name:"Mawar"}],birthRecords:[{id:"b-age",insemination_id:"i-age",birth_date:"2026-10-13",calf_name:"Cempaka",calf_sex:"BETINA",calf_age_months:2,calf_age_days:7}]});
+ assert.equal(r.sheets.birth[0].childName,"Cempaka");
+ assert.equal(r.sheets.birth[0].childAge,"2 bulan 7 hari");
+ assert.match(sheetCSV(r,"birth"),/Usia Anak/);
+ assert.match(sheetCSV(r,"birth"),/2 bulan 7 hari/);
+});
+test("leaves exported calf age blank when stored age is incomplete or invalid",()=>{
+ const r=buildCanonicalReport({inseminations:[{id:"i-age",animal_id:"a",ib_date:"2026-01-01"}],animals:[{id:"a"}],birthRecords:[{id:"b-age",insemination_id:"i-age",birth_date:"2026-10-13",calf_age_months:null,calf_age_days:7}]});
+ assert.equal(r.sheets.birth[0].childAge,"");
+});
