@@ -39,7 +39,7 @@ const buildReminderSchedules = (ibs,pkbs,births) => {
   const pkbDue=addCalendarMonths(ib.ib_date,4);
   const birthDue=pkb?.status==="POSITIF"?addDays(addCalendarMonths(ib.ib_date,9),12):null;
   const birth=latestByDate(births.filter(b=>b.insemination_id===ib.id&&b.is_superseded!==true),"birth_date");
-  byIb.set(s(ib.id),{suggestedPkbDate:formatDate(pkbDue),actualPkbDate:formatDate(pkb?.exam_date),suggestedBirthDate:formatDate(birthDue),actualBirthDate:formatDate(birth?.birth_date)});
+  byIb.set(s(ib.id),{effectivePkbId:s(pkb?.id),effectiveBirthId:s(birth?.id),suggestedPkbDate:formatDate(pkbDue),actualPkbDate:formatDate(pkb?.exam_date),suggestedBirthDate:formatDate(birthDue),actualBirthDate:formatDate(birth?.birth_date)});
  }
  return byIb;
 };
@@ -123,8 +123,9 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
   const ib=ibById.get(s(p.insemination_id)),a=animalOf(ib),idStatus=identity(ib,"PKB",p.id);
   if(!ib) addException("PKB",p.id,"Relasi insemination_id tidak ditemukan");
   const schedule=ib?reminderSchedules.get(s(ib.id)):null;
+  const isEffectivePkb=!!schedule&&s(schedule.effectivePkbId)===s(p.id)&&p.is_superseded!==true;
   return {no:i+1,farmer:s(a?.farmer_name)||s(ib?.farmer_name),animalName:s(a?.animal_name)||s(ib?.animal_name)||idStatus,
-   ibNumber:ib?.ib_number??"",ibDate:formatDate(ib?.ib_date),suggestedPkbDate:schedule?.suggestedPkbDate||"",pkbDate:formatDate(p.exam_date),result:s(p.status),suggestedBirthDate:schedule?.suggestedBirthDate||"",actualBirthDate:schedule?.actualBirthDate||"",
+   ibNumber:ib?.ib_number??"",ibDate:formatDate(ib?.ib_date),suggestedPkbDate:isEffectivePkb?schedule.suggestedPkbDate:"",pkbDate:formatDate(p.exam_date),result:s(p.status),suggestedBirthDate:isEffectivePkb?schedule.suggestedBirthDate:"",actualBirthDate:isEffectivePkb?schedule.actualBirthDate:"",
    notes:expired(p.exam_date,p.is_superseded),_key:ib?animalKey(ib):"",_shade:ib?(groupOrder.get(animalKey(ib))??0)%2:0};
  });
  const birthRows=births.filter(b=>inPeriod(b.birth_date,year,month)).sort((a,b)=>{
@@ -136,8 +137,9 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
   const positive=pkbs.filter(p=>p.insemination_id===b.insemination_id&&!p.is_superseded&&s(p.status).toUpperCase()==="POSITIF")
    .sort((x,y)=>millis(y.exam_date)-millis(x.exam_date))[0];
   const schedule=ib?reminderSchedules.get(s(ib.id)):null;
+  const isEffectiveBirth=!!schedule&&s(schedule.effectiveBirthId)===s(b.id)&&b.is_superseded!==true;
   return {no:i+1,farmer:s(a?.farmer_name)||s(ib?.farmer_name),motherName:s(a?.animal_name)||s(ib?.animal_name)||idStatus,
-   ibDate:formatDate(ib?.ib_date),positivePkbDate:formatDate(positive?.exam_date),suggestedBirthDate:schedule?.suggestedBirthDate||"",birthDate:formatDate(b.birth_date),
+   ibDate:formatDate(ib?.ib_date),positivePkbDate:formatDate(positive?.exam_date),suggestedBirthDate:isEffectiveBirth?schedule.suggestedBirthDate:"",birthDate:formatDate(b.birth_date),
    childNumber:1,childName:s(b.calf_name),sex:s(b.calf_sex),childAge:b.calf_age_months!=null&&b.calf_age_days!=null&&String(b.calf_age_months).trim()!==""&&String(b.calf_age_days).trim()!==""&&Number.isInteger(Number(b.calf_age_months))&&Number(b.calf_age_months)>=0&&Number.isInteger(Number(b.calf_age_days))&&Number(b.calf_age_days)>=0?Number(b.calf_age_months)+" bulan "+Number(b.calf_age_days)+" hari":"",notes:expired(b.birth_date,b.is_superseded),
    _key:ib?animalKey(ib):"",_shade:ib?(groupOrder.get(animalKey(ib))??0)%2:0};
  });
