@@ -1035,7 +1035,7 @@ async function reportFetchAll(table,select,filterColumn,ids,creatorId=null){
  const out=[],pageSize=500;
  for(let start=0;start<100000;start+=pageSize){
   let q=sb.from(table).select(select).order(table==="inseminations"?"ib_date":table==="pkb_records"?"exam_date":"birth_date",{ascending:true}).range(start,start+pageSize-1);
-  if(filterColumn==="created_by")q=q.eq("created_by",creatorId||me.id);
+  if(filterColumn==="created_by"&&creatorId!==null)q=q.eq("created_by",creatorId);
   else if(filterColumn==="insemination_id")q=q.in("insemination_id",ids);
   else if(filterColumn==="id")q=q.in("id",ids);
   const {data,error}=await q;if(error)throw error;out.push(...(data||[]));if(!data||data.length<pageSize)break;
@@ -1071,7 +1071,7 @@ async function loadPetugasReport(){
   await prepareReportStaffFilter();
   const year=$("reportYear").value?Number($("reportYear").value):null,month=$("reportMonth").value?Number($("reportMonth").value):null;
   const selectedStaff=me.role==="SUPERADMIN"?$("reportStaff").value:"";
-  const creatorId=me.role==="PETUGAS"?me.id:(selectedStaff||null);
+  const creatorId=me.role==="PETUGAS"?me.id:null;
   const inseminations=await reportFetchAll("inseminations","id,created_by,ib_date,farmer_name,animal_name,district,village,dam_type,dam_age_years,bull,batch,animal_id,ib_number","created_by",null,creatorId);
   const ids=inseminations.map(x=>x.id);
   let pkbRecords=[],birthRecords=[];
@@ -1097,6 +1097,8 @@ async function loadPetugasReport(){
   const reminderItems=await fetchReportReminderItems();
   reportState.groupByStaff=me.role!=="PETUGAS"&&!selectedStaff;
   reportState.report=buildCanonicalReport({inseminations,animals,pkbRecords,birthRecords,reminderItems,staffProfiles},{year,month,groupByCreator:me.role!=="PETUGAS"});
+  if(selectedStaff){for(const key of ["ib","pkb","birth"])reportState.report.sheets[key]=reportState.report.sheets[key].filter(row=>row._staffId===selectedStaff);}
+  for(const key of ["ib","pkb","birth"])reportState.report.sheets[key].sort((a,b)=>String(a._staffName||"").localeCompare(String(b._staffName||""),"id")||String(a.farmer||"").localeCompare(String(b.farmer||""),"id")||String(a.animalName||a.motherName||"").localeCompare(String(b.animalName||b.motherName||""),"id"));
   reportState.loadedYear=year;reportState.loadedMonth=month;reportState.loadedStaff=selectedStaff;
   const r=reportState.report;
   $("reportSummary").textContent="Tahun "+(year||"Semua Tahun")+" · Bulan "+(month?$("reportMonth").selectedOptions[0].textContent:"Semua Bulan")+" · Petugas "+(me.role==="PETUGAS"?(me.full_name||"Akun Anda"):(selectedStaff?($("reportStaff").selectedOptions[0]?.textContent||"Terpilih"):"Semua Petugas"))+" · IB "+r.sheets.ib.length+" · PKB "+r.sheets.pkb.length+" · Kelahiran "+r.sheets.birth.length+" · Pengecualian "+r.exceptions.length;
