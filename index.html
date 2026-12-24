@@ -1113,8 +1113,23 @@ function renderPetugasReportPreview(){
  $("reportPreview").innerHTML=keys.map(key=>{
   const rows=r.sheets[key],columns=({ib:["no","farmer","animalName","ibDate","damType","damAge","ib1","ib2","ib3","ibOther","suggestedPkbDate","actualPkbDate","suggestedBirthDate","actualBirthDate"],pkb:["no","farmer","animalName","ibDate","suggestedPkbDate","pkbDate","result","notes","suggestedBirthDate","actualBirthDate"],birth:["no","farmer","motherName","ibDate","positivePkbDate","suggestedBirthDate","birthDate","childName","sex"],exceptions:["record","id","status","reason"]})[key];
   const heads=({ib:["No","Peternak","Nama Ternak","Tanggal IB","Jenis Indukan","Usia","IB 1","IB 2","IB 3","IB Lain","Saran Kunjungan PKB","Laporan PKB Aktual","Saran Kunjungan Kelahiran","Laporan Kelahiran Aktual"],pkb:["No","Peternak","Nama Ternak","Tanggal IB","Saran Kunjungan PKB","Laporan PKB Aktual","Hasil","Keterangan","Saran Kunjungan Kelahiran","Laporan Kelahiran Aktual"],birth:["No","Peternak","Indukan","Tanggal IB","PKB Positif","Saran Kunjungan Kelahiran","Laporan Kelahiran Aktual","Nama Anak","Kelamin"],exceptions:["Jenis Data","ID Sumber","Status","Alasan"]})[key];
-  return '<div class="panel" style="overflow:auto"><h3>'+labels[key]+' ('+rows.length+')</h3><table style="border-collapse:collapse;width:100%;font-size:12px"><thead><tr>'+heads.map(h=>'<th style="text-align:left;padding:8px;background:#eaf2fb;border-bottom:1px solid #d8e7f7">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.slice(0,20).map((row,i)=>'<tr style="background:'+(key==="exceptions"?(i%2?'#fff':'#f3f6f9'):(row._shade?'#fff':'#f3f6f9'))+'">'+columns.map(c=>'<td style="padding:8px;border-bottom:1px solid #e5edf5">'+String(row[c]??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(rows.length>20?'<small class="muted">Pratinjau 20 baris pertama.</small>':'')+'</div>';
+  const groups=reportState.groupByStaff&&key!=="exceptions"?[...rows.reduce((m,row)=>{const name=row._staffName||"Petugas tidak teridentifikasi";if(!m.has(name))m.set(name,[]);m.get(name).push(row);return m;},new Map()).entries()]:[["",rows]];
+  const sections=groups.map(([name,items])=>'<div style="margin:10px 0 5px;padding:9px 11px;border-radius:9px;background:#eaf4ff;color:#123b69;font-weight:800">'+(name?esc(name)+' · '+items.length+' data':'')+'</div><table style="border-collapse:collapse;width:100%;font-size:12px"><thead><tr>'+heads.map(h=>'<th style="text-align:left;padding:8px;background:#eaf2fb;border-bottom:1px solid #d8e7f7">'+h+'</th>').join('')+'</tr></thead><tbody>'+items.slice(0,20).map((row,i)=>'<tr style="background:'+(key==="exceptions"?(i%2?'#fff':'#f3f6f9'):(row._shade?'#fff':'#f3f6f9'))+'">'+columns.map(col=>'<td style="padding:8px;border-bottom:1px solid #e5edf5">'+String(row[col]??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(items.length>20?'<small class="muted">Pratinjau 20 baris pertama untuk kelompok ini.</small>':'')+(name?'<div class="muted" style="text-align:right;font-weight:700">Subtotal '+esc(name)+': '+items.length+' data</div>':'')).join("");
+  return '<div class="panel" style="overflow:auto"><h3>'+labels[key]+' ('+rows.length+')</h3>'+sections+'</div>';
  }).join("");
+}
+function escReportText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function reportStaffGroups(rows){
+ const map=new Map();for(const row of rows){const name=row._staffName||"Petugas tidak teridentifikasi";if(!map.has(name))map.set(name,[]);map.get(name).push(row);}
+ return [...map.entries()].sort((a,b)=>a[0].localeCompare(b[0],"id"));
+}
+function reportGroupedCsv(report,key,headers,fields){
+ const quote=v=>{const x=v==null?"":String(v);return /["\\r\\n,;]/.test(x)?'"'+x.replaceAll('"','""')+'"':x;};
+ const rows=report.sheets[key],lines=[headers.map(quote).join(",")];
+ if(reportState.groupByStaff&&key!=="exceptions"){
+  for(const [name,items] of reportStaffGroups(rows)){lines.push(quote("PETUGAS: "+name));for(const row of items)lines.push(fields.map(f=>quote(row[f])).join(","));lines.push(quote("SUBTOTAL "+name+": "+items.length+" DATA"));}
+ }else for(const row of rows)lines.push(fields.map(f=>quote(row[f])).join(","));
+ return lines.join("\r\n");
 }
 $("refreshReport").onclick=loadPetugasReport;
 $("reportType").onchange=renderPetugasReportPreview;
@@ -1124,7 +1139,7 @@ $("exportCsv").onclick=async()=>{
  if(!reportState.report||(reportState.loadedYear!==($("reportYear").value?Number($("reportYear").value):null)||reportState.loadedMonth!==($("reportMonth").value?Number($("reportMonth").value):null)))await loadPetugasReport();
  if(!reportState.report)return;
  const {CSV_HEADERS,sheetCSV}=await import("./src/document-converter/canonical-report.js"),selected=$("reportType").value,keys=selected==="all"?reportSheets:[selected];
- for(const key of keys)reportDownload("KIBAR_"+key.toUpperCase()+"_"+(reportState.loadedYear||"SEMUA-TAHUN")+"_"+(reportState.loadedMonth||"SEMUA-BULAN")+".csv","\ufeff"+sheetCSV(reportState.report,key),"text/csv;charset=utf-8");
+ for(const key of keys){const {CSV_HEADERS,CSV_FIELDS_BY_SHEET}=await import("./src/document-converter/canonical-report.js");reportDownload("KIBAR_"+key.toUpperCase()+"_"+(reportState.loadedYear||"SEMUA-TAHUN")+"_"+(reportState.loadedMonth||"SEMUA-BULAN")+".csv","\ufeff"+reportGroupedCsv(reportState.report,key,CSV_HEADERS[key],CSV_FIELDS_BY_SHEET[key]),"text/csv;charset=utf-8");}
  reportMessage("CSV dibuat: "+keys.length+" file terpisah (satu file per sheet).");
 };
 $("exportXlsx").onclick=async()=>{
