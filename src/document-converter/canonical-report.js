@@ -65,7 +65,7 @@ const fields = {
 };
 export const CSV_FIELDS_BY_SHEET = Object.freeze(fields);
 
-export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
+export function buildCanonicalReport(input={}, {year=null,month=null,groupByCreator=false}={}) {
  const ibs=Array.isArray(input.inseminations)?input.inseminations:[];
  const animals=new Map((input.animals||[]).map(a=>[s(a.id),a]));
  const pkbs=Array.isArray(input.pkbRecords)?input.pkbRecords:[];
@@ -79,8 +79,10 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
  const reminderSchedules=buildReminderSchedules(ibs,pkbs,births,input.reminderItems);
  const groups=new Map();
  const ordered=[...ibs].sort((a,b)=>millis(a.ib_date)-millis(b.ib_date)||s(a.id).localeCompare(s(b.id)));
- for(const ib of ordered){const k=animalKey(ib);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(ib);}
+ for(const ib of ordered){const k=animalKey(ib)+(groupByCreator?"|staff:"+s(ib.created_by):"");if(!groups.has(k))groups.set(k,[]);groups.get(k).push(ib);}
  const groupOrder=new Map([...groups.keys()].map((k,i)=>[k,i]));
+ const staffNames=new Map((input.staffProfiles||[]).map(p=>[s(p.id),s(p.full_name)]));
+ const staffName=id=>staffNames.get(s(id))||"Petugas tidak teridentifikasi";
  const latestIbForGroup=group=>group.reduce((best,row)=>!best||String(row.ib_date||"")>String(best.ib_date||"")||(row.ib_date===best.ib_date&&String(row.created_at||"")>String(best.created_at||""))?row:best,null);
  const emptyReminderSchedule=()=>({suggestedPkbDate:"",actualPkbDate:"",suggestedBirthDate:"",actualBirthDate:""});
  const animalOf=ib=>animals.get(s(ib?.animal_id));
@@ -108,6 +110,7 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
   const age=ageAt(first.dam_age_years);
   if(age===MARK.DOUBTFUL)addException("IB",first.id,"Usia indukan tidak tersedia atau tidak valid");
   ibRows.push({
+   _staffId:s(latestIbForGroup(group)?.created_by),_staffName:staffName(latestIbForGroup(group)?.created_by),
    no:++serial,farmer:s(animal?.farmer_name)||s(first.farmer_name),
    address:[s(animal?.village)||s(first.village),s(animal?.district)||s(first.district)].filter(Boolean).join(", "),
    animalName:s(animal?.animal_name)||s(first.animal_name),ibDate:formatDate(selected[0]?.ib_date),
@@ -125,7 +128,7 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
   if(!ib) addException("PKB",p.id,"Relasi insemination_id tidak ditemukan");
   const schedule=ib?reminderSchedules.get(s(ib.id)):null;
   const isEffectivePkb=!!schedule&&s(schedule.effectivePkbId)===s(p.id)&&p.is_superseded!==true;
-  return {no:i+1,farmer:s(a?.farmer_name)||s(ib?.farmer_name),animalName:s(a?.animal_name)||s(ib?.animal_name)||idStatus,
+  return {_staffId:s(p.created_by),_staffName:staffName(p.created_by),no:i+1,farmer:s(a?.farmer_name)||s(ib?.farmer_name),animalName:s(a?.animal_name)||s(ib?.animal_name)||idStatus,
    ibNumber:ib?.ib_number??"",ibDate:formatDate(ib?.ib_date),suggestedPkbDate:schedule?.suggestedPkbDate||"",pkbDate:formatDate(p.exam_date),result:s(p.status),suggestedBirthDate:schedule?.suggestedBirthDate||"",actualBirthDate:isEffectivePkb?schedule.actualBirthDate:"",
    notes:expired(p.exam_date,p.is_superseded),_key:ib?animalKey(ib):"",_shade:ib?(groupOrder.get(animalKey(ib))??0)%2:0};
  });
@@ -139,7 +142,7 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
    .sort((x,y)=>millis(y.exam_date)-millis(x.exam_date))[0];
   const schedule=ib?reminderSchedules.get(s(ib.id)):null;
   const isEffectiveBirth=!!schedule&&s(schedule.effectiveBirthId)===s(b.id)&&b.is_superseded!==true;
-  return {no:i+1,farmer:s(a?.farmer_name)||s(ib?.farmer_name),motherName:s(a?.animal_name)||s(ib?.animal_name)||idStatus,
+  return {_staffId:s(b.created_by),_staffName:staffName(b.created_by),no:i+1,farmer:s(a?.farmer_name)||s(ib?.farmer_name),motherName:s(a?.animal_name)||s(ib?.animal_name)||idStatus,
    ibDate:formatDate(ib?.ib_date),positivePkbDate:formatDate(positive?.exam_date),suggestedBirthDate:schedule?.suggestedBirthDate||"",birthDate:formatDate(b.birth_date),
    childNumber:1,childName:s(b.calf_name),sex:s(b.calf_sex),childAge:b.calf_age_months!=null&&b.calf_age_days!=null&&String(b.calf_age_months).trim()!==""&&String(b.calf_age_days).trim()!==""&&Number.isInteger(Number(b.calf_age_months))&&Number(b.calf_age_months)>=0&&Number.isInteger(Number(b.calf_age_days))&&Number(b.calf_age_days)>=0?Number(b.calf_age_months)+" bulan "+Number(b.calf_age_days)+" hari":"",notes:expired(b.birth_date,b.is_superseded),
    _key:ib?animalKey(ib):"",_shade:ib?(groupOrder.get(animalKey(ib))??0)%2:0};
