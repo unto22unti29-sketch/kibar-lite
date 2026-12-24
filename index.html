@@ -1027,6 +1027,15 @@ async function reportFetchAll(table,select,filterColumn,ids){
  }
  return out;
 }
+async function fetchReportReminderItems(){
+ const {data:{session},error:sessionError}=await sb.auth.getSession();
+ if(sessionError)throw sessionError;
+ if(!session?.access_token)throw new Error('Sesi login tidak tersedia. Silakan login ulang.');
+ const response=await fetch('/api/reminders',{method:'GET',headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
+ const body=await response.json().catch(()=>({}));
+ if(!response.ok||body?.ok!==true||!Array.isArray(body.items))throw new Error(body?.error||'Data reminder belum dapat dimuat. Preview ekspor dibatalkan agar tanggal saran tidak ditampilkan kosong.');
+ return body.items;
+}
 async function loadPetugasReport(){
  if(me?.role!=="PETUGAS"){reportMessage("Fitur dokumen saat ini hanya tersedia untuk akun PETUGAS.",true);return;}
  if(reportState.loading)return;
@@ -1050,7 +1059,8 @@ async function loadPetugasReport(){
    if(error)throw error;animals.push(...(data||[]));
   }
   const {buildCanonicalReport}=await import("./src/document-converter/canonical-report.js");
-  reportState.report=buildCanonicalReport({inseminations,animals,pkbRecords,birthRecords},{year,month});
+  const reminderItems=await fetchReportReminderItems();
+  reportState.report=buildCanonicalReport({inseminations,animals,pkbRecords,birthRecords,reminderItems},{year,month});
   reportState.loadedYear=year;reportState.loadedMonth=month;
   const r=reportState.report;
   $("reportSummary").textContent="Tahun "+(year||"Semua Tahun")+" · Bulan "+(month?$("reportMonth").selectedOptions[0].textContent:"Semua Bulan")+" · IB "+r.sheets.ib.length+" · PKB "+r.sheets.pkb.length+" · Kelahiran "+r.sheets.birth.length+" · Pengecualian "+r.exceptions.length;

@@ -28,7 +28,7 @@ const addCalendarMonths = (value,months) => {
 };
 const addDays = (d,n) => d ? new Date(d.getTime()+n*86400000) : null;
 const latestByDate = (rows,field) => [...rows].sort((a,b)=>String(b[field]||"").localeCompare(String(a[field]||""))||String(b.created_at||"").localeCompare(String(a.created_at||"")))[0]||null;
-const buildReminderSchedules = (ibs,pkbs,births) => {
+const buildReminderSchedules = (ibs,pkbs,births,reminderItems=[]) => {
  const latest=new Map();
  for(const ib of ibs){const key=reminderAnimalKey(ib),old=latest.get(key);
   if(!old||String(ib.ib_date||"")>String(old.ib_date||"")||(ib.ib_date===old.ib_date&&String(ib.created_at||"")>String(old.created_at||"")))latest.set(key,ib);
@@ -36,10 +36,11 @@ const buildReminderSchedules = (ibs,pkbs,births) => {
  const byIb=new Map();
  for(const ib of latest.values()){
   const pkb=latestByDate(pkbs.filter(p=>p.insemination_id===ib.id&&p.is_superseded!==true),"exam_date");
-  const pkbDue=addCalendarMonths(ib.ib_date,4);
-  const birthDue=pkb?.status==="POSITIF"?addDays(addCalendarMonths(ib.ib_date,9),12):null;
   const birth=latestByDate(births.filter(b=>b.insemination_id===ib.id&&b.is_superseded!==true),"birth_date");
-  byIb.set(s(ib.id),{effectivePkbId:s(pkb?.id),effectiveBirthId:s(birth?.id),suggestedPkbDate:formatDate(pkbDue),actualPkbDate:formatDate(pkb?.exam_date),suggestedBirthDate:formatDate(birthDue),actualBirthDate:formatDate(birth?.birth_date)});
+  const items=reminderItems.filter(item=>s(item.insemination_id)===s(ib.id));
+  const pkbReminder=items.find(item=>item.reminder_type==="PKB");
+  const birthReminder=items.find(item=>item.reminder_type==="KELAHIRAN");
+  byIb.set(s(ib.id),{effectivePkbId:s(pkb?.id),effectiveBirthId:s(birth?.id),suggestedPkbDate:formatDate(pkbReminder?.due_date),actualPkbDate:formatDate(pkb?.exam_date),suggestedBirthDate:formatDate(birthReminder?.due_date),actualBirthDate:formatDate(birth?.birth_date)});
  }
  return byIb;
 };
@@ -75,7 +76,7 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
   if(!exceptionKeys.has(k)){exceptionKeys.add(k);exceptions.push({record,id:s(id),status:MARK.DOUBTFUL,reason});}
  };
  const ibById=new Map(ibs.map(x=>[s(x.id),x]));
- const reminderSchedules=buildReminderSchedules(ibs,pkbs,births);
+ const reminderSchedules=buildReminderSchedules(ibs,pkbs,births,input.reminderItems);
  const groups=new Map();
  const ordered=[...ibs].sort((a,b)=>millis(a.ib_date)-millis(b.ib_date)||s(a.id).localeCompare(s(b.id)));
  for(const ib of ordered){const k=animalKey(ib);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(ib);}
@@ -125,7 +126,7 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
   const schedule=ib?reminderSchedules.get(s(ib.id)):null;
   const isEffectivePkb=!!schedule&&s(schedule.effectivePkbId)===s(p.id)&&p.is_superseded!==true;
   return {no:i+1,farmer:s(a?.farmer_name)||s(ib?.farmer_name),animalName:s(a?.animal_name)||s(ib?.animal_name)||idStatus,
-   ibNumber:ib?.ib_number??"",ibDate:formatDate(ib?.ib_date),suggestedPkbDate:isEffectivePkb?schedule.suggestedPkbDate:"",pkbDate:formatDate(p.exam_date),result:s(p.status),suggestedBirthDate:isEffectivePkb?schedule.suggestedBirthDate:"",actualBirthDate:isEffectivePkb?schedule.actualBirthDate:"",
+   ibNumber:ib?.ib_number??"",ibDate:formatDate(ib?.ib_date),suggestedPkbDate:schedule?.suggestedPkbDate||"",pkbDate:formatDate(p.exam_date),result:s(p.status),suggestedBirthDate:schedule?.suggestedBirthDate||"",actualBirthDate:isEffectivePkb?schedule.actualBirthDate:"",
    notes:expired(p.exam_date,p.is_superseded),_key:ib?animalKey(ib):"",_shade:ib?(groupOrder.get(animalKey(ib))??0)%2:0};
  });
  const birthRows=births.filter(b=>inPeriod(b.birth_date,year,month)).sort((a,b)=>{
@@ -139,7 +140,7 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
   const schedule=ib?reminderSchedules.get(s(ib.id)):null;
   const isEffectiveBirth=!!schedule&&s(schedule.effectiveBirthId)===s(b.id)&&b.is_superseded!==true;
   return {no:i+1,farmer:s(a?.farmer_name)||s(ib?.farmer_name),motherName:s(a?.animal_name)||s(ib?.animal_name)||idStatus,
-   ibDate:formatDate(ib?.ib_date),positivePkbDate:formatDate(positive?.exam_date),suggestedBirthDate:isEffectiveBirth?schedule.suggestedBirthDate:"",birthDate:formatDate(b.birth_date),
+   ibDate:formatDate(ib?.ib_date),positivePkbDate:formatDate(positive?.exam_date),suggestedBirthDate:schedule?.suggestedBirthDate||"",birthDate:formatDate(b.birth_date),
    childNumber:1,childName:s(b.calf_name),sex:s(b.calf_sex),childAge:b.calf_age_months!=null&&b.calf_age_days!=null&&String(b.calf_age_months).trim()!==""&&String(b.calf_age_days).trim()!==""&&Number.isInteger(Number(b.calf_age_months))&&Number(b.calf_age_months)>=0&&Number.isInteger(Number(b.calf_age_days))&&Number(b.calf_age_days)>=0?Number(b.calf_age_months)+" bulan "+Number(b.calf_age_days)+" hari":"",notes:expired(b.birth_date,b.is_superseded),
    _key:ib?animalKey(ib):"",_shade:ib?(groupOrder.get(animalKey(ib))??0)%2:0};
  });
