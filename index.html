@@ -1040,7 +1040,7 @@ async function loadPetugasReport(){
    const chunk=ids.slice(i,i+100);
    const [p,b]=await Promise.all([
     reportFetchAll("pkb_records","id,insemination_id,exam_date,status,is_superseded,is_manual_override,pregnancy_age_months,correction_reason","insemination_id",chunk),
-    reportFetchAll("birth_records","id,insemination_id,birth_date,calf_name,calf_sex,is_superseded,is_manual_override,confirmation_status,expected_birth_date","insemination_id",chunk)
+    reportFetchAll("birth_records","id,insemination_id,birth_date,calf_name,calf_sex,calf_age_months,calf_age_days,is_superseded,is_manual_override,confirmation_status,expected_birth_date","insemination_id",chunk)
    ]);
    pkbRecords.push(...p);birthRecords.push(...b);
   }
