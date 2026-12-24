@@ -17,6 +17,32 @@ export const formatDate = v => {
 };
 const inPeriod = (v,y,month) => { const d=date(v); return !!d && (!y || d.getUTCFullYear()===Number(y)) && (!month || d.getUTCMonth()+1===Number(month)); };
 const animalKey = ib => s(ib?.animal_id) || "unlinked:"+s(ib?.id);
+const reminderAnimalKey = ib => ib?.animal_id
+ ? "id:"+s(ib.animal_id)
+ : [ib?.animal_name,ib?.farmer_name,ib?.district,ib?.village,ib?.dam_type||""].map(v=>s(v).toLocaleLowerCase("id-ID")).join("|");
+const addCalendarMonths = (value,months) => {
+ const d=date(value);if(!d)return null;
+ const day=d.getUTCDate(),target=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+months,1));
+ const last=new Date(Date.UTC(target.getUTCFullYear(),target.getUTCMonth()+1,0)).getUTCDate();
+ target.setUTCDate(Math.min(day,last));return target;
+};
+const addDays = (d,n) => d ? new Date(d.getTime()+n*86400000) : null;
+const latestByDate = (rows,field) => [...rows].sort((a,b)=>String(b[field]||"").localeCompare(String(a[field]||""))||String(b.created_at||"").localeCompare(String(a.created_at||"")))[0]||null;
+const buildReminderSchedules = (ibs,pkbs,births) => {
+ const latest=new Map();
+ for(const ib of ibs){const key=reminderAnimalKey(ib),old=latest.get(key);
+  if(!old||String(ib.ib_date||"")>String(old.ib_date||"")||(ib.ib_date===old.ib_date&&String(ib.created_at||"")>String(old.created_at||"")))latest.set(key,ib);
+ }
+ const byIb=new Map();
+ for(const ib of latest.values()){
+  const pkb=latestByDate(pkbs.filter(p=>p.insemination_id===ib.id&&p.is_superseded!==true),"exam_date");
+  const pkbDue=addCalendarMonths(ib.ib_date,4);
+  const birthDue=pkb?.status==="POSITIF"?addDays(addCalendarMonths(ib.ib_date,9),12):null;
+  const birth=latestByDate(births.filter(b=>b.insemination_id===ib.id&&b.is_superseded!==true),"birth_date");
+  byIb.set(s(ib.id),{suggestedPkbDate:formatDate(pkbDue),actualPkbDate:formatDate(pkb?.exam_date),suggestedBirthDate:formatDate(birthDue),actualBirthDate:formatDate(birth?.birth_date)});
+ }
+ return byIb;
+};
 const ageAt = v => {
   if(v==null || !Number.isFinite(Number(v)) || Number(v)<0) return MARK.DOUBTFUL;
   const m=Math.round(Number(v)*12);
@@ -24,16 +50,16 @@ const ageAt = v => {
 };
 const expired = (_d,superseded) => superseded ? MARK.EXPIRED : "";
 const headers = {
- ib:["No","Nama Peternak","Alamat","Nama Ternak","Tanggal IB","Jenis Indukan","Usia Indukan","Kode Bull","Kode Batch","IB 1","IB 2","IB 3","IB Lain"],
- pkb:["No","Nama Peternak","Nama Ternak","IB Ke-","Tanggal IB (acuan)","Tanggal PKB","Hasil PKB","Keterangan"],
- birth:["No","Nama Peternak","Nama Indukan","Tanggal IB Acuan","Tanggal PKB Positif","Tanggal Lahir","Anak Ke-","Nama Anak","Jenis Kelamin","Usia Anak"],
+ ib:["No","Nama Peternak","Alamat","Nama Ternak","Tanggal IB","Jenis Indukan","Usia Indukan","Kode Bull","Kode Batch","IB 1","IB 2","IB 3","IB Lain","Saran Kunjungan PKB","Laporan PKB Aktual","Saran Kunjungan Kelahiran","Laporan Kelahiran Aktual"],
+ pkb:["No","Nama Peternak","Nama Ternak","IB Ke-","Tanggal IB (acuan)","Saran Kunjungan PKB","Laporan PKB Aktual","Hasil PKB","Keterangan","Saran Kunjungan Kelahiran","Laporan Kelahiran Aktual"],
+ birth:["No","Nama Peternak","Nama Indukan","Tanggal IB Acuan","Tanggal PKB Positif","Saran Kunjungan Kelahiran","Laporan Kelahiran Aktual","Anak Ke-","Nama Anak","Jenis Kelamin","Usia Anak"],
  exceptions:["Jenis Data","ID Sumber","Status","Alasan"]
 };
 export const CSV_HEADERS = Object.freeze(headers);
 const fields = {
- ib:["no","farmer","address","animalName","ibDate","damType","damAge","bull","batch","ib1","ib2","ib3","ibOther"],
- pkb:["no","farmer","animalName","ibNumber","ibDate","pkbDate","result","notes"],
- birth:["no","farmer","motherName","ibDate","positivePkbDate","birthDate","childNumber","childName","sex","childAge"],
+ ib:["no","farmer","address","animalName","ibDate","damType","damAge","bull","batch","ib1","ib2","ib3","ibOther","suggestedPkbDate","actualPkbDate","suggestedBirthDate","actualBirthDate"],
+ pkb:["no","farmer","animalName","ibNumber","ibDate","suggestedPkbDate","pkbDate","result","notes","suggestedBirthDate","actualBirthDate"],
+ birth:["no","farmer","motherName","ibDate","positivePkbDate","suggestedBirthDate","birthDate","childNumber","childName","sex","childAge"],
  exceptions:["record","id","status","reason"]
 };
 export const CSV_FIELDS_BY_SHEET = Object.freeze(fields);
@@ -49,10 +75,13 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
   if(!exceptionKeys.has(k)){exceptionKeys.add(k);exceptions.push({record,id:s(id),status:MARK.DOUBTFUL,reason});}
  };
  const ibById=new Map(ibs.map(x=>[s(x.id),x]));
+ const reminderSchedules=buildReminderSchedules(ibs,pkbs,births);
  const groups=new Map();
  const ordered=[...ibs].sort((a,b)=>millis(a.ib_date)-millis(b.ib_date)||s(a.id).localeCompare(s(b.id)));
  for(const ib of ordered){const k=animalKey(ib);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(ib);}
  const groupOrder=new Map([...groups.keys()].map((k,i)=>[k,i]));
+ const latestIbForGroup=group=>group.reduce((best,row)=>!best||String(row.ib_date||"")>String(best.ib_date||"")||(row.ib_date===best.ib_date&&String(row.created_at||"")>String(best.created_at||""))?row:best,null);
+ const emptyReminderSchedule=()=>({suggestedPkbDate:"",actualPkbDate:"",suggestedBirthDate:"",actualBirthDate:""});
  const animalOf=ib=>animals.get(s(ib?.animal_id));
  const identity=(ib,record,id)=>{
   if(!ib){addException(record,id,"Relasi ke IB tidak ditemukan");return MARK.DOUBTFUL;}
@@ -83,6 +112,7 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
    animalName:s(animal?.animal_name)||s(first.animal_name),ibDate:formatDate(selected[0]?.ib_date),
    damType:s(animal?.dam_type)||s(first.dam_type),damAge:age,bull:s(first.bull),batch:s(first.batch),
    ib1:slots.has(1)?"✓":"",ib2:slots.has(2)?"✓":"",ib3:slots.has(3)?"✓":"",ibOther:[...otherNumbers].sort((a,b)=>a-b).join(", "),
+   ...(reminderSchedules.get(s(latestIbForGroup(group)?.id))||emptyReminderSchedule()),
    _key:key,_order:groupOrder.get(key),_shade:groupOrder.get(key)%2
   });
  }
@@ -92,8 +122,9 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
  }).map((p,i)=>{
   const ib=ibById.get(s(p.insemination_id)),a=animalOf(ib),idStatus=identity(ib,"PKB",p.id);
   if(!ib) addException("PKB",p.id,"Relasi insemination_id tidak ditemukan");
+  const schedule=ib?reminderSchedules.get(s(ib.id)):null;
   return {no:i+1,farmer:s(a?.farmer_name)||s(ib?.farmer_name),animalName:s(a?.animal_name)||s(ib?.animal_name)||idStatus,
-   ibNumber:ib?.ib_number??"",ibDate:formatDate(ib?.ib_date),pkbDate:formatDate(p.exam_date),result:s(p.status),
+   ibNumber:ib?.ib_number??"",ibDate:formatDate(ib?.ib_date),suggestedPkbDate:schedule?.suggestedPkbDate||"",pkbDate:formatDate(p.exam_date),result:s(p.status),suggestedBirthDate:schedule?.suggestedBirthDate||"",actualBirthDate:schedule?.actualBirthDate||"",
    notes:expired(p.exam_date,p.is_superseded),_key:ib?animalKey(ib):"",_shade:ib?(groupOrder.get(animalKey(ib))??0)%2:0};
  });
  const birthRows=births.filter(b=>inPeriod(b.birth_date,year,month)).sort((a,b)=>{
@@ -104,8 +135,9 @@ export function buildCanonicalReport(input={}, {year=null,month=null}={}) {
   if(!ib)addException("Kelahiran",b.id,"Relasi insemination_id tidak ditemukan");
   const positive=pkbs.filter(p=>p.insemination_id===b.insemination_id&&!p.is_superseded&&s(p.status).toUpperCase()==="POSITIF")
    .sort((x,y)=>millis(y.exam_date)-millis(x.exam_date))[0];
+  const schedule=ib?reminderSchedules.get(s(ib.id)):null;
   return {no:i+1,farmer:s(a?.farmer_name)||s(ib?.farmer_name),motherName:s(a?.animal_name)||s(ib?.animal_name)||idStatus,
-   ibDate:formatDate(ib?.ib_date),positivePkbDate:formatDate(positive?.exam_date),birthDate:formatDate(b.birth_date),
+   ibDate:formatDate(ib?.ib_date),positivePkbDate:formatDate(positive?.exam_date),suggestedBirthDate:schedule?.suggestedBirthDate||"",birthDate:formatDate(b.birth_date),
    childNumber:1,childName:s(b.calf_name),sex:s(b.calf_sex),childAge:b.calf_age_months!=null&&b.calf_age_days!=null&&String(b.calf_age_months).trim()!==""&&String(b.calf_age_days).trim()!==""&&Number.isInteger(Number(b.calf_age_months))&&Number(b.calf_age_months)>=0&&Number.isInteger(Number(b.calf_age_days))&&Number(b.calf_age_days)>=0?Number(b.calf_age_months)+" bulan "+Number(b.calf_age_days)+" hari":"",notes:expired(b.birth_date,b.is_superseded),
    _key:ib?animalKey(ib):"",_shade:ib?(groupOrder.get(animalKey(ib))??0)%2:0};
  });
