@@ -1057,7 +1057,7 @@ async function loadPetugasReport(){
    const chunk=ids.slice(i,i+100);
    const [p,b]=await Promise.all([
     reportFetchAll("pkb_records","id,insemination_id,exam_date,status,is_superseded,is_manual_override,pregnancy_age_months,correction_reason","insemination_id",chunk),
-    reportFetchAll("birth_records","id,insemination_id,birth_date,calf_name,calf_sex,is_superseded,is_manual_override,confirmation_status,expected_birth_date","insemination_id",chunk)
+    reportFetchAll("birth_records","id,insemination_id,birth_date,calf_name,calf_sex,calf_age_months,calf_age_days,is_superseded,is_manual_override,confirmation_status,expected_birth_date","insemination_id",chunk)
    ]);
    pkbRecords.push(...p);birthRecords.push(...b);
   }
@@ -1080,8 +1080,8 @@ function renderPetugasReportPreview(){
  const selected=$("reportType").value,keys=selected==="all"?reportSheets:[selected];
  const labels={ib:"IB",pkb:"PKB",birth:"Kelahiran",exceptions:"Pengecualian"};
  $("reportPreview").innerHTML=keys.map(key=>{
-  const rows=r.sheets[key],columns=({ib:["no","farmer","animalName","ibDate","damType","damAge","ib1","ib2","ib3","ibOther"],pkb:["no","farmer","animalName","ibDate","pkbDate","result","notes"],birth:["no","farmer","motherName","ibDate","positivePkbDate","birthDate","childName","sex"],exceptions:["record","id","status","reason"]})[key];
-  const heads=({ib:["No","Peternak","Nama Ternak","Tanggal IB","Jenis Indukan","Usia","IB 1","IB 2","IB 3","IB Lain"],pkb:["No","Peternak","Nama Ternak","Tanggal IB","Tanggal PKB","Hasil","Keterangan"],birth:["No","Peternak","Indukan","Tanggal IB","PKB Positif","Tanggal Lahir","Nama Anak","Kelamin"],exceptions:["Jenis Data","ID Sumber","Status","Alasan"]})[key];
+  const rows=r.sheets[key],columns=({ib:["no","farmer","animalName","ibDate","damType","damAge","ib1","ib2","ib3","ibOther"],pkb:["no","farmer","animalName","ibDate","pkbDate","result","notes"],birth:["no","farmer","motherName","ibDate","positivePkbDate","birthDate","childName","sex","childAge"],exceptions:["record","id","status","reason"]})[key];
+  const heads=({ib:["No","Peternak","Nama Ternak","Tanggal IB","Jenis Indukan","Usia","IB 1","IB 2","IB 3","IB Lain"],pkb:["No","Peternak","Nama Ternak","Tanggal IB","Tanggal PKB","Hasil","Keterangan"],birth:["No","Peternak","Indukan","Tanggal IB","PKB Positif","Tanggal Lahir","Nama Anak","Kelamin","Usia Anak"],exceptions:["Jenis Data","ID Sumber","Status","Alasan"]})[key];
   return '<div class="panel" style="overflow:auto"><h3>'+labels[key]+' ('+rows.length+')</h3><table style="border-collapse:collapse;width:100%;font-size:12px"><thead><tr>'+heads.map(h=>'<th style="text-align:left;padding:8px;background:#eaf2fb;border-bottom:1px solid #d8e7f7">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.slice(0,20).map((row,i)=>'<tr style="background:'+(key==="exceptions"?(i%2?'#fff':'#f3f6f9'):(row._shade?'#fff':'#f3f6f9'))+'">'+columns.map(c=>'<td style="padding:8px;border-bottom:1px solid #e5edf5">'+String(row[c]??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(rows.length>20?'<small class="muted">Pratinjau 20 baris pertama.</small>':'')+'</div>';
  }).join("");
 }
