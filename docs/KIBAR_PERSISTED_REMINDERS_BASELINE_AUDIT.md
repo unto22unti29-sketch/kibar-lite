@@ -28,20 +28,18 @@ Do not run `supabase db push`, `supabase migration repair`, or any migration aga
 
 ## Rollback and implementation consequence
 
-- No persisted-reminder schema migration has been authored or applied.
-- No rollback SQL can honestly be described as tested yet.
-- The first persisted-reminder migration must be additive and must have an exact paired rollback file.
-- Rollback may remove only objects created by that migration. It must not delete or rewrite operational IB, PKB, birth, animal, profile, or history data.
-- Before rollback of any stateful reminder store, preserve or retain reminder state in a documented reversible manner.
-- PostgreSQL forward + rollback integration tests are a hard release gate.
+- A draft additive reminder table, trigger functions, trigger wiring, and non-destructive rollback now exist under `tests/sql`; they are not in `supabase/migrations` and have not been applied to Supabase.
+- The rollback disables the feature by detaching the reminder triggers, dropping only the new reminder functions, and revoking table access. It retains reminder rows for recovery and does not modify operational IB, PKB, or birth records.
+- The API's persisted read path is gated by `KIBAR_PERSISTED_REMINDERS_ENABLED`, which defaults to off. Any stored-read error falls back to the existing calculation.
+- Persisted rows are stored per IB cycle. The API selects the latest IB only within the caller's RLS-visible set, matching legacy behavior for petugas, peternak, and admin.
+- The active Supabase migration history remains a blocker for promoting draft SQL into `supabase/migrations` or applying it to any connected Supabase project.
 
 ## Current CI evidence
 
-Workflow Run #5 completed successfully on working-branch HEAD `8544e00e9aed62885d38b34965618643895cb7f7`:
-- 9 API tests passed, including three new reminder parity / PETUGAS parent-scope cases.
+Workflow Run #9 completed successfully on working-branch HEAD `f5cce3411dd0106b7f8e99cc8f648d678b289917`:
+- 13 API tests passed, including legacy/persisted response parity, fallback, and caller-scoped latest-IB selection for two petugas sharing one animal identity.
 - 22 unit tests passed.
-- 15 tracked SQL migration files parsed successfully by the PostgreSQL parser.
-- The disposable PostgreSQL 16 service container initialized successfully, and the existing isolated PostgreSQL/RLS integration test passed.
-- The run did not apply a persisted-reminder forward migration or its paired rollback; no such migration exists yet.
+- The disposable PostgreSQL 16 test applied the draft forward SQL and paired rollback, verified per-IB backfill, trigger recalculation, RLS scope for two petugas and ADMIN, idempotency, and non-destructive rollback.
+- All 15 tracked `supabase/migrations/*.sql` files passed PostgreSQL parser validation.
 
-This is stronger application-level regression evidence, but it is not proof of persisted-reminder migration/rollback behavior, direct-table two-petugas RLS isolation, reminder data parity against a stored implementation, or production readiness.
+This is isolated test evidence only. It does not authorize production migration, feature activation, merge, Vercel preview, or release. Direct-table RLS behavior on the existing automatic PKB/birth policies remains a separate security review item.
