@@ -90,6 +90,17 @@ These branches provide partial historical SQL sources, but none is a complete, e
 
 The earlier 8.1 candidate PR is therefore useful as a business-rule reference, not as proof of an applied migration. In particular, its `20261217190500_kibar_mandiri_81_reproduction_automation.sql` is absent from the active ledger and `kibar_birth_followups` is absent from the live catalog.
 
+
+### Ledger-to-source candidate mapping
+
+A wider scan of the historical branches found 12 of the 41 active ledger names with a filename-slug candidate:
+
+- 3 candidates match the active ledger version exactly: `20261215143559`, `20261216014301`, and `20261218120950`.
+- 9 candidates have the same migration name/slug but a different timestamp/version: `20261216010601`, `20261220175610`, `20261221121657`, `20261222130551`, `20261222133305`, `20261222135932`, `20261222140913`, `20261222142422`, and `20261222192240`.
+- The remaining 29 ledger entries do not yet have a candidate source in the branches examined.
+
+The 9 slug-only matches are recovery leads, not verified source pairs. A matching filename slug does not prove the SQL body is byte-identical to the migration originally applied. Each candidate must be compared against its branch history and the live catalog before it can be accepted as historical provenance.
+
 ## Findings and release decision
 
 1. The working branch is not a complete migration source archive for the connected active database.
