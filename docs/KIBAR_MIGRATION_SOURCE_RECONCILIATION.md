@@ -101,6 +101,15 @@ A wider scan of the historical branches found 12 of the 41 active ledger names w
 
 The 9 slug-only matches are recovery leads, not verified source pairs. A matching filename slug does not prove the SQL body is byte-identical to the migration originally applied. Each candidate must be compared against its branch history and the live catalog before it can be accepted as historical provenance.
 
+
+## Historical WC04 provenance records — separate staging project
+
+The earlier S03/WC04 archive contains `docs/MIGRATION_SOURCE_RECOVERY_SCAN.md`, `docs/STAGING_MIGRATION_RECONCILIATION.md`, and `docs/PRODUCTION_SCHEMA_CATALOG_READONLY.md`. These are useful provenance evidence, but their staging ledger refers to a **different isolated project** `lziabmwnnpfzzleiujdz`, not the active project `ulrkpktdtchsrcdoevum` audited above.
+
+That historical scan recorded four staging ledger entries with 0/4 exact source pairs, plus six later production migration sources and eleven foundational production versions that were not recovered in the refs inspected at that time. It explicitly forbids renaming related SQL candidates or treating timestamp/name similarity as exact provenance. Its historical staging project was empty at that inspection; it is not a valid substitute test target for this current task.
+
+The current 41-entry active-project audit is a separate, later read-only snapshot. The partial source candidates mapped above improve recovery coverage but do not close the full provenance gap. Do not mix the two projects' migration ledgers or use a staging candidate as if it were an applied production migration.
+
 ## Findings and release decision
 
 1. The working branch is not a complete migration source archive for the connected active database.
