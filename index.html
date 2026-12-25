@@ -983,6 +983,7 @@ let remindersPayloadCache=null,remindersPayloadCacheAt=0,remindersPayloadRequest
 async function loadReminders(force=false){
  const pkbBox=$('reminderPkbList'),birthBox=$('reminderBirthList');if(!pkbBox||!birthBox)return;
  const btn=$('refreshReminders');if(btn)btn.disabled=true;
+ const adminMonitoring=['ADMIN','SUPERADMIN'].includes(me?.role);
  try{
   const {data:{session},error:sessionError}=await sb.auth.getSession();
   if(sessionError)throw sessionError;
@@ -990,10 +991,38 @@ async function loadReminders(force=false){
   let payload;
   if(!force&&remindersPayloadCache&&Date.now()-remindersPayloadCacheAt<30000){payload=remindersPayloadCache;}
   else{
-   if(!remindersPayloadRequest)remindersPayloadRequest=(async()=>{const response=await fetch('/api/reminders',{method:'GET',headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});const body=await response.json().catch(()=>({}));if(!response.ok)throw new Error(body.error||'Layanan pengingat belum tersedia.');return body;})();
+   if(!remindersPayloadRequest)remindersPayloadRequest=(async()=>{
+    const endpoint=adminMonitoring?'/api/reminders?view=admin-summary':'/api/reminders';
+    const response=await fetch(endpoint,{method:'GET',headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
+    const body=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(body.error||'Layanan pengingat belum tersedia.');
+    return body;
+   })();
    try{payload=await remindersPayloadRequest;remindersPayloadCache=payload;remindersPayloadCacheAt=Date.now();}finally{remindersPayloadRequest=null;}
   }
   const items=Array.isArray(payload.items)?payload.items:[];
+  if(adminMonitoring&&payload.source==='database_aggregate'){
+   $('reminderPkbCount').textContent=Number(payload.summary?.pkb||0);
+   $('reminderBirthCount').textContent=Number(payload.summary?.birth||0);
+   $('reminderPkbListCount').textContent=Number(payload.summary?.pkb||0);
+   $('reminderBirthListCount').textContent=Number(payload.summary?.birth||0);
+   const renderStaffSummary=(box,type)=>{
+    box.replaceChildren();
+    const rows=items.filter(row=>row.reminder_type===type&&Number(row.pending_count)>0);
+    if(!rows.length){const empty=document.createElement('div');empty.className='kb-empty kb-reminder-pending';empty.textContent='Tidak ada reminder '+(type==='PKB'?'PKB':'Kelahiran')+' yang tertunda.';box.appendChild(empty);return;}
+    for(const row of rows){
+     const card=document.createElement('div');card.className='kb-reminder-animal kb-reminder-staff-summary';
+     const head=document.createElement('span');head.className='kb-reminder-animal-head';
+     const name=document.createElement('b');name.textContent=row.staff_name||'Petugas tanpa nama';
+     const count=document.createElement('strong');count.textContent=Number(row.pending_count)+' belum selesai';
+     head.append(name,count);card.append(head);box.append(card);
+    }
+   };
+   renderStaffSummary(pkbBox,'PKB');renderStaffSummary(birthBox,'KELAHIRAN');
+   document.querySelectorAll('#page-reminder-pkb .kb-reminder-page-head p').forEach(el=>el.textContent='Rekap jumlah kunjungan PKB yang belum selesai per petugas. Halaman ini hanya untuk monitoring.');
+   document.querySelectorAll('#page-reminder-birth .kb-reminder-page-head p').forEach(el=>el.textContent='Rekap jumlah kunjungan kelahiran yang belum selesai per petugas. Halaman ini hanya untuk monitoring.');
+   return;
+  }
   const active=items.filter(item=>!['SELESAI','DIBATALKAN'].includes(item.effective_status));
   const pkbItems=active.filter(item=>item.reminder_type==='PKB').sort((a,b)=>String(a.due_date||'').localeCompare(String(b.due_date||'')));
   const birthItems=active.filter(item=>item.reminder_type==='KELAHIRAN').sort((a,b)=>String(a.due_date||'').localeCompare(String(b.due_date||'')));
@@ -1024,7 +1053,7 @@ async function loadReminders(force=false){
 }
 $('refreshRemindersPkb').onclick=()=>loadReminders(true);
 $('refreshRemindersBirth').onclick=()=>loadReminders(true);
-document.querySelectorAll('[data-reminder-open]').forEach(button=>button.addEventListener('click',()=>showPage(button.dataset.reminderOpen==='PKB'?'reminder-pkb':'reminder-birth')));
+document.querySelectorAll('[data-reminder-open]').forEach(button=>button.addEventListener('click',()=>{showPage(button.dataset.reminderOpen==='PKB'?'reminder-pkb':'reminder-birth');loadReminders(true);}));
 
 /* Smart Document Converter — PETUGAS only, read-only and RLS scoped. */
 const reportState={report:null,loadedYear:null,loadedMonth:null,loadedStaff:null,loading:false,groupByStaff:false};
