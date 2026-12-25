@@ -164,8 +164,21 @@ module.exports = async function handler(req, res) {
           { insemination_id: inFilter }
         );
         const ibById = new Map(inseminations.map(row => [row.id, row]));
+        // Match the legacy API: latest IB is selected only within the caller's RLS-visible IB set.
+        // This is essential when two petugas have separate records for the same permanent animal.
+        const latestIbByAnimal = new Map();
+        for (const row of inseminations) {
+          const key = animalIdentity(row);
+          const previous = latestIbByAnimal.get(key);
+          if (!previous || String(row.ib_date) > String(previous.ib_date) ||
+              (row.ib_date === previous.ib_date && String(row.created_at) > String(previous.created_at))) {
+            latestIbByAnimal.set(key, row);
+          }
+        }
+        const latestIbIds = new Set([...latestIbByAnimal.values()].map(row => row.id));
         const today = isoDate(new Date(Date.now() + 7 * 60 * 60 * 1000));
         const items = storedRows
+          .filter(row => latestIbIds.has(row.insemination_id))
           .filter(row => !['DIBATALKAN', 'DIGANTIKAN'].includes(row.state))
           .flatMap(row => {
             const ib = ibById.get(row.insemination_id);
