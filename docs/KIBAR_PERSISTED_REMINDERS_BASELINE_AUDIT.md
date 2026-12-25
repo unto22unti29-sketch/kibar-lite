@@ -36,10 +36,10 @@ Do not run `supabase db push`, `supabase migration repair`, or any migration aga
 
 ## Current CI evidence
 
-Workflow Run #9 completed successfully on working-branch HEAD `f5cce3411dd0106b7f8e99cc8f648d678b289917`:
-- 13 API tests passed, including legacy/persisted response parity, fallback, and caller-scoped latest-IB selection for two petugas sharing one animal identity.
+Workflow Run #17 completed successfully on working-branch commit `a9047edfefb1f2c6b8da473b81b7c5a99f345e28`:
+- 14 API tests passed, including legacy/persisted response parity, fallback, caller-scoped latest-IB selection for two petugas sharing one animal, and composite fallback for unlinked historical IB rows.
 - 22 unit tests passed.
-- The disposable PostgreSQL 16 test applied the draft forward SQL and paired rollback, verified per-IB backfill, trigger recalculation, RLS scope for two petugas and ADMIN, idempotency, and non-destructive rollback.
+- The disposable PostgreSQL 16 test applied the draft forward SQL and paired rollback, verified per-IB backfill, trigger recalculation, RLS scope for two petugas and ADMIN, idempotency, manual PKB correction, birth completion, archive/restore ordering, and non-destructive rollback.
 - All 15 tracked `supabase/migrations/*.sql` files passed PostgreSQL parser validation.
 
-This is isolated test evidence only. It does not authorize production migration, feature activation, merge, Vercel preview, or release. Direct-table RLS behavior on the existing automatic PKB/birth policies remains a separate security review item.
+This is isolated test evidence only. It does not authorize production migration, feature activation, merge, Vercel preview, or release. The active migration source/ledger reconciliation remains incomplete, and direct-table RLS behavior on existing automatic PKB/birth policies remains a separate security review item.
