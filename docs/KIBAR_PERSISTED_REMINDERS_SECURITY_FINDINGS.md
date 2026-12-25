@@ -48,8 +48,13 @@ The existing `api/reminders.js` computes reminder rows at read time from operati
 
 These rules must be preserved and tested before replacing the read-time path. In particular, the composite identity fallback must be tested for false grouping; it must not silently merge two distinct animals.
 
+
+## Persisted implementation scope update
+
+The draft reminder store persists rows per IB cycle and does not globally supersede another petugas' cycle. The API selects the latest IB only from the caller's RLS-visible set, preserving the legacy behavior for PETUGAS versus ADMIN. The active database has 803 IB rows, including 99 with `animal_id IS NULL`; this feature does not auto-link or merge those histories. The existing composite fallback remains in use until the separate identity-reconciliation work is completed.
+
 ## CI boundary
 
 CI Run #3 passed 6 API tests and 22 unit tests, including the existing isolated PostgreSQL/RLS test for batch ownership and staff profile documents. That test does not cover the reminder endpoint's two-petugas isolation matrix and does not apply/rollback a persisted-reminder migration.
 
-No reminder schema migration, paired rollback SQL, feature activation, production DDL/DML, merge, or deployment has been performed.
+Draft forward and non-destructive rollback SQL now exist under `tests/sql` and passed isolated PostgreSQL CI. They have not been promoted into `supabase/migrations` or applied to any Supabase project. The feature flag remains off; no production DDL/DML, merge, or deployment has been performed.
