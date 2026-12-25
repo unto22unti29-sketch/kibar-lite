@@ -1,0 +1,98 @@
+name: KIBAR Persisted Reminders Safety CI
+
+on:
+  push:
+    branches:
+      - feat/persisted-service-reminders-20261225
+    paths:
+      - 'api/**'
+      - 'tests/api/**'
+      - 'tests/unit/**'
+      - 'src/**'
+      - 'supabase/migrations/**'
+      - 'package.json'
+      - '.github/workflows/kibar-persisted-reminders-ci.yml'
+  pull_request:
+    paths:
+      - 'api/**'
+      - 'tests/api/**'
+      - 'tests/unit/**'
+      - 'src/**'
+      - 'supabase/migrations/**'
+      - 'package.json'
+      - '.github/workflows/kibar-persisted-reminders-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kibar-persisted-reminders-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  safety-tests:
+    name: API, unit, and isolated PostgreSQL regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: kibar_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d kibar_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      KIBAR_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/kibar_test
+    steps:
+      - name: Checkout isolated feature branch
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Check reminder API syntax
+        run: node --check api/reminders.js
+
+      - name: Run API and PostgreSQL security tests
+        run: npm run test:api
+
+      - name: Run unit and export regression tests
+        run: npm run test:unit
+
+      - name: Parse every tracked SQL migration
+        run: |
+          python3 -m pip install --quiet pglast
+          python3 - <<'PY'
+          from pathlib import Path
+          from pglast import parse_sql
+
+          files = sorted(Path("supabase/migrations").glob("*.sql"))
+          if not files:
+              raise SystemExit("No migration files found")
+
+          errors = []
+          for path in files:
+              try:
+                  parse_sql(path.read_text(encoding="utf-8"))
+                  print(f"PASS {path}")
+              except Exception as exc:
+                  errors.append(f"{path}: {exc}")
+
+          if errors:
+              raise SystemExit("\n".join(errors))
+          print(f"Validated {len(files)} migration file(s) with PostgreSQL parser")
+          PY
