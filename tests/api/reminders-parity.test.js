@@ -48,7 +48,11 @@ async function invoke({ userId = 'petugas-a', role = 'PETUGAS', inseminations = 
     }
     if (table === 'kibar_service_reminders') {
       if (persistedError) return jsonResponse({ error: 'table unavailable' }, 503);
-      return jsonResponse(persistedRows);
+      const inValue = parsed.searchParams.get('insemination_id') || '';
+      const ids = inValue.startsWith('in.(') && inValue.endsWith(')')
+        ? inValue.slice(4, -1).split(',').filter(Boolean)
+        : [];
+      return jsonResponse(persistedRows.filter(row => ids.includes(row.insemination_id)));
     }
     if (table === 'pkb_records' || table === 'birth_records') {
       const inValue = parsed.searchParams.get('insemination_id') || '';
