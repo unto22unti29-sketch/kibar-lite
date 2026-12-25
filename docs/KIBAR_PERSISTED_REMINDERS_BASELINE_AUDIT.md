@@ -37,11 +37,11 @@ Do not run `supabase db push`, `supabase migration repair`, or any migration aga
 
 ## Current CI evidence
 
-Workflow run #3 completed successfully on 2026-12-25:
-- 6 API tests passed, including the isolated PostgreSQL/RLS security regression test.
+Workflow Run #5 completed successfully on working-branch HEAD `8544e00e9aed62885d38b34965618643895cb7f7`:
+- 9 API tests passed, including three new reminder parity / PETUGAS parent-scope cases.
 - 22 unit tests passed.
 - 15 tracked SQL migration files parsed successfully by the PostgreSQL parser.
-- The disposable PostgreSQL 16 service container was initialized for the security integration test.
-- This run still did not execute a persisted-reminder forward migration or its paired rollback.
+- The disposable PostgreSQL 16 service container initialized successfully, and the existing isolated PostgreSQL/RLS integration test passed.
+- The run did not apply a persisted-reminder forward migration or its paired rollback; no such migration exists yet.
 
-This is baseline/static/regression evidence only. It is not proof of a persisted-reminder migration, reminder data parity, or production readiness.
+This is stronger application-level regression evidence, but it is not proof of persisted-reminder migration/rollback behavior, direct-table two-petugas RLS isolation, reminder data parity against a stored implementation, or production readiness.
