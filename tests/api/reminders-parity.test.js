@@ -199,3 +199,20 @@ test('persisted latest-IB selection matches each caller scope when two petugas r
   assert.deepEqual(persistedAdmin.body.items, legacyAdmin.body.items);
   assert.deepEqual(persistedAdmin.body.items.map(item => item.insemination_id), ['ib-staff-b']);
 });
+
+test('unlinked legacy IB rows preserve the existing composite identity grouping', async () => {
+  const inseminations = [
+    baseIb('legacy-old', null, '2026-01-10', 'petugas-a'),
+    baseIb('legacy-new', null, '2026-02-10', 'petugas-a'),
+    { ...baseIb('legacy-other-farmer', null, '2026-03-10', 'petugas-a'), farmer_name: 'Peternak B' },
+  ];
+  const persistedRows = [
+    { id: 'legacy-reminder-old', insemination_id: 'legacy-old', reminder_type: 'PKB', due_date: '2026-05-10', state: 'TERJADWAL', completed_record_id: null, cancelled_reason: null, created_at: '2026-01-10T08:00:00Z' },
+    { id: 'legacy-reminder-new', insemination_id: 'legacy-new', reminder_type: 'PKB', due_date: '2026-06-10', state: 'TERJADWAL', completed_record_id: null, cancelled_reason: null, created_at: '2026-02-10T08:00:00Z' },
+    { id: 'legacy-reminder-other', insemination_id: 'legacy-other-farmer', reminder_type: 'PKB', due_date: '2026-07-10', state: 'TERJADWAL', completed_record_id: null, cancelled_reason: null, created_at: '2026-03-10T08:00:00Z' },
+  ];
+  const legacy = await invoke({ inseminations });
+  const persisted = await invoke({ inseminations, persistedEnabled: true, persistedRows });
+  assert.deepEqual(persisted.body.items, legacy.body.items);
+  assert.deepEqual(persisted.body.items.map(item => item.insemination_id), ['legacy-new', 'legacy-other-farmer']);
+});
