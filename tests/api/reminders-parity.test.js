@@ -20,12 +20,14 @@ function jsonResponse(data, status = 200) {
   });
 }
 
-async function invoke({ userId = 'petugas-a', role = 'PETUGAS', inseminations = [], pkbRecords = [], birthRecords = [] }) {
+async function invoke({ userId = 'petugas-a', role = 'PETUGAS', inseminations = [], pkbRecords = [], birthRecords = [], persistedEnabled = false, persistedRows = [], persistedError = false }) {
   const oldUrl = process.env.SUPABASE_URL;
   const oldKey = process.env.SUPABASE_ANON_KEY;
   const oldFetch = global.fetch;
+  const oldPersistedFlag = process.env.KIBAR_PERSISTED_REMINDERS_ENABLED;
   process.env.SUPABASE_URL = 'https://kibar-test.supabase.co';
   process.env.SUPABASE_ANON_KEY = 'test-anon-key';
+  process.env.KIBAR_PERSISTED_REMINDERS_ENABLED = persistedEnabled ? 'true' : 'false';
 
   const requested = [];
   global.fetch = async (url) => {
@@ -43,6 +45,10 @@ async function invoke({ userId = 'petugas-a', role = 'PETUGAS', inseminations = 
       const farmer = parsed.searchParams.get('farmer_profile_id');
       if (farmer?.startsWith('eq.')) rows = rows.filter(row => row.farmer_profile_id === farmer.slice(3));
       return jsonResponse(rows);
+    }
+    if (table === 'kibar_service_reminders') {
+      if (persistedError) return jsonResponse({ error: 'table unavailable' }, 503);
+      return jsonResponse(persistedRows);
     }
     if (table === 'pkb_records' || table === 'birth_records') {
       const inValue = parsed.searchParams.get('insemination_id') || '';
@@ -65,6 +71,8 @@ async function invoke({ userId = 'petugas-a', role = 'PETUGAS', inseminations = 
     else process.env.SUPABASE_URL = oldUrl;
     if (oldKey === undefined) delete process.env.SUPABASE_ANON_KEY;
     else process.env.SUPABASE_ANON_KEY = oldKey;
+    if (oldPersistedFlag === undefined) delete process.env.KIBAR_PERSISTED_REMINDERS_ENABLED;
+    else process.env.KIBAR_PERSISTED_REMINDERS_ENABLED = oldPersistedFlag;
   }
 }
 
@@ -126,4 +134,43 @@ test('PETUGAS reminder API scopes parent IBs to the authenticated officer before
   assert.equal(ibRequest.searchParams.get('created_by'), 'eq.petugas-a');
   const childRequest = result.requested.find(url => url.pathname.endsWith('/pkb_records'));
   assert.equal(childRequest.searchParams.get('insemination_id'), 'in.(ib-a)');
+});
+
+test('persisted reminder read path matches the legacy response shape and calculations', async () => {
+  const inseminations = [baseIb('ib-a', 'animal-a')];
+  const pkbRecords = [
+    { id: 'pkb-a', insemination_id: 'ib-a', exam_date: '2026-05-10', status: 'POSITIF', is_superseded: false, created_at: '2026-05-10T00:00:00Z' },
+  ];
+  const birthRecords = [];
+  const legacy = await invoke({ inseminations, pkbRecords, birthRecords });
+  const persisted = await invoke({
+    inseminations,
+    pkbRecords,
+    birthRecords,
+    persistedEnabled: true,
+    persistedRows: [
+      { id: 'reminder-pkb-a', insemination_id: 'ib-a', reminder_type: 'PKB', due_date: '2026-05-10', state: 'SELESAI', completed_record_id: 'pkb-a', cancelled_reason: null, created_at: '2026-05-10T00:00:00Z' },
+      { id: 'reminder-birth-a', insemination_id: 'ib-a', reminder_type: 'KELAHIRAN', due_date: '2026-10-22', state: 'TERJADWAL', completed_record_id: null, cancelled_reason: null, created_at: '2026-05-10T00:00:00Z' },
+    ],
+  });
+  assert.equal(legacy.statusCode, 200);
+  assert.equal(persisted.statusCode, 200);
+  assert.equal(persisted.body.source, 'persisted_service_reminders');
+  assert.deepEqual(persisted.body.items, legacy.body.items);
+  assert.deepEqual(persisted.body.summary, legacy.body.summary);
+});
+
+test('persisted reminder read failure falls back to the existing operational-record calculation', async () => {
+  const result = await invoke({
+    inseminations: [baseIb('ib-a', 'animal-a')],
+    pkbRecords: [
+      { id: 'pkb-a', insemination_id: 'ib-a', exam_date: '2026-05-10', status: 'NEGATIF', is_superseded: false, created_at: '2026-05-10T00:00:00Z' },
+    ],
+    persistedEnabled: true,
+    persistedError: true,
+  });
+  assert.equal(result.statusCode, 200);
+  assert.equal(result.body.source, 'supabase_operational_records');
+  assert.equal(result.body.items.length, 1);
+  assert.equal(result.body.items[0].reminder_type, 'PKB');
 });
