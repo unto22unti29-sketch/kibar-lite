@@ -136,6 +136,33 @@ module.exports = async function handler(req, res) {
 
   try {
     const identity = await authenticate(req);
+
+    // Lightweight monitoring-only aggregate for administrative roles.
+    // It deliberately returns per-Petugas counts, never operational animal actions.
+    if (req.query?.view === 'admin-summary') {
+      if (!['ADMIN', 'SUPERADMIN'].includes(identity.role)) {
+        throw apiError('Admin reminder summary is restricted to ADMIN and SUPERADMIN', 403);
+      }
+      // The additive SECURITY INVOKER RPC is installed in the active KIBAR database.
+      // Do not gate this path on a Vercel env flag: the direct-deploy demo project
+      // intentionally has no permanent Git connection, so branch-scoped env setup is unavailable.
+      const rows = await supabaseGet(identity.base, identity.anonKey, identity.token,
+        'rpc/kibar_admin_reminder_summary', {});
+      if (!Array.isArray(rows)) throw apiError('Invalid admin reminder summary response', 503);
+      const items = rows.map(row => ({
+        staff_id: row.staff_id,
+        staff_name: row.staff_name || 'Petugas tanpa nama',
+        reminder_type: row.reminder_type,
+        pending_count: Number(row.pending_count || 0),
+      })).filter(row => row.staff_id && ['PKB', 'KELAHIRAN'].includes(row.reminder_type));
+      const summary = {
+        total: items.reduce((sum, row) => sum + row.pending_count, 0),
+        pkb: items.filter(row => row.reminder_type === 'PKB').reduce((sum, row) => sum + row.pending_count, 0),
+        birth: items.filter(row => row.reminder_type === 'KELAHIRAN').reduce((sum, row) => sum + row.pending_count, 0),
+      };
+      return send(res, 200, { ok: true, source: 'database_aggregate', summary, items });
+    }
+
     const scope = {};
     if (identity.role === 'PETUGAS') scope.created_by = 'eq.' + identity.id;
     if (identity.role === 'PETERNAK') scope.farmer_profile_id = 'eq.' + identity.id;

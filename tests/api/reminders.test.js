@@ -160,3 +160,48 @@ test('ADMIN reminder export scope is narrowed to one approved Petugas without im
   assert.equal(res.body.items[0].insemination_id, 'ib-selected');
   assert.ok(requested.some(url => url.pathname.endsWith('/inseminations') && url.searchParams.get('created_by') === 'eq.' + staffId));
 });
+
+
+test('ADMIN aggregate mode returns per-Petugas counts from one RPC without persisted reminder table', async (t) => {
+  const oldUrl = process.env.SUPABASE_URL, oldKey = process.env.SUPABASE_ANON_KEY;
+  const oldPersisted = process.env.KIBAR_PERSISTED_REMINDERS_ENABLED;
+  const oldAggregate = process.env.KIBAR_ADMIN_REMINDER_AGGREGATION_ENABLED;
+  process.env.SUPABASE_URL = 'https://example.supabase.co';
+  process.env.SUPABASE_ANON_KEY = 'test-anon-key';
+  process.env.KIBAR_PERSISTED_REMINDERS_ENABLED = 'false';
+  delete process.env.KIBAR_ADMIN_REMINDER_AGGREGATION_ENABLED;
+  t.after(() => {
+    if (oldUrl === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = oldUrl;
+    if (oldKey === undefined) delete process.env.SUPABASE_ANON_KEY; else process.env.SUPABASE_ANON_KEY = oldKey;
+    if (oldPersisted === undefined) delete process.env.KIBAR_PERSISTED_REMINDERS_ENABLED; else process.env.KIBAR_PERSISTED_REMINDERS_ENABLED = oldPersisted;
+    if (oldAggregate === undefined) delete process.env.KIBAR_ADMIN_REMINDER_AGGREGATION_ENABLED; else process.env.KIBAR_ADMIN_REMINDER_AGGREGATION_ENABLED = oldAggregate;
+  });
+  const adminId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const requested = [];
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    const parsed = new URL(url); requested.push(parsed);
+    if (parsed.pathname === '/auth/v1/user') return mockResponse({ id: adminId });
+    if (parsed.pathname.endsWith('/profiles')) return mockResponse([{ id: adminId, role: 'ADMIN', approval_status: 'APPROVED' }]);
+    if (parsed.pathname.endsWith('/rpc/kibar_admin_reminder_summary')) {
+      return mockResponse([
+        { staff_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', staff_name: 'Rahman', reminder_type: 'PKB', pending_count: 12 },
+        { staff_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', staff_name: 'Siti', reminder_type: 'KELAHIRAN', pending_count: 7 },
+      ]);
+    }
+    throw new Error('Unexpected data read in aggregate mode: ' + parsed.href);
+  };
+  const res = responseRecorder();
+  try {
+    await handler({ method: 'GET', query: { view: 'admin-summary' }, headers: { authorization: 'Bearer admin-token' } }, res);
+  } finally {
+    global.fetch = originalFetch;
+  }
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.source, 'database_aggregate');
+  assert.equal(res.body.summary.pkb, 12);
+  assert.equal(res.body.summary.birth, 7);
+  assert.equal(res.body.items.length, 2);
+  assert.equal(requested.filter(url => url.pathname.endsWith('/rpc/kibar_admin_reminder_summary')).length, 1);
+  assert.ok(!requested.some(url => /inseminations|pkb_records|birth_records/.test(url.pathname)));
+});
