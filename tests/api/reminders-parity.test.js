@@ -1,0 +1,126 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const handler = require('../../api/reminders');
+
+function responseRecorder() {
+  return {
+    headers: {},
+    statusCode: 200,
+    body: null,
+    setHeader(name, value) { this.headers[name] = value; },
+    status(code) { this.statusCode = code; return this; },
+    json(value) { this.body = value; return this; },
+  };
+}
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+async function invoke({ userId = 'petugas-a', role = 'PETUGAS', inseminations = [], pkbRecords = [], birthRecords = [] }) {
+  const oldUrl = process.env.SUPABASE_URL;
+  const oldKey = process.env.SUPABASE_ANON_KEY;
+  const oldFetch = global.fetch;
+  process.env.SUPABASE_URL = 'https://kibar-test.supabase.co';
+  process.env.SUPABASE_ANON_KEY = 'test-anon-key';
+
+  const requested = [];
+  global.fetch = async (url) => {
+    const parsed = new URL(url);
+    requested.push(parsed);
+    if (parsed.pathname === '/auth/v1/user') return jsonResponse({ id: userId });
+    const table = parsed.pathname.split('/').pop();
+    if (table === 'profiles') {
+      return jsonResponse([{ id: userId, role, approval_status: 'APPROVED' }]);
+    }
+    if (table === 'inseminations') {
+      let rows = inseminations;
+      const owner = parsed.searchParams.get('created_by');
+      if (owner?.startsWith('eq.')) rows = rows.filter(row => row.created_by === owner.slice(3));
+      const farmer = parsed.searchParams.get('farmer_profile_id');
+      if (farmer?.startsWith('eq.')) rows = rows.filter(row => row.farmer_profile_id === farmer.slice(3));
+      return jsonResponse(rows);
+    }
+    if (table === 'pkb_records' || table === 'birth_records') {
+      const ids = (parsed.searchParams.get('insemination_id') || '').replace(/^in\\.\\(/, '').replace(/\\)$/, '').split(',').filter(Boolean);
+      const rows = table === 'pkb_records' ? pkbRecords : birthRecords;
+      return jsonResponse(rows.filter(row => ids.includes(row.insemination_id)));
+    }
+    throw new Error('Unexpected Supabase endpoint: ' + parsed.href);
+  };
+
+  const res = responseRecorder();
+  try {
+    await handler({ method: 'GET', headers: { authorization: 'Bearer test-token' } }, res);
+    return { statusCode: res.statusCode, body: res.body, requested };
+  } finally {
+    global.fetch = oldFetch;
+    if (oldUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = oldUrl;
+    if (oldKey === undefined) delete process.env.SUPABASE_ANON_KEY;
+    else process.env.SUPABASE_ANON_KEY = oldKey;
+  }
+}
+
+const baseIb = (id, animalId, date = '2026-01-10', createdBy = 'petugas-a') => ({
+  id, animal_id: animalId, created_by: createdBy, farmer_profile_id: null,
+  ib_date: date, animal_name: 'Induk A', farmer_name: 'Peternak A',
+  district: 'Tuban', village: 'Desa A', dam_type: 'Sapi',
+  created_at: date + 'T08:00:00Z',
+});
+
+test('latest non-superseded NEGATIF PKB prevents birth reminder even if an older PKB was POSITIF', async () => {
+  const result = await invoke({
+    inseminations: [baseIb('ib-a', 'animal-a')],
+    pkbRecords: [
+      { id: 'pkb-old', insemination_id: 'ib-a', exam_date: '2026-05-10', status: 'POSITIF', is_superseded: true, created_at: '2026-05-10T00:00:00Z' },
+      { id: 'pkb-new', insemination_id: 'ib-a', exam_date: '2026-06-10', status: 'NEGATIF', is_superseded: false, created_at: '2026-06-10T00:00:00Z' },
+    ],
+  });
+  assert.equal(result.statusCode, 200);
+  assert.equal(result.body.items.filter(item => item.reminder_type === 'PKB').length, 1);
+  assert.equal(result.body.items.some(item => item.reminder_type === 'KELAHIRAN'), false);
+  assert.equal(result.body.items[0].completed_record_id, 'pkb-new');
+});
+
+test('non-superseded birth record completes the birth reminder while superseded birth rows are ignored', async () => {
+  const result = await invoke({
+    inseminations: [baseIb('ib-a', 'animal-a')],
+    pkbRecords: [
+      { id: 'pkb-positive', insemination_id: 'ib-a', exam_date: '2026-05-10', status: 'POSITIF', is_superseded: false, created_at: '2026-05-10T00:00:00Z' },
+    ],
+    birthRecords: [
+      { id: 'birth-old', insemination_id: 'ib-a', birth_date: '2026-10-01', is_superseded: true, created_at: '2026-10-01T00:00:00Z' },
+      { id: 'birth-manual', insemination_id: 'ib-a', birth_date: '2026-10-15', is_automatic: false, is_superseded: false, created_at: '2026-10-15T00:00:00Z' },
+    ],
+  });
+  assert.equal(result.statusCode, 200);
+  const birth = result.body.items.find(item => item.reminder_type === 'KELAHIRAN');
+  assert.ok(birth);
+  assert.equal(birth.effective_status, 'SELESAI');
+  assert.equal(birth.completed_record_id, 'birth-manual');
+});
+
+test('PETUGAS reminder API scopes parent IBs to the authenticated officer before reading child records', async () => {
+  const result = await invoke({
+    userId: 'petugas-a',
+    role: 'PETUGAS',
+    inseminations: [
+      baseIb('ib-a', 'animal-a', '2026-01-10', 'petugas-a'),
+      baseIb('ib-b', 'animal-b', '2026-02-10', 'petugas-b'),
+    ],
+    pkbRecords: [
+      { id: 'pkb-a', insemination_id: 'ib-a', exam_date: '2026-05-10', status: 'NEGATIF', is_superseded: false, created_at: '2026-05-10T00:00:00Z' },
+      { id: 'pkb-b', insemination_id: 'ib-b', exam_date: '2026-06-10', status: 'NEGATIF', is_superseded: false, created_at: '2026-06-10T00:00:00Z' },
+    ],
+  });
+  assert.equal(result.statusCode, 200);
+  assert.deepEqual(result.body.items.map(item => item.insemination_id), ['ib-a']);
+  const ibRequest = result.requested.find(url => url.pathname.endsWith('/inseminations'));
+  assert.equal(ibRequest.searchParams.get('created_by'), 'eq.petugas-a');
+  const childRequest = result.requested.find(url => url.pathname.endsWith('/pkb_records'));
+  assert.equal(childRequest.searchParams.get('insemination_id'), 'in.(ib-a)');
+});
