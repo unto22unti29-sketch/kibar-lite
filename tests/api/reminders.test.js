@@ -145,7 +145,7 @@ test('ADMIN reminder export scope is narrowed to one approved Petugas without im
       assert.equal(parsed.searchParams.get('created_by'), 'eq.' + staffId);
       return mockResponse([{ id: 'ib-selected', created_by: staffId, animal_id: 'animal-selected', ib_date: '2026-12-01', animal_name: 'Sapi Terpilih', farmer_name: 'Peternak Terpilih', district: 'Tuban', village: 'Desa Uji', created_at: '2026-12-01T00:00:00Z' }]);
     }
-    if (table === 'pkb_records' || table === 'birth_records') return mockResponse([]);
+    if (table === 'pkb_records' || table === 'birth_records' || table === 'animals') return mockResponse([]);
     throw new Error('Unexpected data source: ' + parsed.href);
   };
   const res = responseRecorder();
