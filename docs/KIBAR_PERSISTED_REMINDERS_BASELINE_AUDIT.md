@@ -22,7 +22,7 @@ A branch migration file mentioning reproduction automation is not evidence that 
 
 ## Migration history reconciliation blocker
 
-The active Supabase migration ledger contains 39 recorded versions. The feature branch currently tracks 15 SQL migration files. Their histories are not equivalent, and several active ledger versions are not represented by files in this branch.
+The active Supabase migration ledger contains 41 recorded versions. The feature branch currently tracks 15 SQL migration files. Their histories are not equivalent, and several active ledger versions are not represented by files in this branch.
 
 Do not run `supabase db push`, `supabase migration repair`, or any migration against the active project until the full migration source/ledger discrepancy is reconciled and reviewed.
 
@@ -37,10 +37,11 @@ Do not run `supabase db push`, `supabase migration repair`, or any migration aga
 
 ## Current CI evidence
 
-Workflow run #2 completed successfully:
-- 6 API tests passed.
-- 20 unit tests passed.
-- 15 tracked SQL migration files parsed successfully by PostgreSQL parser.
-- Existing isolated PostgreSQL security regression tests ran as part of the API test suite.
+Workflow run #3 completed successfully on 2026-12-25:
+- 6 API tests passed, including the isolated PostgreSQL/RLS security regression test.
+- 22 unit tests passed.
+- 15 tracked SQL migration files parsed successfully by the PostgreSQL parser.
+- The disposable PostgreSQL 16 service container was initialized for the security integration test.
+- This run still did not execute a persisted-reminder forward migration or its paired rollback.
 
 This is baseline/static/regression evidence only. It is not proof of a persisted-reminder migration, reminder data parity, or production readiness.
