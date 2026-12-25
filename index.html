@@ -1054,7 +1054,7 @@ async function fetchReportReminderItems(){
 async function prepareReportStaffFilter(){
  const field=$("reportStaffField"),select=$("reportStaff");
  if(!me||!["ADMIN","SUPERADMIN","PETUGAS"].includes(me.role)){field.classList.add("hide");return;}
- if(me.role!=="SUPERADMIN"){field.classList.add("hide");select.innerHTML='<option value="">Semua Petugas</option>';$("reportDescription").textContent=me.role==="PETUGAS"?"Dokumen rekap data operasional sesuai akses Petugas. Data QA tidak disertakan.":"Dokumen rekap data operasional seluruh petugas. Data QA tidak disertakan.";return;}
+ if(me.role==="PETUGAS"){field.classList.add("hide");select.innerHTML='<option value="">Semua Petugas</option>';$("reportDescription").textContent="Dokumen rekap data operasional sesuai akses Petugas. Data QA tidak disertakan.";return;}
  field.classList.remove("hide");$("reportDescription").textContent="Dokumen rekap data operasional. Pilih Semua Petugas untuk laporan terkelompok A–Z atau satu nama untuk laporan khusus petugas tersebut.";
  if(select.dataset.loaded==="true")return;
  const {data,error}=await sb.from("profiles").select("id,full_name").eq("role","PETUGAS").eq("approval_status","APPROVED").order("full_name",{ascending:true});
@@ -1070,7 +1070,7 @@ async function loadPetugasReport(){
  try{
   await prepareReportStaffFilter();
   const year=$("reportYear").value?Number($("reportYear").value):null,month=$("reportMonth").value?Number($("reportMonth").value):null;
-  const selectedStaff=me.role==="SUPERADMIN"?$("reportStaff").value:"";
+  const selectedStaff=["ADMIN","SUPERADMIN"].includes(me.role)?$("reportStaff").value:"";
   const creatorId=me.role==="PETUGAS"?me.id:null;
   const inseminations=await reportFetchAll("inseminations","id,created_by,ib_date,farmer_name,animal_name,district,village,dam_type,dam_age_years,bull,batch,animal_id,ib_number","created_by",null,creatorId);
   const ids=inseminations.map(x=>x.id);
