@@ -55,6 +55,7 @@ PR #62 (legacy IB identity reconciliation) and PR #63 (latest PKB per animal) we
 - IB insert/update: refresh the PKB reminder for that IB.
 - PKB insert/update/delete: recompute that IB's PKB completion and birth follow-up state.
 - Birth insert/update/delete: recompute that IB's birth follow-up completion.
+- Archive/restore ordering is covered in isolated PostgreSQL tests: child records may be removed before the IB, the IB delete cascades only its reminder rows, and restoring IB → PKB → birth rebuilds the same reminder state.
 - Newer IBs do not delete older reminder rows. The API chooses the latest cycle within the caller's visible IB set.
 - Backfill iterates each existing IB independently and writes only to the new reminder table.
 
