@@ -901,7 +901,7 @@ body.staff-portal-body>div:first-child{display:none!important}
   <div id="recordsList"><div class="records-empty"><span>⌕</span><b>Masukkan nama terlebih dahulu</b><small>Nama peternak atau nama ternak wajib diisi untuk menampilkan hasil.</small></div></div>
  </div>
 </section>
-<section id="page-reminder-pkb" class="panel hide kb-reminder-page"><div class="kb-reminder-page-head"><div><span class="kb-reminder-kicker">PUSAT PENGINGAT</span><h2>☑️ Perlu Kunjungan PKB</h2><p class="muted">Daftar ternak yang perlu diperiksa PKB. Pilih ternak untuk membuka formulir PKB Ulang.</p></div><div class="kb-reminder-head-actions"><span id="reminderPkbListCount" class="kb-reminder-count" aria-live="polite">Memuat…</span><button type="button" class="approve" id="refreshRemindersPkb">↻ Muat ulang</button></div></div><div id="reminderPkbList" class="kb-reminder-list"><div class="kb-empty">Memuat daftar PKB…</div></div></section><section id="page-reminder-birth" class="panel hide kb-reminder-page"><div class="kb-reminder-page-head"><div><span class="kb-reminder-kicker">PUSAT PENGINGAT</span><h2>🐮 Perlu Kunjungan Kelahiran</h2><p class="muted">Daftar ternak dengan hasil PKB positif yang perlu diperiksa kelahirannya. Pilih ternak untuk membuka formulir Kelahiran.</p></div><div class="kb-reminder-head-actions"><span id="reminderBirthListCount" class="kb-reminder-count" aria-live="polite">Memuat…</span><button type="button" class="approve" id="refreshRemindersBirth">↻ Muat ulang</button></div></div><div id="reminderBirthList" class="kb-reminder-list"><div class="kb-empty">Memuat daftar kelahiran…</div></div></section><section id="page-reports" class="panel hide"><h2>Unduh Dokumen</h2><p id="reportDescription" class="muted">Dokumen rekap berdasarkan data operasional yang dapat diakses akun ini. Data QA tidak disertakan.</p><div class="formgrid"><label class="field"><span>Tahun Pelayanan</span><select id="reportYear"><option value="">Semua Tahun</option></select></label><label class="field"><span>Bulan Pelayanan</span><select id="reportMonth"><option value="">Semua Bulan</option><option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option><option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option><option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option></select></label><label class="field hide" id="reportStaffField"><span>Petugas</span><select id="reportStaff"><option value="">Semua Petugas</option></select></label><label class="field"><span>Jenis dokumen</span><select id="reportType"><option value="all">Semua sheet</option><option value="ib">IB</option><option value="pkb">PKB</option><option value="birth">Kelahiran</option><option value="exceptions">Pengecualian</option></select></label></div><div class="kb-toolbar"><button type="button" id="exportCsv">Unduh CSV</button><button type="button" id="exportXlsx">Unduh Excel (.xlsx)</button><button type="button" id="exportWord">Unduh Word (.docx)</button><button type="button" id="exportPdf">Cetak / Simpan PDF</button><button type="button" id="refreshReport">Muat ulang data</button></div><div id="reportSummary" class="muted">Pilih tahun lalu muat data.</div><div id="reportMsg" class="notice hide" role="status" aria-live="polite"></div><div id="reportPreview" class="kb-empty">Data laporan belum dimuat.</div></section>
+<section id="page-reminder-pkb" class="panel hide kb-reminder-page"><div class="kb-reminder-page-head"><div><span class="kb-reminder-kicker">PUSAT PENGINGAT</span><h2>☑️ Perlu Kunjungan PKB</h2><p class="muted">Daftar ternak yang perlu diperiksa PKB. Pilih ternak untuk membuka formulir PKB Ulang.</p></div><div class="kb-reminder-head-actions"><span id="reminderPkbListCount" class="kb-reminder-count" aria-live="polite">Memuat…</span><button type="button" class="approve" id="refreshRemindersPkb">↻ Muat ulang</button></div></div><div id="reminderPkbList" class="kb-reminder-list"><div class="kb-empty">Memuat daftar PKB…</div></div></section><section id="page-reminder-birth" class="panel hide kb-reminder-page"><div class="kb-reminder-page-head"><div><span class="kb-reminder-kicker">PUSAT PENGINGAT</span><h2>🐮 Perlu Kunjungan Kelahiran</h2><p class="muted">Daftar ternak dengan hasil PKB positif yang perlu diperiksa kelahirannya. Pilih ternak untuk membuka formulir Kelahiran.</p></div><div class="kb-reminder-head-actions"><span id="reminderBirthListCount" class="kb-reminder-count" aria-live="polite">Memuat…</span><button type="button" class="approve" id="refreshRemindersBirth">↻ Muat ulang</button></div></div><div id="reminderBirthList" class="kb-reminder-list"><div class="kb-empty">Memuat daftar kelahiran…</div></div></section><section id="page-reports" class="panel hide"><h2>Unduh Dokumen</h2><p id="reportDescription" class="muted">Dokumen rekap berdasarkan data operasional yang dapat diakses akun ini. Data QA tidak disertakan.</p><div class="formgrid"><label class="field"><span>Tahun Pelayanan</span><select id="reportYear"><option value="">Semua Tahun</option></select></label><label class="field"><span>Bulan Pelayanan</span><select id="reportMonth"><option value="">Semua Bulan</option><option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option><option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option><option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option></select></label><label class="field hide" id="reportStaffField"><span>Petugas</span><select id="reportStaff"><option value="">Pilih petugas</option></select></label><label class="field"><span>Jenis dokumen</span><select id="reportType"><option value="all">Semua sheet</option><option value="ib">IB</option><option value="pkb">PKB</option><option value="birth">Kelahiran</option><option value="exceptions">Pengecualian</option></select></label></div><div class="kb-toolbar"><button type="button" id="exportCsv">Unduh CSV</button><button type="button" id="exportXlsx">Unduh Excel (.xlsx)</button><button type="button" id="exportWord">Unduh Word (.docx)</button><button type="button" id="exportPdf">Cetak / Simpan PDF</button><button type="button" id="refreshReport">Muat ulang data</button></div><div id="reportSummary" class="muted">Pilih tahun lalu muat data.</div><div id="reportMsg" class="notice hide" role="status" aria-live="polite"></div><div id="reportPreview" class="kb-empty">Data laporan belum dimuat.</div></section>
 <nav class="kb-bottom"><button data-page="home" class="active"><b>⌂</b>Beranda</button><button data-page="history-all"><b>▤</b>Riwayat</button><button data-page="reports"><b>▥</b>Laporan</button><button data-page="users" id="mobileProfile"><b><svg class="kb-icon" viewBox="0 0 64 64" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="21" r="12" fill="currentColor"/><path d="M9 56c1-13 10-21 23-21s22 8 23 21" fill="currentColor"/></svg></b>Profil</button></nav>
 </div></section></main><script>
 /* KIBAR login controls: isolated from the application bootstrap. */
@@ -990,7 +990,8 @@ async function loadReminders(force=false){
   let payload;
   if(!force&&remindersPayloadCache&&Date.now()-remindersPayloadCacheAt<30000){payload=remindersPayloadCache;}
   else{
-   if(!remindersPayloadRequest)remindersPayloadRequest=(async()=>{const response=await fetch('/api/reminders',{method:'GET',headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});const body=await response.json().catch(()=>({}));if(!response.ok)throw new Error(body.error||'Layanan pengingat belum tersedia.');return body;})();
+   if(!remindersPayloadRequest)remindersPayloadRequest=(async()=>{const query=staffId?'?staff_id='+encodeURIComponent(staffId):'';
+ const response=await fetch('/api/reminders'+query,{method:'GET',headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});const body=await response.json().catch(()=>({}));if(!response.ok)throw new Error(body.error||'Layanan pengingat belum tersedia.');return body;})();
    try{payload=await remindersPayloadRequest;remindersPayloadCache=payload;remindersPayloadCacheAt=Date.now();}finally{remindersPayloadRequest=null;}
   }
   const items=Array.isArray(payload.items)?payload.items:[];
@@ -1042,7 +1043,7 @@ async function reportFetchAll(table,select,filterColumn,ids,creatorId=null){
  }
  return out;
 }
-async function fetchReportReminderItems(){
+async function fetchReportReminderItems(staffId=null){
  const {data:{session},error:sessionError}=await sb.auth.getSession();
  if(sessionError)throw sessionError;
  if(!session?.access_token)throw new Error('Sesi login tidak tersedia. Silakan login ulang.');
@@ -1054,12 +1055,12 @@ async function fetchReportReminderItems(){
 async function prepareReportStaffFilter(){
  const field=$("reportStaffField"),select=$("reportStaff");
  if(!me||!["ADMIN","SUPERADMIN","PETUGAS"].includes(me.role)){field.classList.add("hide");return;}
- if(me.role==="PETUGAS"){field.classList.add("hide");select.innerHTML='<option value="">Semua Petugas</option>';$("reportDescription").textContent="Dokumen rekap data operasional sesuai akses Petugas. Data QA tidak disertakan.";return;}
- field.classList.remove("hide");$("reportDescription").textContent="Dokumen rekap data operasional. Pilih Semua Petugas untuk laporan terkelompok A–Z atau satu nama untuk laporan khusus petugas tersebut.";
+ if(me.role==="PETUGAS"){field.classList.add("hide");select.innerHTML='<option value="">Petugas saya</option>';$("reportDescription").textContent="Dokumen rekap data operasional sesuai akses Petugas. Data QA tidak disertakan.";return;}
+ field.classList.remove("hide");$("reportDescription").textContent="Pilih satu petugas untuk memuat dan mengekspor laporan khusus petugas tersebut.";
  if(select.dataset.loaded==="true")return;
  const {data,error}=await sb.from("profiles").select("id,full_name").eq("role","PETUGAS").eq("approval_status","APPROVED").order("full_name",{ascending:true});
  if(error)throw error;
- select.replaceChildren(new Option("Semua Petugas",""));
+ select.replaceChildren(new Option("Pilih petugas",""));
  for(const p of data||[])select.add(new Option(p.full_name||"Petugas tanpa nama",p.id));
  select.dataset.loaded="true";
 }
@@ -1071,7 +1072,8 @@ async function loadPetugasReport(){
   await prepareReportStaffFilter();
   const year=$("reportYear").value?Number($("reportYear").value):null,month=$("reportMonth").value?Number($("reportMonth").value):null;
   const selectedStaff=["ADMIN","SUPERADMIN"].includes(me.role)?$("reportStaff").value:"";
-  const creatorId=me.role==="PETUGAS"?me.id:null;
+  if(me.role!=="PETUGAS"&&!selectedStaff){reportState.report=null;$("reportPreview").textContent="Pilih satu petugas, lalu muat data laporan.";$("reportSummary").textContent="Belum ada petugas yang dipilih.";$("reportMsg").classList.add("hide");return;}
+  const creatorId=me.role==="PETUGAS"?me.id:selectedStaff;
   const inseminations=await reportFetchAll("inseminations","id,created_by,ib_date,farmer_name,animal_name,district,village,dam_type,dam_age_years,bull,batch,animal_id,ib_number","created_by",null,creatorId);
   const ids=inseminations.map(x=>x.id);
   let pkbRecords=[],birthRecords=[];
@@ -1090,12 +1092,12 @@ async function loadPetugasReport(){
   }
   let staffProfiles=[];
   if(me.role!=="PETUGAS"){
-   const {data,error}=await sb.from("profiles").select("id,full_name").eq("role","PETUGAS").eq("approval_status","APPROVED").order("full_name",{ascending:true});
-   if(error)throw error;staffProfiles=data||[];
+   const {data,error}=await sb.from("profiles").select("id,full_name").eq("id",selectedStaff).eq("role","PETUGAS").eq("approval_status","APPROVED").limit(1);
+   if(error)throw error;if(!data?.length)throw new Error("Petugas tidak ditemukan atau tidak lagi aktif.");staffProfiles=data;
   }else staffProfiles=[{id:me.id,full_name:me.full_name||"Petugas"}];
   const {buildCanonicalReport}=await import("./src/document-converter/canonical-report.js");
-  const reminderItems=await fetchReportReminderItems();
-  reportState.groupByStaff=me.role!=="PETUGAS"&&!selectedStaff;
+  const reminderItems=await fetchReportReminderItems(selectedStaff||null);
+  reportState.groupByStaff=false;
   reportState.report=buildCanonicalReport({inseminations,animals,pkbRecords,birthRecords,reminderItems,staffProfiles},{year,month,groupByCreator:me.role!=="PETUGAS"});
   const staffNameById=new Map(staffProfiles.map(p=>[p.id,p.full_name||"Petugas tanpa nama"]));
   const creatorBySourceId=new Map([...inseminations,...pkbRecords,...birthRecords].map(row=>[row.id,row.created_by]));
@@ -1104,7 +1106,7 @@ async function loadPetugasReport(){
   for(const key of ["ib","pkb","birth","exceptions"])reportState.report.sheets[key].sort((a,b)=>String(a._staffName||"").localeCompare(String(b._staffName||""),"id")||String(a.farmer||"").localeCompare(String(b.farmer||""),"id")||String(a.animalName||a.motherName||"").localeCompare(String(b.animalName||b.motherName||""),"id"));
   reportState.loadedYear=year;reportState.loadedMonth=month;reportState.loadedStaff=selectedStaff;
   const r=reportState.report;
-  $("reportSummary").textContent="Tahun "+(year||"Semua Tahun")+" · Bulan "+(month?$("reportMonth").selectedOptions[0].textContent:"Semua Bulan")+" · Petugas "+(me.role==="PETUGAS"?(me.full_name||"Akun Anda"):(selectedStaff?($("reportStaff").selectedOptions[0]?.textContent||"Terpilih"):"Semua Petugas"))+" · IB "+r.sheets.ib.length+" · PKB "+r.sheets.pkb.length+" · Kelahiran "+r.sheets.birth.length+" · Pengecualian "+r.exceptions.length;
+  $("reportSummary").textContent="Tahun "+(year||"Semua Tahun")+" · Bulan "+(month?$("reportMonth").selectedOptions[0].textContent:"Semua Bulan")+" · Petugas "+(me.role==="PETUGAS"?(me.full_name||"Akun Anda"):(selectedStaff?($("reportStaff").selectedOptions[0]?.textContent||"Terpilih"):"Pilih petugas"))+" · IB "+r.sheets.ib.length+" · PKB "+r.sheets.pkb.length+" · Kelahiran "+r.sheets.birth.length+" · Pengecualian "+r.exceptions.length;
   renderPetugasReportPreview();reportMessage("Data laporan berhasil dimuat sesuai hak akses akun. Tidak ada data yang diubah.");
  }catch(error){reportState.report=null;$("reportPreview").textContent="Data laporan gagal dimuat. "+(error?.message||"Kesalahan tidak diketahui");reportMessage("Pemuatan laporan gagal; tidak ada file yang dibuat.",true);}
  finally{reportState.loading=false;$("refreshReport").disabled=false;}
