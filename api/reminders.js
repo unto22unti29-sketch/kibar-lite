@@ -136,6 +136,34 @@ module.exports = async function handler(req, res) {
 
   try {
     const identity = await authenticate(req);
+
+    // Lightweight monitoring-only aggregate for administrative roles.
+    // It deliberately returns per-Petugas counts, never operational animal actions.
+    if (req.query?.view === 'admin-summary') {
+      if (!['ADMIN', 'SUPERADMIN'].includes(identity.role)) {
+        throw apiError('Admin reminder summary is restricted to ADMIN and SUPERADMIN', 403);
+      }
+      if (process.env.KIBAR_ADMIN_REMINDER_AGGREGATION_ENABLED !== 'true' ||
+          process.env.KIBAR_PERSISTED_REMINDERS_ENABLED !== 'true') {
+        throw apiError('Admin reminder aggregation is not enabled until the persisted reminder store is installed.', 503);
+      }
+      const rows = await supabaseGet(identity.base, identity.anonKey, identity.token,
+        'rpc/kibar_admin_reminder_summary', {});
+      if (!Array.isArray(rows)) throw apiError('Invalid admin reminder summary response', 503);
+      const items = rows.map(row => ({
+        staff_id: row.staff_id,
+        staff_name: row.staff_name || 'Petugas tanpa nama',
+        reminder_type: row.reminder_type,
+        pending_count: Number(row.pending_count || 0),
+      })).filter(row => row.staff_id && ['PKB', 'KELAHIRAN'].includes(row.reminder_type));
+      const summary = {
+        total: items.reduce((sum, row) => sum + row.pending_count, 0),
+        pkb: items.filter(row => row.reminder_type === 'PKB').reduce((sum, row) => sum + row.pending_count, 0),
+        birth: items.filter(row => row.reminder_type === 'KELAHIRAN').reduce((sum, row) => sum + row.pending_count, 0),
+      };
+      return send(res, 200, { ok: true, source: 'database_aggregate', summary, items });
+    }
+
     const scope = {};
     if (identity.role === 'PETUGAS') scope.created_by = 'eq.' + identity.id;
     if (identity.role === 'PETERNAK') scope.farmer_profile_id = 'eq.' + identity.id;
