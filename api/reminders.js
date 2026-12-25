@@ -154,6 +154,60 @@ module.exports = async function handler(req, res) {
 
     const ibIds = inseminations.map(row => row.id).filter(Boolean);
     const inFilter = 'in.(' + ibIds.join(',') + ')';
+
+    // Shadow-read gate: legacy calculation remains the default and is the fallback on any stored-read error.
+    if (process.env.KIBAR_PERSISTED_REMINDERS_ENABLED === 'true') {
+      try {
+        const storedRows = await readAll(
+          identity.base, identity.anonKey, identity.token, 'kibar_service_reminders',
+          'id,insemination_id,reminder_type,due_date,state,completed_record_id,cancelled_reason,created_at',
+          { insemination_id: inFilter }
+        );
+        const ibById = new Map(inseminations.map(row => [row.id, row]));
+        const today = isoDate(new Date(Date.now() + 7 * 60 * 60 * 1000));
+        const items = storedRows
+          .filter(row => !['DIBATALKAN', 'DIGANTIKAN'].includes(row.state))
+          .flatMap(row => {
+            const ib = ibById.get(row.insemination_id);
+            if (!ib) return [];
+            const completed = row.state === 'SELESAI';
+            const dueDate = String(row.due_date || '').slice(0, 10);
+            if (!dateOnly(dueDate)) return [];
+            return [{
+              id: (row.reminder_type === 'PKB' ? 'pkb:' : 'kelahiran:') + ib.id,
+              insemination_id: ib.id,
+              animal_id: ib.animal_id,
+              reminder_type: row.reminder_type,
+              due_date: dueDate,
+              status: completed ? 'SELESAI' : null,
+              effective_status: completed ? 'SELESAI' : effectiveStatus(dueDate, today),
+              completed_record_id: row.completed_record_id || null,
+              cancelled_reason: row.cancelled_reason || null,
+              source_ib_date: ib.ib_date,
+              animal_name: ib.animal_name,
+              farmer_name: ib.farmer_name,
+              district: ib.district,
+              village: ib.village,
+            }];
+          });
+
+        items.sort((a, b) => a.due_date.localeCompare(b.due_date) || a.reminder_type.localeCompare(b.reminder_type));
+        const summary = {
+          total: items.length,
+          pkb: items.filter(x => x.reminder_type === 'PKB' && x.effective_status !== 'SELESAI').length,
+          birth: items.filter(x => x.reminder_type === 'KELAHIRAN' && x.effective_status !== 'SELESAI').length,
+          overdue: items.filter(x => x.effective_status === 'TERLAMBAT').length,
+          today: items.filter(x => x.effective_status === 'HARI_INI').length,
+          upcoming: items.filter(x => x.effective_status === 'AKAN_DATANG').length,
+          completed: items.filter(x => x.effective_status === 'SELESAI').length,
+          cancelled: 0,
+        };
+        return send(res, 200, { ok: true, source: 'persisted_service_reminders', summary, items });
+      } catch (persistedError) {
+        console.error('KIBAR persisted reminder read failed; using legacy calculation:', persistedError.message);
+      }
+    }
+
     const [pkbRows, birthRows] = await Promise.all([
       readAll(identity.base, identity.anonKey, identity.token, 'pkb_records',
         'id,insemination_id,created_by,exam_date,status,is_automatic,is_superseded,created_at',
