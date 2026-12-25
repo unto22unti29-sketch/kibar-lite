@@ -174,3 +174,24 @@ test('persisted reminder read failure falls back to the existing operational-rec
   assert.equal(result.body.items.length, 1);
   assert.equal(result.body.items[0].reminder_type, 'PKB');
 });
+
+test('persisted latest-IB selection matches each caller scope when two petugas record the same animal', async () => {
+  const inseminations = [
+    baseIb('ib-staff-a', 'animal-shared', '2026-01-10', 'petugas-a'),
+    baseIb('ib-staff-b', 'animal-shared', '2026-02-10', 'petugas-b'),
+  ];
+  const persistedRows = [
+    { id: 'reminder-a', insemination_id: 'ib-staff-a', reminder_type: 'PKB', due_date: '2026-05-10', state: 'TERJADWAL', completed_record_id: null, cancelled_reason: null, created_at: '2026-01-10T08:00:00Z' },
+    { id: 'reminder-b', insemination_id: 'ib-staff-b', reminder_type: 'PKB', due_date: '2026-06-10', state: 'TERJADWAL', completed_record_id: null, cancelled_reason: null, created_at: '2026-02-10T08:00:00Z' },
+  ];
+
+  const legacyStaffA = await invoke({ userId: 'petugas-a', role: 'PETUGAS', inseminations, persistedEnabled: false });
+  const persistedStaffA = await invoke({ userId: 'petugas-a', role: 'PETUGAS', inseminations, persistedEnabled: true, persistedRows });
+  assert.deepEqual(persistedStaffA.body.items, legacyStaffA.body.items);
+  assert.deepEqual(persistedStaffA.body.items.map(item => item.insemination_id), ['ib-staff-a']);
+
+  const legacyAdmin = await invoke({ userId: 'admin-1', role: 'ADMIN', inseminations, persistedEnabled: false });
+  const persistedAdmin = await invoke({ userId: 'admin-1', role: 'ADMIN', inseminations, persistedEnabled: true, persistedRows });
+  assert.deepEqual(persistedAdmin.body.items, legacyAdmin.body.items);
+  assert.deepEqual(persistedAdmin.body.items.map(item => item.insemination_id), ['ib-staff-b']);
+});
