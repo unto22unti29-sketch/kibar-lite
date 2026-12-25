@@ -68,7 +68,7 @@ test('persisted reminder forward migration, RLS isolation, idempotency and non-d
        values
         ($1,$2,null,$3,'2026-01-31','Induk A','Peternak A','Tuban','Desa A','Sapi','2026-01-31T08:00:00Z'),
         ($4,$5,null,$3,'2026-01-31','Induk B','Peternak B','Tuban','Desa B','Sapi','2026-01-31T08:00:00Z')`,
-      [ibA, staffA, animalA, ibB, staffB, animalB],
+      [ibA, staffA, animalA, ibB, staffB],
     );
     await client.query(
       `insert into public.pkb_records(id,insemination_id,created_by,exam_date,status,is_automatic,is_superseded,created_at)
