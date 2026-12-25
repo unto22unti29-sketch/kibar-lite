@@ -45,7 +45,10 @@ async function invoke({ userId = 'petugas-a', role = 'PETUGAS', inseminations = 
       return jsonResponse(rows);
     }
     if (table === 'pkb_records' || table === 'birth_records') {
-      const ids = (parsed.searchParams.get('insemination_id') || '').replace(/^in\\.\\(/, '').replace(/\\)$/, '').split(',').filter(Boolean);
+      const inValue = parsed.searchParams.get('insemination_id') || '';
+      const ids = inValue.startsWith('in.(') && inValue.endsWith(')')
+        ? inValue.slice(4, -1).split(',').filter(Boolean)
+        : [];
       const rows = table === 'pkb_records' ? pkbRecords : birthRecords;
       return jsonResponse(rows.filter(row => ids.includes(row.insemination_id)));
     }
