@@ -143,8 +143,7 @@ module.exports = async function handler(req, res) {
       if (!['ADMIN', 'SUPERADMIN'].includes(identity.role)) {
         throw apiError('Admin reminder summary is restricted to ADMIN and SUPERADMIN', 403);
       }
-      if (process.env.KIBAR_ADMIN_REMINDER_AGGREGATION_ENABLED === 'true' &&
-          process.env.KIBAR_PERSISTED_REMINDERS_ENABLED === 'true') {
+      if (process.env.KIBAR_ADMIN_REMINDER_AGGREGATION_ENABLED === 'true') {
         const rows = await supabaseGet(identity.base, identity.anonKey, identity.token,
           'rpc/kibar_admin_reminder_summary', {});
         if (!Array.isArray(rows)) throw apiError('Invalid admin reminder summary response', 503);
