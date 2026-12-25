@@ -140,6 +140,29 @@ module.exports = async function handler(req, res) {
     if (identity.role === 'PETUGAS') scope.created_by = 'eq.' + identity.id;
     if (identity.role === 'PETERNAK') scope.farmer_profile_id = 'eq.' + identity.id;
 
+    // Admin report exports may request one approved Petugas context at a time.
+    // This narrows the operational read without impersonating or changing the caller identity.
+    const requestedStaffId = typeof req.query?.staff_id === 'string' ? req.query.staff_id.trim() : '';
+    if (requestedStaffId) {
+      if (!['ADMIN', 'SUPERADMIN'].includes(identity.role)) {
+        throw apiError('Only ADMIN or SUPERADMIN may select a Petugas report scope', 403);
+      }
+      if (!/^[0-9a-f-]{36}$/i.test(requestedStaffId)) {
+        throw apiError('Invalid Petugas selection', 400);
+      }
+      const selectedProfiles = await supabaseGet(identity.base, identity.anonKey, identity.token, 'profiles', {
+        select: 'id,role,approval_status',
+        id: 'eq.' + requestedStaffId,
+        role: 'eq.PETUGAS',
+        approval_status: 'eq.APPROVED',
+        limit: '1',
+      });
+      if (!Array.isArray(selectedProfiles) || selectedProfiles.length !== 1 || selectedProfiles[0].id !== requestedStaffId) {
+        throw apiError('Selected Petugas is unavailable or not approved', 403);
+      }
+      scope.created_by = 'eq.' + requestedStaffId;
+    }
+
     // Reminder reads the same Supabase records used by manual IB, search, history and dashboard.
     // RLS remains active because every request carries the authenticated user's access token.
     const inseminations = await readAll(
