@@ -113,6 +113,22 @@ test('persisted reminder forward migration, RLS isolation, idempotency and non-d
     const afterSecondApply = await client.query('select count(*)::int as count from public.kibar_service_reminders');
     assert.equal(afterSecondApply.rows[0].count, 3);
 
+    // A manual NEGATIF correction cancels a previously scheduled birth follow-up.
+    await client.query("update public.pkb_records set status='NEGATIF' where id=$1", [pkbA]);
+    const cancelledInitialBirth = await client.query(
+      "select state, cancelled_reason from public.kibar_service_reminders where insemination_id=$1 and reminder_type='KELAHIRAN'",
+      [ibA],
+    );
+    assert.deepEqual(cancelledInitialBirth.rows[0], { state: 'DIBATALKAN', cancelled_reason: 'PKB_NEGATIF' });
+
+    // Correcting PKB back to POSITIF reopens the same follow-up; manual birth then completes it.
+    await client.query("update public.pkb_records set status='POSITIF' where id=$1", [pkbA]);
+    const reopenedBirth = await client.query(
+      "select state from public.kibar_service_reminders where insemination_id=$1 and reminder_type='KELAHIRAN'",
+      [ibA],
+    );
+    assert.equal(reopenedBirth.rows[0].state, 'TERJADWAL');
+
     // Manual birth entry completes the existing birth reminder; it does not create a second one.
     await client.query(
       `insert into public.birth_records(id,insemination_id,created_by,birth_date,is_automatic,is_superseded,created_at)
@@ -143,7 +159,7 @@ test('persisted reminder forward migration, RLS isolation, idempotency and non-d
     );
     assert.deepEqual(newPkb.rows[0], { due_date: '2026-07-01', state: 'TERJADWAL' });
 
-    // Latest manual PKB NEGATIF cancels a previously positive cycle's pending birth follow-up.
+    // Latest manual PKB NEGATIF does not create a birth follow-up.
     await client.query(
       `insert into public.pkb_records(id,insemination_id,created_by,exam_date,status,is_automatic,is_superseded,created_at)
        values ($1,$2,$3,'2026-07-01','NEGATIF',false,false,'2026-07-01T08:00:00Z')`,
