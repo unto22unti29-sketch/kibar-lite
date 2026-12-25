@@ -9,7 +9,7 @@ drop trigger if exists kibar_service_reminders_after_birth_change on public.birt
 
 drop function if exists private.kibar_service_reminders_after_ib_change();
 drop function if exists private.kibar_service_reminders_after_child_change();
-drop function if exists private.kibar_refresh_service_reminder_group(uuid, text, text, text, text, text);
+drop function if exists private.kibar_refresh_service_reminders_for_ib(uuid);
 
 revoke all on table public.kibar_service_reminders from anon, authenticated, service_role;
 
