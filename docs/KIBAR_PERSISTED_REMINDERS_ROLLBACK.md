@@ -25,7 +25,7 @@ Scope: `feat/persisted-service-reminders-20261225` only.
 - Draft forward SQL, fixture, and paired rollback SQL exist under `tests/sql`. They are intentionally excluded from Supabase CLI migration discovery while the migration source/ledger mismatch remains unresolved.
 - The draft SQL persists one reminder row per IB cycle. It does not create PKB or birth clinical records.
 - Latest-IB selection remains in the API and is performed only over the caller's RLS-visible IB set. This preserves the existing behavior when separate petugas have records for the same animal.
-- CI Run #9 passed: 13 API tests, 22 unit tests, and PostgreSQL parser validation of all 15 tracked Supabase migration files. The disposable PostgreSQL test applied the draft forward SQL, tested the paired rollback, and confirmed data preservation.
+- CI Run #17 passed: 14 API tests, 22 unit tests, and PostgreSQL parser validation of all 15 tracked Supabase migration files. The disposable PostgreSQL test applied the draft forward SQL, tested RLS, idempotency, manual corrections, archive/restore ordering, paired rollback, and data preservation. API parity tests also cover separate petugas sharing one permanent animal ID and the 99 unlinked legacy-history fallback.
 - No draft migration has been applied to Supabase. The feature flag remains off. No production database writes, merge, or deployment have occurred.
 
 ## Release gate
