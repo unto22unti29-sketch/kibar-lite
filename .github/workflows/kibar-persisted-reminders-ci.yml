@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - feat/persisted-service-reminders-20261225
+      - feat/admin-reminder-aggregation-20261225
     paths:
       - 'api/**'
       - 'tests/api/**'
       - 'tests/unit/**'
+      - 'tests/sql/reminders_admin_aggregation.sql'
       - 'src/**'
       - 'supabase/migrations/**'
       - 'package.json'
@@ -93,5 +95,14 @@ jobs:
 
           if errors:
               raise SystemExit("\n".join(errors))
-          print(f"Validated {len(files)} migration file(s) with PostgreSQL parser")
+          draft = Path("tests/sql/reminders_admin_aggregation.sql")
+          if draft.exists():
+              try:
+                  parse_sql(draft.read_text(encoding="utf-8"))
+                  print(f"PASS {draft}")
+              except Exception as exc:
+                  errors.append(f"{draft}: {exc}")
+          if errors:
+              raise SystemExit("\\n".join(errors))
+          print(f"Validated {len(files)} migration file(s) plus draft admin aggregation SQL")
           PY
