@@ -990,8 +990,7 @@ async function loadReminders(force=false){
   let payload;
   if(!force&&remindersPayloadCache&&Date.now()-remindersPayloadCacheAt<30000){payload=remindersPayloadCache;}
   else{
-   if(!remindersPayloadRequest)remindersPayloadRequest=(async()=>{const query=staffId?'?staff_id='+encodeURIComponent(staffId):'';
- const response=await fetch('/api/reminders'+query,{method:'GET',headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});const body=await response.json().catch(()=>({}));if(!response.ok)throw new Error(body.error||'Layanan pengingat belum tersedia.');return body;})();
+   if(!remindersPayloadRequest)remindersPayloadRequest=(async()=>{const response=await fetch('/api/reminders',{method:'GET',headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});const body=await response.json().catch(()=>({}));if(!response.ok)throw new Error(body.error||'Layanan pengingat belum tersedia.');return body;})();
    try{payload=await remindersPayloadRequest;remindersPayloadCache=payload;remindersPayloadCacheAt=Date.now();}finally{remindersPayloadRequest=null;}
   }
   const items=Array.isArray(payload.items)?payload.items:[];
