@@ -117,3 +117,46 @@ test('newest IB supersedes older animal reminders', async (t) => {
   assert.equal(body.items[0].insemination_id, 'ib-new');
   assert.equal(body.items[0].reminder_type, 'PKB');
 });
+
+
+test('ADMIN reminder export scope is narrowed to one approved Petugas without impersonation', async (t) => {
+  const oldUrl = process.env.SUPABASE_URL, oldKey = process.env.SUPABASE_ANON_KEY;
+  process.env.SUPABASE_URL = 'https://example.supabase.co';
+  process.env.SUPABASE_ANON_KEY = 'test-anon-key';
+  t.after(() => {
+    if (oldUrl === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = oldUrl;
+    if (oldKey === undefined) delete process.env.SUPABASE_ANON_KEY; else process.env.SUPABASE_ANON_KEY = oldKey;
+  });
+  const adminId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const staffId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const requested = [];
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    const parsed = new URL(url); requested.push(parsed);
+    if (parsed.pathname === '/auth/v1/user') return mockResponse({ id: adminId });
+    const table = parsed.pathname.split('/').pop();
+    if (table === 'profiles' && parsed.searchParams.get('id') === 'eq.' + adminId) {
+      return mockResponse([{ id: adminId, role: 'ADMIN', approval_status: 'APPROVED' }]);
+    }
+    if (table === 'profiles' && parsed.searchParams.get('id') === 'eq.' + staffId) {
+      return mockResponse([{ id: staffId, role: 'PETUGAS', approval_status: 'APPROVED' }]);
+    }
+    if (table === 'inseminations') {
+      assert.equal(parsed.searchParams.get('created_by'), 'eq.' + staffId);
+      return mockResponse([{ id: 'ib-selected', created_by: staffId, animal_id: 'animal-selected', ib_date: '2026-12-01', animal_name: 'Sapi Terpilih', farmer_name: 'Peternak Terpilih', district: 'Tuban', village: 'Desa Uji', created_at: '2026-12-01T00:00:00Z' }]);
+    }
+    if (table === 'pkb_records' || table === 'birth_records' || table === 'animals') return mockResponse([]);
+    throw new Error('Unexpected data source: ' + parsed.href);
+  };
+  const res = responseRecorder();
+  try {
+    await handler({ method: 'GET', query: { staff_id: staffId }, headers: { authorization: 'Bearer admin-token' } }, res);
+  } finally {
+    global.fetch = originalFetch;
+  }
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.ok, true);
+  assert.equal(res.body.items.length, 1);
+  assert.equal(res.body.items[0].insemination_id, 'ib-selected');
+  assert.ok(requested.some(url => url.pathname.endsWith('/inseminations') && url.searchParams.get('created_by') === 'eq.' + staffId));
+});
