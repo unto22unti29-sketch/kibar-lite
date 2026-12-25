@@ -162,13 +162,13 @@ test('ADMIN reminder export scope is narrowed to one approved Petugas without im
 });
 
 
-test('ADMIN aggregate mode returns per-Petugas counts from one database RPC without loading animal rows', async (t) => {
+test('ADMIN aggregate mode returns per-Petugas counts from one RPC without persisted reminder table', async (t) => {
   const oldUrl = process.env.SUPABASE_URL, oldKey = process.env.SUPABASE_ANON_KEY;
   const oldPersisted = process.env.KIBAR_PERSISTED_REMINDERS_ENABLED;
   const oldAggregate = process.env.KIBAR_ADMIN_REMINDER_AGGREGATION_ENABLED;
   process.env.SUPABASE_URL = 'https://example.supabase.co';
   process.env.SUPABASE_ANON_KEY = 'test-anon-key';
-  process.env.KIBAR_PERSISTED_REMINDERS_ENABLED = 'true';
+  process.env.KIBAR_PERSISTED_REMINDERS_ENABLED = 'false';
   process.env.KIBAR_ADMIN_REMINDER_AGGREGATION_ENABLED = 'true';
   t.after(() => {
     if (oldUrl === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = oldUrl;
