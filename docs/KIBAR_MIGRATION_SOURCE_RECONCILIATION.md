@@ -77,6 +77,19 @@ Method: GitHub tree/branch inspection and read-only Supabase migration ledger/ca
 - `20261222235000_add_petugas_home_location_columns.sql` — version is not present in active ledger
 - `20261223100000_petugas_password_approval.sql` — version is not present in active ledger
 
+
+## Additional historical source candidates inspected
+
+These branches provide partial historical SQL sources, but none is a complete, exact source archive for all 41 active ledger entries:
+
+- `demo/v8-staging-reconciliation` at `b0b70c8c6f7038da067743d915689e6d2734cb54`: 8 migration files; exact active-ledger version matches include `20261215143559` and `20261216014301`.
+- `feature/kibar-lite-v8-candidate` at `e03e8c9f26e6fecf939b3fb297f35e19c3494034`: 4 migration files; exact active-ledger version match `20261215143559`.
+- `feat/kibar-leader-vault` at `601a8ecdf8294eb6fcc1b8fdca1eb54a114a68c3`: 5 migration files; exact active-ledger version match `20261218120950`.
+- `feature/kibar-mandiri-8.1-understood-save-popups` at `30b8b8a7025791c7dcb2098348fc9866f9b026ec`: 4 migration files, including the 8.1 reproduction-automation candidate. PR #50 is OPEN and DRAFT; its own description explicitly says the migration is branch-only and has not been applied to Supabase.
+- `feature/kibar-mandiri-8.1A` at `49ac462d08efd169e4215286213f44c104e34b38`: 4 migration files; no exact version matches in the active ledger.
+
+The earlier 8.1 candidate PR is therefore useful as a business-rule reference, not as proof of an applied migration. In particular, its `20261217190500_kibar_mandiri_81_reproduction_automation.sql` is absent from the active ledger and `kibar_birth_followups` is absent from the live catalog.
+
 ## Findings and release decision
 
 1. The working branch is not a complete migration source archive for the connected active database.
