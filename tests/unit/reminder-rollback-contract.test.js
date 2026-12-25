@@ -30,7 +30,7 @@ test('persisted-reminder rollback contract forbids operational-table destruction
 
   for (const required of [
     'Application rollback',
-    'Schema rollback',
+    'Trigger/function rollback',
     'Data preservation',
     'Scheduler rollback',
     'Verification',
