@@ -37,6 +37,19 @@ The existing API first reads IB rows through the authenticated token/RLS, then s
 
 Therefore the database stores reminders per IB cycle and does **not** globally mark another petugas' cycle as superseded. The API applies the same latest-IB selection after fetching only reminders whose parent IBs are visible to the caller. This preserves the legacy response for each role and avoids cross-petugas leakage or hidden reminders.
 
+
+## Live data sizing and legacy identity boundary
+
+Read-only counts from the active database at audit time:
+- 803 IB rows total; 704 have a permanent `animal_id`; 99 have `animal_id IS NULL`.
+- 680 distinct non-null permanent animal IDs.
+- 47 PKB rows (31 POSITIF and 16 NEGATIF, all currently non-superseded in the inspected result) and 13 birth rows.
+- A first backfill is therefore expected to scan 803 IB cycles and create at most one PKB reminder per IB plus birth reminders for eligible positive PKB cycles. No operational record is changed.
+
+The 99 unlinked historical IB rows must not be auto-merged or assigned new permanent IDs by this reminder feature. Until the separate identity-reconciliation work is approved and completed, the API preserves the existing composite identity fallback (animal name, farmer name, district, village, dam type) exactly as the legacy path does. The persisted table stores rows per IB and the API applies that legacy grouping only within the caller's RLS-visible IB set.
+
+PR #62 (legacy IB identity reconciliation) and PR #63 (latest PKB per animal) were verified as OPEN/DRAFT and unmerged during this audit. This reminder branch does not modify either PR or its branches.
+
 ## Lifecycle
 
 - IB insert/update: refresh the PKB reminder for that IB.
