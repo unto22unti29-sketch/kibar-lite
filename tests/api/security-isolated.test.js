@@ -36,9 +36,17 @@ test('AUD-01/02/03/04: isolated PostgreSQL migration and RLS security regression
   try {
     await client.query(String.raw`
       create extension if not exists pgcrypto;
-      do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
-      do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
-      do $$ begin create role service_role nologin bypassrls; exception when duplicate_object then null; end $$;
+      do $ begin
+        if not exists (select 1 from pg_roles where rolname = 'anon') then
+          create role anon nologin;
+        end if;
+        if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+          create role authenticated nologin;
+        end if;
+        if not exists (select 1 from pg_roles where rolname = 'service_role') then
+          create role service_role nologin bypassrls;
+        end if;
+      end $;
       create schema if not exists auth;
       create schema if not exists private;
       create schema if not exists storage;
