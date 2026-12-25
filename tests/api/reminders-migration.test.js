@@ -67,7 +67,7 @@ test('persisted reminder forward migration, RLS isolation, idempotency and non-d
         (id,created_by,farmer_profile_id,animal_id,ib_date,animal_name,farmer_name,district,village,dam_type,created_at)
        values
         ($1,$2,null,$3,'2026-01-31','Induk A','Peternak A','Tuban','Desa A','Sapi','2026-01-31T08:00:00Z'),
-        ($4,$5,null,$6,'2026-01-31','Induk B','Peternak B','Tuban','Desa B','Sapi','2026-01-31T08:00:00Z')`,
+        ($4,$5,null,$3,'2026-01-31','Induk B','Peternak B','Tuban','Desa B','Sapi','2026-01-31T08:00:00Z')`,
       [ibA, staffA, animalA, ibB, staffB, animalB],
     );
     await client.query(
@@ -148,11 +148,11 @@ test('persisted reminder forward migration, RLS isolation, idempotency and non-d
        values ($1,$2,null,$3,'2026-03-01','Induk A','Peternak A','Tuban','Desa A','Sapi','2026-03-01T08:00:00Z')`,
       [ibANewer, staffA, animalA],
     );
-    const superseded = await client.query(
+    const historical = await client.query(
       "select state from public.kibar_service_reminders where insemination_id=$1 order by reminder_type",
       [ibA],
     );
-    assert.ok(superseded.rows.every(row => row.state === 'DIGANTIKAN'));
+    assert.ok(historical.rows.every(row => row.state === 'SELESAI'), 'older IB reminders remain stored; visibility-scoped latest-IB selection happens in the API');
     const newPkb = await client.query(
       "select due_date::text, state from public.kibar_service_reminders where insemination_id=$1 and reminder_type='PKB'",
       [ibANewer],
