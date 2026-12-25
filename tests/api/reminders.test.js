@@ -169,7 +169,7 @@ test('ADMIN aggregate mode returns per-Petugas counts from one RPC without persi
   process.env.SUPABASE_URL = 'https://example.supabase.co';
   process.env.SUPABASE_ANON_KEY = 'test-anon-key';
   process.env.KIBAR_PERSISTED_REMINDERS_ENABLED = 'false';
-  process.env.KIBAR_ADMIN_REMINDER_AGGREGATION_ENABLED = 'true';
+  delete process.env.KIBAR_ADMIN_REMINDER_AGGREGATION_ENABLED;
   t.after(() => {
     if (oldUrl === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = oldUrl;
     if (oldKey === undefined) delete process.env.SUPABASE_ANON_KEY; else process.env.SUPABASE_ANON_KEY = oldKey;
