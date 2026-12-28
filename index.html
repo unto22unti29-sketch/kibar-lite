@@ -971,7 +971,7 @@ body.staff-portal-body>div:first-child{display:none!important}
     $('loginPhone')?.classList.toggle('hide',role==='SUPERADMIN');
   }
   if(petugas){
-    $('auth')?.classList.add('staff-portal');
+    /* Preserve approved original Petugas login branding and layout. */
     document.querySelector('.roles')?.classList.add('hide');
     $('tabUp')?.classList.add('hide');
     $('loginEmail')?.classList.add('hide');
