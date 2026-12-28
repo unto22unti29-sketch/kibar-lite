@@ -727,6 +727,9 @@ body.staff-portal-body>div:first-child{display:none!important}
   #page-home .kb-quick>.kb-action{min-width:0!important}
   #page-home .kb-quick>.kb-action b{font-size:clamp(11px,3vw,14px)!important;line-height:1.1}
 }
+
+/* PWA install control: utility overlay; does not alter approved login card geometry. */
+#kibar-pwa-install-controller{position:fixed!important;right:14px!important;bottom:calc(18px + env(safe-area-inset-bottom))!important;left:auto!important;top:auto!important;width:auto!important;max-width:220px!important;z-index:9999!important;padding:10px 14px!important;border-radius:14px!important;font-size:14px!important;box-shadow:0 5px 16px #063c8050!important}
 </style>
 <style id="kibar80-input-ib-reference-alignment">
 /* Input IB KIBAR MANDIRI 8.0: keep the exact reference form sequence and spacing. */
@@ -971,7 +974,7 @@ body.staff-portal-body>div:first-child{display:none!important}
     $('loginPhone')?.classList.toggle('hide',role==='SUPERADMIN');
   }
   if(petugas){
-    /* Preserve approved original Petugas login branding and layout. */
+    $('auth')?.classList.add('staff-portal');
     document.querySelector('.roles')?.classList.add('hide');
     $('tabUp')?.classList.add('hide');
     $('loginEmail')?.classList.add('hide');
