@@ -1348,6 +1348,7 @@ $("exportPdf").onclick=async()=>{
     installButton.style.display='none';
   });
   if(isStaffPortal){
+    installButton.style.display='block';
     const tabs=document.querySelector('#auth .tabs');
     if(tabs&&tabs.parentNode) tabs.insertAdjacentElement('afterend',installButton);
   }
