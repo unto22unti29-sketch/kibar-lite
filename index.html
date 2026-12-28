@@ -1314,48 +1314,7 @@ $("exportPdf").onclick=async()=>{
  const html=keys.map(key=>{const fields=CSV_FIELDS_BY_SHEET[key],rows=r.sheets[key],groups=reportState.groupByStaff?reportStaffGroups(rows):[["",rows]];return '<section><h2>'+key.toUpperCase()+'</h2>'+groups.map(([staffName,items])=>'<h3>'+escPdf(staffName?staffName+" ("+items.length+" data)":"")+'</h3><table><thead><tr>'+CSV_HEADERS[key].map(x=>'<th>'+escPdf(x)+'</th>').join('')+'</tr></thead><tbody>'+items.map((row,i)=>'<tr style="background:'+(key==="exceptions"?(i%2?'#fff':'#f1f4f7'):(row._shade?'#fff':'#f1f4f7'))+'">'+fields.map(f=>'<td>'+escPdf(row[f])+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(staffName?'<p><b>Subtotal '+escPdf(staffName)+': '+items.length+' data</b></p>':'')).join('')+'</section>';}).join("");
  w.document.open();
  w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>KIBAR Petugas '+r.year+'</title><style>@page{size:A4 landscape;margin:13mm 12mm 15mm;@bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font:8px Arial;color:#526579}}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font:9px Arial,sans-serif;color:#172b40}h1{font-size:18px;margin:0 0 5mm}h2{font-size:14px;margin:8mm 0 3mm}table{width:100%;border-collapse:collapse;table-layout:auto}thead{display:table-header-group}tfoot{display:table-footer-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid #ccd7e2;padding:4px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eaf2fb}section{break-after:page;page-break-after:always}section:last-child{break-after:auto;page-break-after:auto}.meta{margin-bottom:5mm}</style></head><body><h1>KIBAR — Laporan Petugas</h1><div class="meta">Tahun pelayanan: '+(r.year||"Semua Tahun")+' · Bulan pelayanan: '+(r.month?$("reportMonth").selectedOptions[0].textContent:"Semua Bulan")+' · Dibuat: '+new Date().toLocaleString("id-ID")+'</div>'+html+'
-<script id="kibar-pwa-install-controller">
-(function(){
-  if(!('serviceWorker' in navigator)) return;
-  const params=new URLSearchParams(location.search);
-  const isStaffPortal=params.get('portal')==='petugas';
-  const installButton=document.createElement('button');
-  installButton.type='button';
-  installButton.id='kibarInstallApp';
-  installButton.textContent='⬇ Instal KIBAR Petugas';
-  installButton.style.cssText='display:none;width:100%;margin:12px 0 0;padding:13px 16px;border:0;border-radius:12px;background:#0751ad;color:#fff;font:700 15px system-ui;box-shadow:0 3px 0 #063d80;cursor:pointer';
-  let deferredPrompt=null;
-  function showHelp(){
-    const msg='Untuk memasang KIBAR Petugas: buka menu ⋮ Chrome, pilih “Instal aplikasi” atau “Tambahkan ke layar utama”, lalu konfirmasi.';
-    if(typeof window.alert==='function') window.alert(msg);
-  }
-  window.addEventListener('beforeinstallprompt',event=>{
-    event.preventDefault();
-    deferredPrompt=event;
-    if(isStaffPortal) installButton.style.display='block';
-  });
-  window.addEventListener('appinstalled',()=>{
-    deferredPrompt=null;
-    installButton.textContent='✓ KIBAR Petugas terpasang';
-    installButton.disabled=true;
-    installButton.style.opacity='.75';
-  });
-  installButton.addEventListener('click',async()=>{
-    if(!deferredPrompt){showHelp();return;}
-    deferredPrompt.prompt();
-    try{await deferredPrompt.userChoice;}catch(_){}
-    deferredPrompt=null;
-    installButton.style.display='none';
-  });
-  if(isStaffPortal){
-    installButton.style.display='block';
-    const tabs=document.querySelector('#auth .tabs');
-    if(tabs&&tabs.parentNode) tabs.insertAdjacentElement('afterend',installButton);
-  }
-  navigator.serviceWorker.register('/sw.js',{scope:'/'})
-    .catch(error=>console.warn('KIBAR PWA service worker registration failed:',error));
-})();
-</script>
+
 </body></html>');
  w.document.close();w.focus();setTimeout(()=>w.print(),500);
  reportMessage("Dokumen PDF dibuka dalam tab cetak. Pilih Simpan sebagai PDF pada dialog browser.");
@@ -2517,4 +2476,46 @@ function esc(s){return String(s||'-').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
   if(window.supabase&&typeof window.supabase.createClient==='function'){startKibar();return;}
   showSdkError();
 })();
-</script></body></html>
+</script><script id="kibar-pwa-install-controller">
+(function(){
+  if(!('serviceWorker' in navigator)) return;
+  const params=new URLSearchParams(location.search);
+  const isStaffPortal=params.get('portal')==='petugas';
+  const installButton=document.createElement('button');
+  installButton.type='button';
+  installButton.id='kibarInstallApp';
+  installButton.textContent='⬇ Instal KIBAR Petugas';
+  installButton.style.cssText='display:none;width:100%;margin:12px 0 0;padding:13px 16px;border:0;border-radius:12px;background:#0751ad;color:#fff;font:700 15px system-ui;box-shadow:0 3px 0 #063d80;cursor:pointer';
+  let deferredPrompt=null;
+  function showHelp(){
+    const msg='Untuk memasang KIBAR Petugas: buka menu ⋮ Chrome, pilih “Instal aplikasi” atau “Tambahkan ke layar utama”, lalu konfirmasi.';
+    if(typeof window.alert==='function') window.alert(msg);
+  }
+  window.addEventListener('beforeinstallprompt',event=>{
+    event.preventDefault();
+    deferredPrompt=event;
+    if(isStaffPortal) installButton.style.display='block';
+  });
+  window.addEventListener('appinstalled',()=>{
+    deferredPrompt=null;
+    installButton.textContent='✓ KIBAR Petugas terpasang';
+    installButton.disabled=true;
+    installButton.style.opacity='.75';
+  });
+  installButton.addEventListener('click',async()=>{
+    if(!deferredPrompt){showHelp();return;}
+    deferredPrompt.prompt();
+    try{await deferredPrompt.userChoice;}catch(_){}
+    deferredPrompt=null;
+    installButton.style.display='none';
+  });
+  if(isStaffPortal){
+    installButton.style.display='block';
+    const tabs=document.querySelector('#auth .tabs');
+    if(tabs&&tabs.parentNode) tabs.insertAdjacentElement('afterend',installButton);
+  }
+  navigator.serviceWorker.register('/sw.js',{scope:'/'})
+    .catch(error=>console.warn('KIBAR PWA service worker registration failed:',error));
+})();
+</script>
+</body></html>
