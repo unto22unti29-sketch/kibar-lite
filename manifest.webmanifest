@@ -1,0 +1,21 @@
+{
+  "id": "/?portal=petugas",
+  "name": "KIBAR Petugas",
+  "short_name": "KIBAR Petugas",
+  "description": "Aplikasi KIBAR untuk Petugas Inseminasi Buatan Kabupaten Tuban.",
+  "lang": "id-ID",
+  "start_url": "/?portal=petugas",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone"],
+  "orientation": "portrait",
+  "background_color": "#f1f6fc",
+  "theme_color": "#0751ad",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "/icons/kibar-petugas.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Masuk Petugas", "short_name": "Masuk Petugas", "url": "/?portal=petugas", "icons": [{ "src": "/icons/kibar-petugas.svg", "sizes": "any", "type": "image/svg+xml" }] }
+  ]
+}
