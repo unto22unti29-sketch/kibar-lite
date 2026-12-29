@@ -2480,7 +2480,9 @@ function esc(s){return String(s||'-').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 </script><script id="kibar-pwa-install-controller">
 (function(){
   if(!('serviceWorker' in navigator)) return;
-  const isStaffPortal=new URLSearchParams(location.search).get('portal')==='petugas';
+  const params=new URLSearchParams(location.search);
+  const isStaffPortal=params.get('portal')==='petugas';
+  const installEntry=params.get('install')==='1';
   const isInstalled=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   const installButton=document.createElement('button');
   installButton.type='button';
@@ -2489,6 +2491,17 @@ function esc(s){return String(s||'-').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
   installButton.setAttribute('aria-label','Instal aplikasi KIBAR Petugas');
   installButton.style.cssText='display:none;width:min(100%,500px);margin:12px auto 0;padding:12px 16px;border:1.5px solid #0759b8;border-radius:12px;background:#fff;color:#0759b8;font:800 14px system-ui;cursor:pointer';
   let deferredPrompt=null;
+  function showInstallHelp(){
+    const ua=navigator.userAgent||'';
+    const ios=/iPhone|iPad|iPod/i.test(ua);
+    const android=/Android/i.test(ua);
+    const message=ios
+      ? 'Untuk memasang KIBAR di iPhone/iPad: buka menu Bagikan di Safari, pilih “Add to Home Screen” atau “Tambahkan ke Layar Utama”, lalu konfirmasi.'
+      : android
+        ? 'Instalasi otomatis belum tersedia pada browser ini. Buka menu ⋮ browser, pilih “Instal aplikasi” atau “Tambahkan ke layar utama”, lalu konfirmasi. Jika pilihan tidak ada, buka tautan ini dengan Chrome dan pastikan perangkat terhubung ke internet.'
+        : 'Untuk memasang KIBAR, buka tautan ini melalui browser pada perangkat Android atau iPhone yang mendukung instalasi aplikasi.';
+    window.alert(message);
+  }
   window.addEventListener('beforeinstallprompt',event=>{
     if(!isStaffPortal||isInstalled()) return;
     event.preventDefault();
@@ -2501,25 +2514,28 @@ function esc(s){return String(s||'-').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
     installButton.disabled=true;
   });
   installButton.addEventListener('click',async()=>{
-    if(!deferredPrompt) return;
+    if(isInstalled()){window.alert('KIBAR Petugas sudah terpasang pada perangkat ini.');return;}
+    if(!deferredPrompt){showInstallHelp();return;}
     const promptEvent=deferredPrompt;
     deferredPrompt=null;
     installButton.disabled=true;
     try{
       await promptEvent.prompt();
-      const choice=await promptEvent.userChoice;
-      if(choice&&choice.outcome==='accepted') installButton.style.display='none';
-      else installButton.style.display='none';
+      await promptEvent.userChoice;
+      installButton.style.display='none';
     }catch(error){
       console.warn('KIBAR PWA install prompt failed:',error);
-      installButton.style.display='none';
+      showInstallHelp();
     }finally{
       installButton.disabled=false;
     }
   });
   if(isStaffPortal){
     const card=document.querySelector('#auth .side .card');
-    if(card) card.insertAdjacentElement('afterend',installButton);
+    if(card){
+      card.insertAdjacentElement('afterend',installButton);
+      if(installEntry&&!isInstalled()) installButton.style.display='block';
+    }
   }
   navigator.serviceWorker.register('/sw.js',{scope:'/'})
     .catch(error=>console.warn('KIBAR PWA service worker registration failed:',error));
